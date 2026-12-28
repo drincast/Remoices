@@ -7,20 +7,29 @@
   <DockPanel Margin="12">
     <TextBlock DockPanel.Dock="Top" Margin="4,0,0,12" FontSize="18" FontWeight="SemiBold"
                Text="{x:Static t:UiText.DevicesTitle}" />
+    <Button x:Name="WirelessButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center" IsVisible="{Binding !NeedsAdb}"
+            Command="{Binding Wireless.OpenCommand}" Content="{x:Static t:UiText.WirelessOpen}" />
     <Panel>
       <ListBox x:Name="List" Background="Transparent"
                IsVisible="{Binding !!Items.Count}"
                ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:DeviceViewModel">
-            <StackPanel Spacing="2" Margin="0,4">
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{Binding Version}" Opacity="0.75"
-                           IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <TextBlock Text="{Binding State}" Classes="state" Classes.ready="{Binding IsReady}" />
+            <DockPanel Margin="0,4">
+              <Button DockPanel.Dock="Right" Padding="6,2" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding IsWireless}"
+                      Command="{Binding $parent[UserControl].((vm:DeviceListViewModel)DataContext).DisconnectCommand}"
+                      CommandParameter="{Binding}" Content="{x:Static t:UiText.Disconnect}" />
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <WrapPanel ItemSpacing="8">
+                  <TextBlock Text="{Binding Version}" Opacity="0.75"
+                             IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{x:Static t:UiText.Wireless}" Opacity="0.75" IsVisible="{Binding IsWireless}" />
+                  <TextBlock Text="{Binding State}" Classes="state" Classes.ready="{Binding IsReady}" />
+                </WrapPanel>
               </StackPanel>
-            </StackPanel>
+            </DockPanel>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>

@@ -5,17 +5,35 @@ using RemoteDevices.Viewer.ViewModels;
 
 namespace RemoteDevices.Viewer.Tests;
 
-public sealed class DeviceListViewModelTests
+public sealed class DeviceListViewModelTests : IDisposable
 {
     private static readonly AndroidDevice First = new("A1", AdbDeviceState.Online) { Model = "Uno", AndroidVersion = "13" };
     private static readonly AndroidDevice Second = new("B2", AdbDeviceState.Online) { Model = "Dos" };
 
     private readonly StubMonitor _monitor = new();
+    private readonly WirelessViewModel _wireless = new(new StubWireless());
     private readonly DeviceListViewModel _list;
 
     public DeviceListViewModelTests() =>
         _list = new DeviceListViewModel(
-            _monitor, new AdbSetupViewModel(new StubInstaller(), null, () => { }), action => action());
+            _monitor, new AdbSetupViewModel(new StubInstaller(), null, () => { }), _wireless, action => action());
+
+    public void Dispose() => _wireless.Dispose();
+
+    [Fact]
+    public void Selects_the_phone_that_joins_by_wifi_while_its_panel_is_open()
+    {
+        AndroidDevice joined = First with { Serial = "192.0.2.1:5555", Model = "Wi-Fi" };
+        _monitor.Show(MonitorStatus.Running, First, Second);
+        _wireless.OpenCommand.Execute(null);
+
+        _monitor.Show(MonitorStatus.Running, First, Second, joined with { State = AdbDeviceState.Offline });
+        Assert.True(_wireless.IsOpen);
+        _monitor.Show(MonitorStatus.Running, First, Second, joined);
+
+        Assert.Equal("Wi-Fi", _list.Selected?.Name);
+        Assert.False(_wireless.IsOpen);
+    }
 
     [Fact]
     public void Selects_the_first_phone_that_can_be_used()

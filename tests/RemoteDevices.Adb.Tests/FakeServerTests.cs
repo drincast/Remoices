@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Simulation;
 
 namespace RemoteDevices.Adb.Tests;
@@ -11,10 +12,14 @@ public sealed class FakeServerTests : AdbClientContract, IAsyncDisposable
     public FakeServerTests()
     {
         _server.Plug(Phone);
-        Client = new AdbClient(new AdbEndpoint("127.0.0.1", _server.Port));
+        var endpoint = new AdbEndpoint("127.0.0.1", _server.Port);
+        Client = new AdbClient(endpoint);
+        Wireless = new AdbWireless(endpoint);
     }
 
     protected override AdbClient Client { get; }
+
+    protected override AdbWireless Wireless { get; }
 
     protected override string Serial => Phone.Serial;
 
@@ -37,6 +42,13 @@ public sealed class FakeServerTests : AdbClientContract, IAsyncDisposable
             () => Client.ExecuteTextAsync(Serial, "getprop x", Cancellation));
 
         Assert.Contains("unauthorized", error.Message, StringComparison.Ordinal);
+    }
+
+    protected override Task<string> PrepareWirelessAsync()
+    {
+        var phone = new FakeWireless(new FakePhone("SIMULADO02")) { IsPaired = true, Code = null };
+        _server.Announce(phone);
+        return Task.FromResult(phone.ConnectAddress);
     }
 
     protected override Task DisconnectAsync()

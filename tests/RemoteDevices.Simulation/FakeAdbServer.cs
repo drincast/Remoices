@@ -13,7 +13,8 @@ namespace RemoteDevices.Simulation;
 public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
 {
     private readonly Lock _gate = new();
-    private readonly List<FakePhone> _phones = [];
+    private readonly List<(string Serial, FakePhone Phone)> _phones = [];
+    private readonly List<FakeWireless> _nearby = [];
     private readonly ConditionalWeakTable<FakePhone, CancellationTokenSource> _cables = [];
     private readonly ConcurrentDictionary<int, PortForward> _forwards = new();
 
@@ -24,9 +25,23 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
     public void Plug(FakePhone phone)
     {
         ArgumentNullException.ThrowIfNull(phone);
+        Add(phone.Serial, phone);
+    }
+
+    /// <summary>Pone en la red un móvil con la depuración inalámbrica activada.</summary>
+    public void Announce(FakeWireless wireless)
+    {
         lock (_gate)
         {
-            _phones.Add(phone);
+            _nearby.Add(wireless);
+        }
+    }
+
+    private void Add(string serial, FakePhone phone)
+    {
+        lock (_gate)
+        {
+            _phones.Add((serial, phone));
             _cables.AddOrUpdate(phone, new CancellationTokenSource());
         }
 
@@ -40,7 +55,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         ArgumentNullException.ThrowIfNull(phone);
         lock (_gate)
         {
-            _phones.Remove(phone);
+            _phones.RemoveAll(p => p.Phone == phone);
         }
 
         if (_cables.TryGetValue(phone, out CancellationTokenSource? cable))
@@ -73,6 +88,18 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
                 case "host:track-devices-l":
                     await TrackAsync(stream, cancellation).ConfigureAwait(false);
                     return;
+                case "host:mdns:services":
+                    await OkayAsync(stream, string.Concat(Nearby().Select(w => w.Describe())), cancellation).ConfigureAwait(false);
+                    return;
+                case var _ when request.StartsWith("host:pair:", StringComparison.Ordinal):
+                    await OkayAsync(stream, Pair(request["host:pair:".Length..]), cancellation).ConfigureAwait(false);
+                    return;
+                case var _ when request.StartsWith("host:connect:", StringComparison.Ordinal):
+                    await OkayAsync(stream, Connect(request["host:connect:".Length..]), cancellation).ConfigureAwait(false);
+                    return;
+                case var _ when request.StartsWith("host:disconnect:", StringComparison.Ordinal):
+                    await DisconnectAsync(request["host:disconnect:".Length..], stream, cancellation).ConfigureAwait(false);
+                    return;
                 case var _ when request.StartsWith("host:transport:", StringComparison.Ordinal):
                     transport = await SelectAsync(request["host:transport:".Length..], stream, cancellation).ConfigureAwait(false);
                     if (transport is null)
@@ -89,6 +116,65 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
                     await FailAsync(stream, "unknown host service", cancellation).ConfigureAwait(false);
                     return;
             }
+        }
+    }
+
+    // Los textos son los del adb real, que contesta OKAY aunque falle.
+    private string Pair(string request)
+    {
+        string code = request[..request.IndexOf(':', StringComparison.Ordinal)];
+        string address = request[(code.Length + 1)..];
+        if (Nearby().FirstOrDefault(w => w.PairingAddress == address && w.Code is not null) is not { } wireless)
+        {
+            return "Failed: Unable to start pairing client.";
+        }
+
+        string expected = wireless.Code!;
+        wireless.Code = null; // El móvil cierra la ventana tras un intento.
+        if (code != expected)
+        {
+            return "Failed: Wrong password or connection was dropped.";
+        }
+
+        wireless.IsPaired = true;
+        return $"Successfully paired to {address} [guid={wireless.Name}]";
+    }
+
+    private string Connect(string target)
+    {
+        FakeWireless? wireless = Nearby().FirstOrDefault(
+            w => w.ConnectAddress == target || (w.IsAnnounced && w.ServiceSerial == target));
+        if (wireless is not { IsPaired: true })
+        {
+            return $"failed to connect to '{target}': Connection refused";
+        }
+
+        if (Plugged().Any(p => p.Serial == target))
+        {
+            return "already connected to " + target;
+        }
+
+        Add(target, wireless.Phone);
+        return "connected to " + target;
+    }
+
+    private async Task DisconnectAsync(string serial, Stream stream, CancellationToken cancellation)
+    {
+        if (Plugged().FirstOrDefault(p => p.Serial == serial).Phone is not { } phone)
+        {
+            await FailAsync(stream, $"no such device '{serial}'", cancellation).ConfigureAwait(false);
+            return;
+        }
+
+        Unplug(phone);
+        await OkayAsync(stream, "disconnected " + serial, cancellation).ConfigureAwait(false);
+    }
+
+    private FakeWireless[] Nearby()
+    {
+        lock (_gate)
+        {
+            return [.. _nearby];
         }
     }
 
@@ -135,7 +221,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
 
     private async Task<FakePhone?> SelectAsync(string serial, Stream stream, CancellationToken cancellation)
     {
-        FakePhone[] matches = [.. Phones().Where(p => p.Serial == serial)];
+        FakePhone[] matches = [.. Plugged().Where(p => p.Serial == serial).Select(p => p.Phone)];
         if (matches.Length != 1)
         {
             string problem = matches.Length == 0 ? $"device '{serial}' not found" : "more than one device";
@@ -185,7 +271,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         }
     }
 
-    private FakePhone[] Phones()
+    private (string Serial, FakePhone Phone)[] Plugged()
     {
         lock (_gate)
         {
@@ -197,15 +283,16 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
     {
         var text = new StringBuilder();
         int transport = 1;
-        foreach (FakePhone phone in Phones())
+        foreach ((string serial, FakePhone phone) in Plugged())
         {
-            text.Append(phone.Serial.PadRight(22)).Append(' ');
+            text.Append(serial.PadRight(22)).Append(' ');
+            string usb = serial == phone.Serial ? " usb:1-1" : string.Empty;
             string model = phone.Model.Replace(' ', '_');
             text.Append(phone.State switch
             {
-                FakePhoneState.Online => $"device usb:1-1 product:fake model:{model} device:fake",
-                FakePhoneState.Unauthorized => "unauthorized usb:1-1",
-                _ => "offline usb:1-1",
+                FakePhoneState.Online => $"device{usb} product:fake model:{model} device:fake",
+                FakePhoneState.Unauthorized => "unauthorized" + usb,
+                _ => "offline" + usb,
             });
             text.Append(CultureInfo.InvariantCulture, $" transport_id:{transport++}\n");
         }

@@ -1,4 +1,5 @@
 using RemoteDevices.Adb;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -10,7 +11,8 @@ public static class UiText
     public const string DevicesTitle = "Dispositivos";
     public const string Searching = "Buscando móviles…";
     public const string NoDevices =
-        "No hay móviles conectados.\n\nConecta el móvil por USB y activa la depuración USB en las opciones de desarrollador.";
+        "No hay móviles conectados.\n\nConecta el móvil por USB y activa la depuración USB en las opciones de desarrollador.\n\n"
+        + "Sin cable, usa «Conectar por Wi-Fi…».";
     public const string AdbFailed = "No se pudo hablar con adb. Se vuelve a intentar cada pocos segundos.";
 
     public const string AdbSetupTitle = "Falta adb";
@@ -21,6 +23,37 @@ public static class UiText
     public const string AdbInstall = "Bajar adb de Google";
     public const string AdbInstalling = "Bajando adb…";
     public const string AdbUnsupported = "Google no publica adb para este sistema. Instálalo con el gestor de paquetes.";
+
+    public const string WirelessOpen = "Conectar por Wi-Fi…";
+    public const string WirelessTitle = "Conectar por Wi-Fi";
+    public const string WirelessClose = "Volver";
+    public const string WirelessIntro =
+        "El móvil y el PC tienen que estar en la misma red, y el móvil necesita Android 11 o superior.";
+    public const string WirelessPairTitle = "La primera vez";
+    public const string WirelessPairSteps =
+        "1. En el móvil abre Ajustes > Opciones de desarrollador > Depuración inalámbrica y actívala.\n"
+        + "2. Dentro, toca la opción de vincular con un código.\n"
+        + "3. Escribe aquí lo que muestra esa ventana, sin cerrarla. La dirección suele aparecer sola.";
+    public const string WirelessAddress = "Dirección IP y puerto";
+    public const string WirelessCode = "Código";
+    public const string WirelessPair = "Emparejar y conectar";
+    public const string WirelessConnectTitle = "Si ya lo emparejaste";
+    public const string WirelessConnectSteps =
+        "Activa la depuración inalámbrica y el móvil aparecerá solo en la lista. Si no aparece, escribe la dirección "
+        + "de la pantalla «Depuración inalámbrica». No es la misma de la ventana del código, y cambia cada vez que la activas.";
+    public const string WirelessConnect = "Conectar";
+    public const string WirelessSafetyTitle = "Seguridad";
+    public const string WirelessSafety =
+        "La conexión va cifrada y el móvil solo acepta a los PC emparejados, pero un PC emparejado puede manejarlo entero. "
+        + "Úsala en redes de confianza y apaga la depuración inalámbrica al terminar. Para retirar este PC, tócalo en esa "
+        + "misma pantalla del móvil y elige olvidarlo.";
+    public const string WirelessPairing = "Emparejando…";
+    public const string WirelessConnecting = "Conectando…";
+    public const string WirelessConnected = "Conectado. Aparecerá en la lista de dispositivos.";
+    public const string WirelessPairedNotFound =
+        "Emparejado, pero el móvil no aparece en la red. Escribe abajo la dirección de la pantalla «Depuración inalámbrica» y pulsa «Conectar».";
+    public const string Wireless = "Wi-Fi";
+    public const string Disconnect = "Desconectar";
 
     public const string LiveStart = "Ver en vivo";
     public const string LiveStop = "Detener";
@@ -112,6 +145,16 @@ public static class UiText
     public static string AdbSource(Uri address) => $"Origen: {address}";
 
     public static string AdbInstallFailed(string reason) => $"No se pudo bajar adb. {reason}";
+
+    public static string WirelessFailed(WirelessProblem problem, string reason) => problem switch
+    {
+        WirelessProblem.WrongCode =>
+            "El código no es correcto, o cerraste la ventana del móvil. Ábrela otra vez: cada vez muestra un código nuevo.",
+        WirelessProblem.Unreachable =>
+            "El móvil no contesta en esa dirección. Compárala con la que muestra ahora el móvil y comprueba que los dos están en la misma red.",
+        WirelessProblem.NotPaired => "El móvil no reconoce a este PC. Emparéjalo con un código.",
+        _ => $"No se pudo conectar por Wi-Fi. {reason}",
+    };
 
     public static string AndroidVersion(string version) => $"Android {version}";
 

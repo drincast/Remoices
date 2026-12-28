@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Simulation;
 
 namespace RemoteDevices.Adb.Tests;
@@ -14,6 +15,8 @@ public abstract class AdbClientContract
     protected FakePhone Phone { get; } = new("SIMULADO01");
 
     protected abstract AdbClient Client { get; }
+
+    protected abstract AdbWireless Wireless { get; }
 
     /// <summary>Serie con la que adb ve al móvil simulado.</summary>
     protected abstract string Serial { get; }
@@ -84,6 +87,46 @@ public abstract class AdbClientContract
         }
         while (lists.Current.Any(d => d.State == AdbDeviceState.Online));
     }
+
+    [Fact]
+    public async Task Explains_a_wireless_phone_that_does_not_answer()
+    {
+        WirelessException pairing = await Assert.ThrowsAsync<WirelessException>(
+            () => Wireless.PairAsync("127.0.0.1:1", "123456", Cancellation));
+        WirelessException connecting = await Assert.ThrowsAsync<WirelessException>(
+            () => Wireless.ConnectAsync("127.0.0.1:1", Cancellation));
+
+        Assert.Equal(WirelessProblem.Unreachable, pairing.Problem);
+        Assert.Equal(WirelessProblem.Unreachable, connecting.Problem);
+    }
+
+    [Fact]
+    public async Task Connects_and_disconnects_by_address()
+    {
+        Assert.Empty(await Wireless.FindAsync(Cancellation));
+        string address = await PrepareWirelessAsync();
+        await using IAsyncEnumerator<IReadOnlyList<AdbDevice>> lists =
+            Client.TrackDevicesAsync(Cancellation).GetAsyncEnumerator(Cancellation);
+
+        await Wireless.ConnectAsync(address, Cancellation);
+        await Wireless.ConnectAsync(address, Cancellation);
+        do
+        {
+            Assert.True(await lists.MoveNextAsync());
+        }
+        while (!lists.Current.Any(d => d.Serial == address && d.State == AdbDeviceState.Online));
+
+        await Wireless.DisconnectAsync(address, Cancellation);
+        while (lists.Current.Any(d => d.Serial == address))
+        {
+            Assert.True(await lists.MoveNextAsync());
+        }
+
+        await Assert.ThrowsAsync<AdbException>(() => Wireless.DisconnectAsync(address, Cancellation));
+    }
+
+    /// <summary>Deja en la red un móvil listo para conectarse y devuelve su dirección.</summary>
+    protected abstract Task<string> PrepareWirelessAsync();
 
     protected abstract Task DisconnectAsync();
 

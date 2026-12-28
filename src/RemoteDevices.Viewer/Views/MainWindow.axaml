@@ -11,6 +11,10 @@
     <Border Classes="side">
       <v:DeviceListView DataContext="{Binding Devices}" />
     </Border>
-    <v:ScreenView Grid.Column="1" DataContext="{Binding Screen}" />
+    <Panel Grid.Column="1">
+      <v:ScreenView DataContext="{Binding Screen}"
+                    IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Devices.Wireless.IsOpen}" />
+      <v:WirelessView DataContext="{Binding Devices.Wireless}" IsVisible="{Binding IsOpen}" />
+    </Panel>
   </Grid>
 </Window>

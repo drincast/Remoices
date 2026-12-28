@@ -1,6 +1,6 @@
 # RemoteDevices
 
-Visor de PC, para Windows y Linux, que muestra la pantalla de un Android conectado por USB y lo maneja con el ratón y el teclado.
+Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
 No instala ninguna app en el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
@@ -19,7 +19,7 @@ dotnet run --project src/RemoteDevices.Viewer
 | Carpeta | Contenido |
 | --- | --- |
 | `src/RemoteDevices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
-| `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos y puertos. Sirve como librería suelta. |
+| `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos, puertos y conexión por Wi-Fi. Sirve como librería suelta. |
 | `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, reloj y consumo. |
 | `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y le manda las órdenes. Sirve como librería suelta. |
 | `src/RemoteDevices.Video` | Decodifica el video con FFmpeg y lo pasa a colores de pantalla. Lleva la cuenta del retraso. No sabe de dónde viene el video. |
@@ -38,13 +38,33 @@ en el PC. Si no hay, ofrece bajarlo de la página de Google; no lo baja sin que 
 
 Las pruebas usan el adb instalado, en un puerto aparte, contra un móvil simulado. Sin adb, esas pruebas se omiten.
 
+## Conexión por Wi-Fi
+
+Usa la depuración inalámbrica de Android 11 o superior. El móvil muestra un código de seis cifras, se escribe en
+«Conectar por Wi-Fi…» y desde entonces los dos se reconocen. El móvil y el PC tienen que estar en la misma red.
+
+```text
+WirelessViewModel ─> WirelessConnector ─> AdbWireless ─> servidor adb ─TLS─> móvil
+   (el panel)         (empareja y busca)   (protocolo)
+```
+
+El móvil se empareja en un puerto y se conecta en otro. La app encuentra los dos por los anuncios de la red (mDNS) que
+recoge adb. Si la red o esa versión de adb no los dejan pasar, se escriben a mano las direcciones que muestra el móvil.
+
+**Riesgos.** Un PC emparejado puede ver y manejar el móvil entero mientras la depuración inalámbrica esté activa.
+
+- Actívala solo en redes de confianza y apágala al terminar. En una red pública, usa el cable.
+- Para retirar un PC, tócalo en la pantalla «Depuración inalámbrica» del móvil y elige olvidarlo.
+- La app no ofrece el modo antiguo (`adb tcpip 5555`), que deja un puerto abierto y sin cifrar.
+- El código no se guarda ni va al registro.
+
 ## Pantalla en vivo
 
 La app copia al móvil el programa de [scrcpy](https://github.com/Genymobile/scrcpy) (sin instalarlo), lo arranca por adb
 y recibe la pantalla comprimida en H.264. Al apagar el video, ese programa termina y se borra solo.
 
 ```text
-móvil: scrcpy-server ─USB/adb─> ScrcpySession ─paquetes─> VideoDecoder ─imagen─> VideoSurface ─> ventana
+móvil: scrcpy-server ─adb─> ScrcpySession ─paquetes─> VideoDecoder ─imagen─> VideoSurface ─> ventana
 ```
 
 La ventana guarda solo la última imagen. Si el PC no alcanza a dibujarlas todas, se salta algunas en vez de
@@ -68,7 +88,7 @@ Con pantalla táctil en el PC, cada dedo es un dedo en el móvil.
 
 ```text
 ventana ─ratón───> PointerInput ──toques─┐
-        └teclado─> KeyboardInput ─texto──┴─> ScrcpyControl ─adb/USB─> scrcpy-server ─> Android
+        └teclado─> KeyboardInput ─texto──┴─> ScrcpyControl ─adb─> scrcpy-server ─> Android
 ```
 
 Las órdenes van por una segunda conexión, así que no esperan al video. Si el ratón se mueve más rápido de lo que se
@@ -82,8 +102,8 @@ como `¿ ¡ €` o un emoji, la app lo pega: funciona igual, pero cambia lo que 
 lo copiado en el PC no llega al móvil sin pedirlo. Solo viaja texto, hasta 256 KB. Como puede llevar contraseñas, se
 apaga con «Compartir portapapeles», y entonces el móvil ni siquiera lo envía.
 
-**Privacidad.** Lo que se escribe o se copia no va nunca al registro. El programa del móvil avisa qué carácter no pudo escribir, y
-ese aviso se guarda sin el carácter.
+**Privacidad.** Lo que se escribe o se copia no va nunca al registro. El programa del móvil avisa qué carácter no
+pudo escribir, y ese aviso se guarda sin el carácter.
 
 Algunos móviles (sobre todo Xiaomi, Redmi y POCO) no dejan simular toques hasta activar «Depuración USB (ajustes de
 seguridad)» y reiniciar. La app lo detecta y lo explica. Al empezar el video, la pantalla del móvil se enciende.
@@ -112,8 +132,9 @@ dotnet run --project tests/RemoteDevices.Simulation -- server 5999
 ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
-En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe, incluido el texto
-que escribas.
+En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe,
+incluido el texto que escribas. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
+ventana del código.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 

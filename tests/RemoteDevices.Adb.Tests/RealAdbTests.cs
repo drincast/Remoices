@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb.Setup;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Simulation;
 
 namespace RemoteDevices.Adb.Tests;
@@ -19,9 +20,12 @@ public sealed class RealAdbTests : AdbClientContract, IAsyncLifetime
         _endpoint = new AdbEndpoint("127.0.0.1", _adb.Port);
         _adbd = new FakeAdbd(Phone);
         Client = new AdbClient(_endpoint);
+        Wireless = new AdbWireless(_endpoint);
     }
 
     protected override AdbClient Client { get; }
+
+    protected override AdbWireless Wireless { get; }
 
     protected override string Serial => $"127.0.0.1:{_adbd.Port}";
 
@@ -52,6 +56,12 @@ public sealed class RealAdbTests : AdbClientContract, IAsyncLifetime
         Phone.State = FakePhoneState.Online;
 
         await WaitForAsync(lists, AdbDeviceState.Online);
+    }
+
+    protected override async Task<string> PrepareWirelessAsync()
+    {
+        await _adb.RunAsync("disconnect", Serial);
+        return Serial;
     }
 
     protected override Task DisconnectAsync() => _adb.RunAsync("disconnect", Serial);

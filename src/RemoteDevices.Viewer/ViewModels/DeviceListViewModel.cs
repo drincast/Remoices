@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Viewer.Text;
 
@@ -9,15 +10,19 @@ public sealed partial class DeviceListViewModel : ObservableObject
 {
     /// <param name="monitor">Avisa de los cambios desde otro hilo.</param>
     /// <param name="setup">Panel para conseguir adb cuando falta.</param>
+    /// <param name="wireless">Panel para conectar por Wi-Fi.</param>
     /// <param name="runOnUi">Lleva cada cambio al hilo de la ventana.</param>
-    public DeviceListViewModel(IDeviceMonitor monitor, AdbSetupViewModel setup, Action<Action> runOnUi)
+    public DeviceListViewModel(IDeviceMonitor monitor, AdbSetupViewModel setup, WirelessViewModel wireless, Action<Action> runOnUi)
     {
         ArgumentNullException.ThrowIfNull(monitor);
         Setup = setup;
+        Wireless = wireless;
         monitor.Changed += (_, snapshot) => runOnUi(() => Apply(snapshot));
     }
 
     public AdbSetupViewModel Setup { get; }
+
+    public WirelessViewModel Wireless { get; }
 
     public ObservableCollection<DeviceViewModel> Items { get; } = [];
 
@@ -31,9 +36,19 @@ public sealed partial class DeviceListViewModel : ObservableObject
     [ObservableProperty]
     public partial bool NeedsAdb { get; private set; }
 
+    [RelayCommand]
+    private Task DisconnectAsync(DeviceViewModel device) => Wireless.DisconnectAsync(device.Serial);
+
     private void Apply(DeviceSnapshot snapshot)
     {
+        HashSet<string> readyBefore = [.. Items.Where(i => i.IsReady).Select(i => i.Serial)];
         Synchronize(snapshot.Devices);
+        if (Wireless.IsOpen && Items.FirstOrDefault(i => i.IsReady && i.IsWireless && !readyBefore.Contains(i.Serial)) is { } joined)
+        {
+            // Es el que el usuario estaba esperando.
+            Selected = joined;
+            Wireless.Close();
+        }
 
         // Conserva lo que eligió el usuario; si ya no está, propone el primero que se pueda usar.
         Selected ??= Items.FirstOrDefault(i => i.IsReady) ?? Items.FirstOrDefault();

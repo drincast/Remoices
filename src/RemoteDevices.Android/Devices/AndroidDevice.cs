@@ -15,6 +15,9 @@ public sealed record AndroidDevice(string Serial, AdbDeviceState State)
     /// <summary>Nivel de API, por ejemplo 33.</summary>
     public int? ApiLevel { get; init; }
 
+    /// <summary>Conectado por la red. adb usa como serie la dirección o el nombre del anuncio.</summary>
+    public bool IsWireless => Serial.Contains(':', StringComparison.Ordinal) || Serial.EndsWith("._tcp", StringComparison.Ordinal);
+
     public string DisplayName
     {
         get

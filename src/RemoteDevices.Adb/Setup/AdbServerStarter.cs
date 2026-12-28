@@ -55,6 +55,9 @@ public sealed class AdbServerStarter(IAdbClient client, AdbLocator locator, AdbE
         start.ArgumentList.Add(endpoint.Port.ToString(CultureInfo.InvariantCulture));
         start.ArgumentList.Add("start-server");
 
+        // Algunas versiones solo buscan móviles en la red con Bonjour, que en Windows y Linux no suele estar.
+        start.Environment.TryAdd("ADB_MDNS_OPENSCREEN", "1");
+
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(StartTimeout);
         try
