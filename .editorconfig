@@ -21,5 +21,7 @@ dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
 
 [tests/**.cs]
+# xunit crea una clase por prueba; los dobles de prueba no guardan nada que haya que liberar.
+dotnet_diagnostic.CA1001.severity = none
 # Los nombres de prueba usan guiones bajos para leerse como frases.
 dotnet_diagnostic.CA1707.severity = none

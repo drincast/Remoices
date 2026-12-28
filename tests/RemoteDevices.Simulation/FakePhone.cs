@@ -1,0 +1,143 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Text;
+
+namespace RemoteDevices.Simulation;
+
+public enum FakePhoneState
+{
+    Online,
+    Unauthorized,
+    Offline,
+}
+
+/// <summary>
+/// Un Android simulado: responde a las mismas peticiones que atiende adbd en un móvil real.
+/// Solo conoce las órdenes que usa la app. Cómo se conecta con adb lo resuelven
+/// <see cref="FakeAdbServer"/> y <see cref="FakeAdbd"/>.
+/// </summary>
+public sealed class FakePhone(string serial)
+{
+    private FakePhoneState _state = FakePhoneState.Online;
+
+    public event EventHandler? StateChanged;
+
+    public string Serial { get; } = serial;
+
+    public string Manufacturer { get; init; } = "acme";
+
+    public string Model { get; init; } = "Simulado 13";
+
+    public string AndroidVersion { get; init; } = "13";
+
+    public int ApiLevel { get; init; } = 33;
+
+    public FakePhoneState State
+    {
+        get => _state;
+        set
+        {
+            _state = value;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Archivos que se copiaron al móvil.</summary>
+    public ConcurrentDictionary<string, byte[]> Files { get; } = new();
+
+    /// <summary>Órdenes recibidas, para comprobarlas en las pruebas.</summary>
+    public ConcurrentQueue<string> Commands { get; } = new();
+
+    /// <summary>Atiende un servicio de adbd. Devuelve falso si no existe.</summary>
+    public bool TryOpen(string service, out Func<Stream, CancellationToken, Task> handler)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        int colon = service.IndexOf(':', StringComparison.Ordinal);
+        string argument = service[(colon + 1)..].TrimEnd('\0');
+        switch (service[..(colon + 1)])
+        {
+            case "exec:" or "shell:":
+                Commands.Enqueue(argument);
+                handler = (stream, cancellation) => RunShellAsync(argument, stream, cancellation);
+                return true;
+            case "sync:":
+                handler = ReceiveFilesAsync;
+                return true;
+            default:
+                handler = (_, _) => Task.CompletedTask;
+                return false;
+        }
+    }
+
+    private async Task RunShellAsync(string commandLine, Stream output, CancellationToken cancellation)
+    {
+        foreach (string command in commandLine.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            await RunCommandAsync(command, output, cancellation).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RunCommandAsync(string command, Stream output, CancellationToken cancellation)
+    {
+        string[] words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string text = words switch
+        {
+            ["getprop", string name] => GetProperty(name) + "\n",
+            _ => $"/system/bin/sh: {words[0]}: inaccessible or not found\n",
+        };
+        await output.WriteAsync(Encoding.UTF8.GetBytes(text), cancellation).ConfigureAwait(false);
+    }
+
+    private string GetProperty(string name) => name switch
+    {
+        "ro.product.manufacturer" => Manufacturer,
+        "ro.product.model" => Model,
+        "ro.build.version.release" => AndroidVersion,
+        "ro.build.version.sdk" => ApiLevel.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        _ => string.Empty,
+    };
+
+    private async Task ReceiveFilesAsync(Stream stream, CancellationToken cancellation)
+    {
+        string path = string.Empty;
+        var content = new MemoryStream();
+        byte[] header = new byte[8];
+        while (await stream.ReadAtLeastAsync(header, 8, throwOnEndOfStream: false, cancellation).ConfigureAwait(false) == 8)
+        {
+            string id = Encoding.ASCII.GetString(header, 0, 4);
+            int value = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4));
+            switch (id)
+            {
+                case "SEND":
+                    byte[] target = new byte[value];
+                    await stream.ReadExactlyAsync(target, cancellation).ConfigureAwait(false);
+                    string spec = Encoding.UTF8.GetString(target);
+                    path = spec[..spec.LastIndexOf(',')];
+                    content.SetLength(0);
+                    break;
+                case "DATA":
+                    byte[] block = new byte[value];
+                    await stream.ReadExactlyAsync(block, cancellation).ConfigureAwait(false);
+                    content.Write(block);
+                    break;
+                case "DONE":
+                    if (path.StartsWith("/data/local/tmp/", StringComparison.Ordinal))
+                    {
+                        Files[path] = content.ToArray();
+                        await stream.WriteAsync("OKAY\0\0\0\0"u8.ToArray(), cancellation).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        byte[] reason = Encoding.UTF8.GetBytes($"couldn't create file: Permission denied ({path})");
+                        byte[] reply = [.. "FAIL"u8, 0, 0, 0, 0, .. reason];
+                        BinaryPrimitives.WriteInt32LittleEndian(reply.AsSpan(4), reason.Length);
+                        await stream.WriteAsync(reply, cancellation).ConfigureAwait(false);
+                    }
+
+                    break;
+                default:
+                    return; // QUIT u otra orden que la app no usa
+            }
+        }
+    }
+}

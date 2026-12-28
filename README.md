@@ -18,10 +18,29 @@ dotnet run --project src/RemoteDevices.Viewer
 | Carpeta | Contenido |
 | --- | --- |
 | `src/RemoteDevices.Core` | Rutas, versión y registro en archivo. Sin interfaz. |
+| `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos y puertos. Sirve como librería suelta. |
+| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso y cambios en vivo. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
+| `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
 
 El código está en inglés y los comentarios en español. La compilación trata las advertencias como errores.
+
+## adb
+
+La app habla con el móvil por medio de [adb](https://developer.android.com/tools/adb), de Google. Usa el que ya haya
+en el PC. Si no hay, ofrece bajarlo de la página de Google; no lo baja sin que pulses el botón.
+
+Las pruebas usan el adb instalado, en un puerto aparte, contra un móvil simulado. Sin adb, esas pruebas se omiten.
+
+## Usar la app con un móvil simulado
+
+```bash
+dotnet run --project tests/RemoteDevices.Simulation -- server 5999
+ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
+```
+
+En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 
 ## Registro de errores
 
