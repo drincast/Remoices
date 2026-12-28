@@ -3,9 +3,11 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Setup;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Android.Screen;
+using RemoteDevices.Android.Wireless;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
@@ -39,8 +41,9 @@ public sealed class CompositionRoot : IAsyncDisposable
 
         AdbDownload? download = AdbDownload.ForThisSystem();
         var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
+        var wireless = new WirelessViewModel(new WirelessConnector(new AdbWireless(endpoint)));
         MainWindow = new MainWindowViewModel(
-            new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)),
+            new DeviceListViewModel(_monitor, setup, wireless, action => Dispatcher.UIThread.Post(action)),
             new ScreenViewModel(
                 new LiveViewModel(
                     new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy"))),
@@ -65,6 +68,7 @@ public sealed class CompositionRoot : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await MainWindow.Screen.Live.StopAsync().ConfigureAwait(false);
+        MainWindow.Devices.Wireless.Dispose();
         await _monitor.DisposeAsync().ConfigureAwait(false);
         _http.Dispose();
         _logs.Dispose();

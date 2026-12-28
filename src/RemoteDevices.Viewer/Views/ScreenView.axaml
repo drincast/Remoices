@@ -62,7 +62,7 @@
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center"
                  IsVisible="{Binding Device.Help, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                  Text="{Binding Device.Help}" />
-      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.75"
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75"
                  IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.CaptureHint}" />
       <Image x:Name="Picture" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapInterpolationMode="HighQuality"
              IsVisible="{Binding ShowImage}" Source="{Binding Image}" />

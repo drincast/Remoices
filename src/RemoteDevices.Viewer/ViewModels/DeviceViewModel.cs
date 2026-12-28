@@ -9,7 +9,7 @@ namespace RemoteDevices.Viewer.ViewModels;
 public sealed partial class DeviceViewModel(AndroidDevice device) : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name), nameof(Version), nameof(State), nameof(Help), nameof(IsReady))]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Version), nameof(State), nameof(Help), nameof(IsReady), nameof(IsWireless))]
     public partial AndroidDevice Device { get; set; } = device;
 
     public string Serial => Device.Serial;
@@ -21,6 +21,8 @@ public sealed partial class DeviceViewModel(AndroidDevice device) : ObservableOb
     public string State => UiText.DeviceState(Device.State);
 
     public string Help => UiText.DeviceHelp(Device.State);
+
+    public bool IsWireless => Device.IsWireless;
 
     public bool IsReady => Device.State == AdbDeviceState.Online;
 }

@@ -21,8 +21,15 @@ if (video is [string path, string width, string height])
 
 phone.Video.Input.Received += order => Console.WriteLine(order);
 await using TcpServer server = mode == "server" ? new FakeAdbServer(port) : new FakeAdbd(phone, port);
+var nearby = new FakeWireless(new FakePhone("SIMULADO02") { Model = "Inalámbrico 13" });
 (server as FakeAdbServer)?.Plug(phone);
+(server as FakeAdbServer)?.Announce(nearby);
 Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Escribe «r» para girarlo, o «c texto» para copiar algo en él. Ctrl+C para salir.");
+if (mode == "server")
+{
+    Console.WriteLine($"Hay otro para conectar por Wi-Fi: dirección {nearby.PairingAddress}, código {nearby.Code}. Escribe «w» para abrir otra vez su ventana.");
+}
+
 var exit = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -36,6 +43,10 @@ _ = Task.Run(() =>
         if (line == "r")
         {
             phone.Video.Rotate();
+        }
+        else if (line == "w")
+        {
+            nearby.Code = "123456";
         }
         else if (line.StartsWith("c ", StringComparison.Ordinal))
         {

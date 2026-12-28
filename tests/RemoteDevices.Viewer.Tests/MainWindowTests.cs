@@ -9,6 +9,7 @@ using Avalonia.Platform;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb;
+using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Core;
@@ -22,9 +23,15 @@ using RemoteDevices.Viewer.Views;
 
 namespace RemoteDevices.Viewer.Tests;
 
-public sealed class MainWindowTests
+public sealed class MainWindowTests : IDisposable
 {
     private readonly StubMonitor _monitor = new();
+    private readonly StubWireless _connector = new();
+    private readonly WirelessViewModel _wireless;
+
+    public MainWindowTests() => _wireless = new WirelessViewModel(_connector, TimeSpan.FromMilliseconds(20));
+
+    public void Dispose() => _wireless.Dispose();
 
     [AvaloniaFact]
     public void Shows_the_product_name_in_the_title()
@@ -204,13 +211,47 @@ public sealed class MainWindowTests
     private static string[] VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is not null).Select(t => t.Text!)];
 
+    [AvaloniaFact]
+    public async Task Connects_a_phone_over_wifi_and_shows_it()
+    {
+        _connector.Services = [new WirelessService("adb-A", WirelessServiceKind.Pairing, "192.0.2.1:37001")];
+        MainWindow window = Open();
+        _monitor.Show(MonitorStatus.Running);
+        Named<Button>(window, "WirelessButton").Command!.Execute(null);
+        window.UpdateLayout();
+        TextBox code = Named<TextBox>(window, "CodeBox");
+        await Eventually.TrueAsync(() => Named<TextBox>(window, "PairAddressBox").Text == "192.0.2.1:37001");
+        Assert.False(Named<Button>(window, "PairButton").IsEffectivelyEnabled);
+
+        code.Focus();
+        window.KeyTextInput("123 456");
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        await Eventually.TrueAsync(() => _connector.Calls.Contains("pair 192.0.2.1:37001 123456"));
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("adb-A._adb-tls-connect._tcp", AdbDeviceState.Online) { Model = "Uno" });
+        window.UpdateLayout();
+
+        string[] texts = VisibleTexts(window);
+        Assert.DoesNotContain(UiText.WirelessTitle, texts);
+        Assert.Contains(UiText.Wireless, texts);
+        Assert.Equal("Uno", ((MainWindowViewModel)window.DataContext!).Screen.Device?.Name);
+
+        window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == UiText.Disconnect).Command!
+            .Execute(((MainWindowViewModel)window.DataContext!).Devices.Items[0]);
+        Assert.Contains("disconnect adb-A._adb-tls-connect._tcp", _connector.Calls);
+        window.Close();
+    }
+
+    private static T Named<T>(MainWindow window, string name)
+        where T : Control =>
+        window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
+
     private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null, StubClipboard? clipboard = null)
     {
         var setup = new AdbSetupViewModel(new StubInstaller(), null, _monitor.RetryNow);
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
-                new DeviceListViewModel(_monitor, setup, action => action()),
+                new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
                 new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();

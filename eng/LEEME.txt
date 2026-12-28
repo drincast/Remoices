@@ -1,7 +1,7 @@
 RemoteDevices {version}
 =======================
 
-Muestra en el PC la pantalla de un Android conectado por USB, y deja manejarlo desde el PC.
+Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, y deja manejarlo desde el PC.
 No instala ninguna app en el móvil.
 
 
@@ -31,6 +31,20 @@ No instala ninguna app en el móvil.
    b. Conecta el móvil por USB y desbloquéalo.
    c. Acepta en el móvil el aviso "¿Permitir depuración por USB?".
    d. El móvil aparece en la lista como "Listo".
+
+   Sin cable, por Wi-Fi (Android 11 o superior, con el PC y el móvil en la misma red):
+
+   a. En el móvil: Opciones para desarrolladores > "Depuración inalámbrica". Actívala y entra.
+   b. Toca la opción de vincular con un código, y deja abierta esa ventana.
+   c. En la app: "Conectar por Wi-Fi...". Escribe el código. La dirección suele aparecer sola; si
+      no, cópiala de la ventana del móvil.
+   Las siguientes veces basta con activar la depuración inalámbrica.
+
+   Si Windows pregunta si permite que adb use la red, acepta solo en redes privadas: lo usa para
+   encontrar el móvil.
+   SEGURIDAD: un PC emparejado puede manejar el móvil entero. Usa esto en tu casa u otra red de
+   confianza, y apaga la depuración inalámbrica al terminar.
+   Si el video va a saltos por Wi-Fi, baja la resolución o la calidad.
 
 
 4. USAR

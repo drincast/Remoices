@@ -1,3 +1,5 @@
+using RemoteDevices.Adb.Wireless;
+
 namespace RemoteDevices.Adb.Protocol;
 
 /// <summary>Lee la lista de "adb devices -l".</summary>
@@ -19,9 +21,7 @@ public static class DeviceListParser
 
     private static AdbDevice? ParseLine(string line)
     {
-        int serialEnd = line.StartsWith(MissingSerial, StringComparison.Ordinal)
-            ? MissingSerial.Length
-            : line.IndexOfAny([' ', '\t']);
+        int serialEnd = FindSerialEnd(line);
         if (serialEnd <= 0)
         {
             return null;
@@ -35,6 +35,18 @@ public static class DeviceListParser
             Model = FindExtra(words, "model:")?.Replace('_', ' '),
             TransportId = FindExtra(words, "transport_id:"),
         };
+    }
+
+    private static int FindSerialEnd(string line)
+    {
+        if (line.StartsWith(MissingSerial, StringComparison.Ordinal))
+        {
+            return MissingSerial.Length;
+        }
+
+        // Por Wi-Fi la serie es el nombre del anuncio, que lleva espacios si está repetido: "adb-X (2)._adb-tls-connect._tcp".
+        int type = line.IndexOf(WirelessService.ConnectType, StringComparison.Ordinal);
+        return type > 0 ? type + WirelessService.ConnectType.Length : line.IndexOfAny([' ', '\t']);
     }
 
     private static bool IsExtra(string word) =>
