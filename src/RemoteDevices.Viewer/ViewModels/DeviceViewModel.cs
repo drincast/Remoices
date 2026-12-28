@@ -1,13 +1,18 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using RemoteDevices.Adb;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Viewer.Text;
 
 namespace RemoteDevices.Viewer.ViewModels;
 
-/// <summary>Un móvil de la lista. No cambia: si cambia el móvil, se crea otro.</summary>
-public sealed class DeviceViewModel(AndroidDevice device)
+/// <summary>Un móvil de la lista. Se conserva mientras siga conectado, aunque cambie su estado.</summary>
+public sealed partial class DeviceViewModel(AndroidDevice device) : ObservableObject
 {
-    public AndroidDevice Device { get; } = device;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Version), nameof(State), nameof(Help), nameof(IsReady))]
+    public partial AndroidDevice Device { get; set; } = device;
+
+    public string Serial => Device.Serial;
 
     public string Name => Device.DisplayName;
 

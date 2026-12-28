@@ -101,7 +101,9 @@ public sealed class DeviceMonitor(IAdbClient adb, IAdbServerStarter starter, ILo
         await foreach (IReadOnlyList<AdbDevice> list in adb.TrackDevicesAsync(cancellation).ConfigureAwait(false))
         {
             AndroidDevice[] devices = await Task.WhenAll(list.Select(d => DescribeAsync(d, cancellation))).ConfigureAwait(false);
-            _known = devices.Where(d => d.ApiLevel is not null).ToDictionary(d => d.Serial);
+
+            // Algunos móviles baratos comparten el número de serie.
+            _known = devices.Where(d => d.ApiLevel is not null).DistinctBy(d => d.Serial).ToDictionary(d => d.Serial);
             Publish(new DeviceSnapshot(MonitorStatus.Running, devices));
         }
     }

@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="using:RemoteDevices.Viewer.Text"
+             xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
+             x:Class="RemoteDevices.Viewer.Views.ScreenView"
+             x:DataType="vm:ScreenViewModel">
+  <DockPanel Margin="16,12" IsVisible="{Binding Device, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="CaptureButton" Classes="accent" Command="{Binding CaptureCommand}" Content="{x:Static t:UiText.Capture}" />
+        <Button x:Name="SaveButton" Command="{Binding SaveCommand}" Content="{x:Static t:UiText.Save}" />
+      </StackPanel>
+      <TextBlock FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                 Text="{Binding Device.Name}" />
+    </DockPanel>
+    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Status}" />
+    <Panel>
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center"
+                 IsVisible="{Binding Device.Help, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 Text="{Binding Device.Help}" />
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.75"
+                 IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.CaptureHint}" />
+      <Image x:Name="Picture" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapInterpolationMode="HighQuality"
+             IsVisible="{Binding Device.IsReady}" Source="{Binding Image}" />
+    </Panel>
+  </DockPanel>
+</UserControl>

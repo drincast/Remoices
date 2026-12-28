@@ -32,6 +32,9 @@ public sealed class FakePhone(string serial)
 
     public int ApiLevel { get; init; } = 33;
 
+    /// <summary>Lo que contesta a una captura de pantalla.</summary>
+    public byte[] Screenshot { get; set; } = TestPattern.Png(1080, 2400);
+
     public FakePhoneState State
     {
         get => _state;
@@ -80,6 +83,12 @@ public sealed class FakePhone(string serial)
     private async Task RunCommandAsync(string command, Stream output, CancellationToken cancellation)
     {
         string[] words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words is ["screencap", "-p", ..])
+        {
+            await output.WriteAsync(Screenshot, cancellation).ConfigureAwait(false);
+            return;
+        }
+
         string text = words switch
         {
             ["getprop", string name] => GetProperty(name) + "\n",

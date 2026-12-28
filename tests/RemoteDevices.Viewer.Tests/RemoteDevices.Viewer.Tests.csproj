@@ -11,5 +11,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />
+    <ProjectReference Include="../RemoteDevices.Simulation/RemoteDevices.Simulation.csproj" />
   </ItemGroup>
 </Project>

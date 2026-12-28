@@ -11,7 +11,8 @@ namespace RemoteDevices.Simulation;
 /// </summary>
 public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
 {
-    private readonly ConcurrentDictionary<string, FakePhone> _phones = new();
+    private readonly Lock _gate = new();
+    private readonly List<FakePhone> _phones = [];
     private readonly ConcurrentDictionary<int, PortForward> _forwards = new();
 
     private event Action? ListChanged;
@@ -21,7 +22,11 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
     public void Plug(FakePhone phone)
     {
         ArgumentNullException.ThrowIfNull(phone);
-        _phones[phone.Serial] = phone;
+        lock (_gate)
+        {
+            _phones.Add(phone);
+        }
+
         phone.StateChanged += (_, _) => ListChanged?.Invoke();
         ListChanged?.Invoke();
     }
@@ -29,7 +34,11 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
     public void Unplug(FakePhone phone)
     {
         ArgumentNullException.ThrowIfNull(phone);
-        _phones.TryRemove(phone.Serial, out _);
+        lock (_gate)
+        {
+            _phones.Remove(phone);
+        }
+
         ListChanged?.Invoke();
     }
 
@@ -108,11 +117,15 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
 
     private async Task<FakePhone?> SelectAsync(string serial, Stream stream, CancellationToken cancellation)
     {
-        if (!_phones.TryGetValue(serial, out FakePhone? phone))
+        FakePhone[] matches = [.. Phones().Where(p => p.Serial == serial)];
+        if (matches.Length != 1)
         {
-            await FailAsync(stream, $"device '{serial}' not found", cancellation).ConfigureAwait(false);
+            string problem = matches.Length == 0 ? $"device '{serial}' not found" : "more than one device";
+            await FailAsync(stream, problem, cancellation).ConfigureAwait(false);
             return null;
         }
+
+        FakePhone phone = matches[0];
 
         if (phone.State != FakePhoneState.Online)
         {
@@ -154,11 +167,19 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         }
     }
 
+    private FakePhone[] Phones()
+    {
+        lock (_gate)
+        {
+            return [.. _phones];
+        }
+    }
+
     private string DescribePhones()
     {
         var text = new StringBuilder();
         int transport = 1;
-        foreach (FakePhone phone in _phones.Values.OrderBy(p => p.Serial, StringComparer.Ordinal))
+        foreach (FakePhone phone in Phones())
         {
             text.Append(phone.Serial.PadRight(22)).Append(' ');
             string model = phone.Model.Replace(' ', '_');

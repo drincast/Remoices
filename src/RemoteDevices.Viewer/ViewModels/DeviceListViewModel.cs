@@ -33,20 +33,10 @@ public sealed partial class DeviceListViewModel : ObservableObject
 
     private void Apply(DeviceSnapshot snapshot)
     {
-        string? selected = Selected?.Device.Serial;
-        if (!Items.Select(i => i.Device).SequenceEqual(snapshot.Devices))
-        {
-            Items.Clear();
-            foreach (AndroidDevice device in snapshot.Devices)
-            {
-                Items.Add(new DeviceViewModel(device));
-            }
+        Synchronize(snapshot.Devices);
 
-            // Conserva lo que eligió el usuario; si ya no está, propone el primero que se pueda usar.
-            Selected = Items.FirstOrDefault(i => i.Device.Serial == selected)
-                ?? Items.FirstOrDefault(i => i.IsReady)
-                ?? Items.FirstOrDefault();
-        }
+        // Conserva lo que eligió el usuario; si ya no está, propone el primero que se pueda usar.
+        Selected ??= Items.FirstOrDefault(i => i.IsReady) ?? Items.FirstOrDefault();
 
         NeedsAdb = snapshot.Status == MonitorStatus.AdbNotFound;
         Message = snapshot switch
@@ -56,5 +46,32 @@ public sealed partial class DeviceListViewModel : ObservableObject
             { Status: MonitorStatus.Failed } => $"{UiText.AdbFailed}\n\n{snapshot.Error}",
             _ => UiText.NoDevices,
         };
+    }
+
+    /// <summary>Actualiza cada móvil en su sitio, para que un cambio en uno no toque la selección ni a los demás.</summary>
+    private void Synchronize(IReadOnlyList<AndroidDevice> devices)
+    {
+        foreach (DeviceViewModel gone in Items.Where(i => devices.All(d => d.Serial != i.Serial)).ToList())
+        {
+            if (Selected == gone)
+            {
+                Selected = null;
+            }
+
+            Items.Remove(gone);
+        }
+
+        for (int index = 0; index < devices.Count; index++)
+        {
+            AndroidDevice device = devices[index];
+            if (Items.FirstOrDefault(i => i.Serial == device.Serial) is { } known)
+            {
+                known.Device = device;
+            }
+            else
+            {
+                Items.Insert(Math.Min(index, Items.Count), new DeviceViewModel(device));
+            }
+        }
     }
 }
