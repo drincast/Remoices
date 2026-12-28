@@ -1,0 +1,26 @@
+namespace RemoteDevices.Core.Platform;
+
+/// <summary>Carpetas de la app para el usuario actual, en Windows y Linux.</summary>
+public sealed class AppPaths
+{
+    public AppPaths(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        Root = root;
+    }
+
+    public string Root { get; }
+
+    public string Logs => Path.Combine(Root, "logs");
+
+    /// <summary>
+    /// Windows: %LOCALAPPDATA%\RemoteDevices. Linux: ~/.local/share/RemoteDevices (o XDG_DATA_HOME).
+    /// </summary>
+    public static AppPaths ForCurrentUser()
+    {
+        string baseFolder = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify);
+        return new AppPaths(Path.Combine(baseFolder, ProductInfo.Name));
+    }
+}

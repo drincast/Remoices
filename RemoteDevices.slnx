@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RemoteDevices.Core/RemoteDevices.Core.csproj" />
+    <Project Path="src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RemoteDevices.Core.Tests/RemoteDevices.Core.Tests.csproj" />
+    <Project Path="tests/RemoteDevices.Viewer.Tests/RemoteDevices.Viewer.Tests.csproj" />
+  </Folder>
+</Solution>

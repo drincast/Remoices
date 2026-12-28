@@ -1,0 +1,10 @@
+bin/
+obj/
+artifacts/
+.vs/
+.idea/
+.vscode/
+*.user
+TestResults/
+# Binarios de terceros: los baja eng/fetch-dependencies.cs y verifica su SHA-256.
+third_party/bin/
