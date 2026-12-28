@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb;
 using RemoteDevices.Android.Devices;
+using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Core;
 using RemoteDevices.Scrcpy;
 using RemoteDevices.Simulation;
@@ -90,7 +91,7 @@ public sealed class MainWindowTests
         var phone = new FakePhone("A1");
         server.Plug(phone);
         var adb = new AdbClient(new AdbEndpoint("127.0.0.1", server.Port));
-        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)));
+        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)), new DeviceProbe(adb));
         _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online));
         LiveViewModel live = ((MainWindowViewModel)window.DataContext!).Screen.Live;
         VideoView view = window.GetVisualDescendants().OfType<VideoView>().Single();
@@ -105,6 +106,21 @@ public sealed class MainWindowTests
         phone.Video.Rotate();
         await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
+
+        await Eventually.TrueAsync(() =>
+        {
+            window.CaptureRenderedFrame()?.Dispose(); // sin pantalla, la ventana solo se dibuja si alguien la mira
+            return live.Stats.Latest is { Delay: not null, PhoneCpuPercent: not null };
+        });
+        window.UpdateLayout();
+        Assert.Contains(live.Stats.Text, VisibleTexts(window));
+        LiveReading reading = live.Stats.Latest!;
+        Assert.Equal(1200, reading.Video.Width);
+        Assert.InRange(reading.PhoneCpuPercent!.Value, 20, 30); // el móvil simulado dice 25
+        Assert.True(reading.Delay!.Value.Middle + reading.Delay.Value.Error >= phone.Video.EncodeDelay);
+
+        window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "FrameRateBox").SelectedIndex = 1;
+        await Eventually.TrueAsync(() => phone.Video.Options["max_fps"] == "30" && live.Surface?.Size == new PixelSize(1200, 540));
 
         await live.StopAsync();
         Assert.Equal(0, phone.Video.Sessions);
@@ -142,14 +158,14 @@ public sealed class MainWindowTests
     private static string[] VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is not null).Select(t => t.Text!)];
 
-    private MainWindow Open(ILiveScreen? live = null)
+    private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null)
     {
         var setup = new AdbSetupViewModel(new StubInstaller(), null, _monitor.RetryNow);
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, action => action()),
-                new ScreenViewModel(new LiveViewModel(live ?? new StubLiveScreen()), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();
         return window;

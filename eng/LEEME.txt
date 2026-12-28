@@ -40,6 +40,16 @@ No instala ninguna app en el móvil.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.
    Guardar imagen:    guarda la última captura como PNG.
 
+   Resolución:        tamaño del video. Más pequeño gasta menos.
+   Fluidez:           imágenes por segundo, como máximo.
+   Calidad:           datos por segundo. Más datos, imagen más nítida.
+                      Si cambias algo con el video encendido, el video vuelve a arrancar.
+                      La app recuerda lo que elegiste.
+
+   Debajo del video se ven las mediciones: tamaño, imágenes por segundo, datos, retraso, y lo que
+   gastan el PC y el móvil. Deja el ratón encima para ver qué es cada una. Con la pantalla quieta el
+   móvil envía pocas imágenes, y eso es normal.
+
    Si el video sale negro o tarda, desbloquea el móvil. Las apps de banco y algunas de
    películas bloquean la captura, y se ven en negro.
 
@@ -55,7 +65,7 @@ SI EL MÓVIL NO APARECE
 
 SI ALGO FALLA
 
-   El registro de errores queda en un archivo de texto:
+   El registro de errores, con una medición del video cada 10 segundos, queda en un archivo de texto:
    Windows: %LOCALAPPDATA%\RemoteDevices\logs
    Linux:   ~/.local/share/RemoteDevices/logs
 

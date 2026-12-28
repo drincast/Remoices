@@ -1,4 +1,6 @@
 using RemoteDevices.Adb;
+using RemoteDevices.Video;
+using RemoteDevices.Viewer.ViewModels;
 
 namespace RemoteDevices.Viewer.Text;
 
@@ -24,6 +26,16 @@ public static class UiText
     public const string LiveStop = "Detener";
     public const string LiveStarting = "Conectando… Si tarda, desbloquea el móvil.";
 
+    public const string SizeLabel = "Resolución";
+    public const string FrameRateLabel = "Fluidez";
+    public const string BitRateLabel = "Calidad";
+    public const string OriginalSize = "La del móvil";
+    public const string Measuring = "Midiendo…";
+    public const string StatsHelp =
+        "Imagen: tamaño, imágenes por segundo y datos recibidos. Con la pantalla quieta el móvil envía pocas.\n"
+        + "Retraso: desde que el móvil captura la imagen hasta que la app la dibuja. Es una estimación.\n"
+        + "PC: lo que gasta esta app. Móvil: lo que gasta todo el móvil, y la temperatura de su batería.";
+
     public const string Capture = "Capturar pantalla";
     public const string Save = "Guardar imagen…";
     public const string Capturing = "Capturando…";
@@ -33,6 +45,43 @@ public static class UiText
     public const string InvalidImage = "El móvil envió una imagen que no se puede abrir.";
 
     public const string CapturedWhileLive = "Captura lista. Puedes guardarla con «Guardar imagen…».";
+
+    public static string MaxSize(int pixels) => $"Hasta {pixels} px";
+
+    public static string FrameRate(int perSecond) => $"{perSecond} fps";
+
+    public static string BitRate(int megabits) => $"{megabits} Mbps";
+
+    public static string Reading(LiveReading reading)
+    {
+        PlaybackStats video = reading.Video;
+        List<string> parts = [$"{video.Width}×{video.Height}", $"{video.FramesPerSecond:F0} fps", $"{video.MegabitsPerSecond:F1} Mbps"];
+        double skipped = video.ReceivedPerSecond - video.FramesPerSecond;
+        if (skipped >= 2)
+        {
+            parts.Add($"{skipped:F0} por segundo sin dibujar");
+        }
+
+        if (video.PcDelay is { } pc)
+        {
+            parts.Add(reading.Delay is { } total
+                ? $"retraso {total.Middle.TotalMilliseconds:F0} ms (±{total.Error.TotalMilliseconds:F0}), {pc.TotalMilliseconds:F0} en el PC"
+                : $"retraso en el PC {pc.TotalMilliseconds:F0} ms");
+        }
+
+        parts.Add($"PC {reading.Pc.CpuPercent:F0} % y {reading.Pc.MemoryMegabytes:F0} MB");
+        if (reading.PhoneCpuPercent is { } cpu)
+        {
+            parts.Add($"móvil {cpu:F0} %");
+        }
+
+        if (reading.PhoneTemperature is { } degrees)
+        {
+            parts.Add($"{degrees:F1} °C");
+        }
+
+        return string.Join("  ·  ", parts);
+    }
 
     public static string LiveEnded(string? problem) => $"El móvil dejó de enviar la pantalla. {problem}".TrimEnd();
 

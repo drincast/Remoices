@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 
 namespace RemoteDevices.Simulation;
@@ -28,8 +29,14 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     /// <summary>Lo que tarda en arrancar. En un móvil real suele ser cerca de medio segundo.</summary>
     public TimeSpan StartDelay { get; set; } = TimeSpan.FromMilliseconds(150);
 
+    /// <summary>Lo que tarda cada imagen en comprimirse y salir. Es parte del retraso que debe medir la app.</summary>
+    public TimeSpan EncodeDelay { get; set; } = TimeSpan.FromMilliseconds(15);
+
     /// <summary>Si tiene valor, el video falla al empezar con este error.</summary>
     public string? EncoderError { get; set; }
+
+    /// <summary>Opciones con las que arrancó el último video.</summary>
+    public IReadOnlyDictionary<string, string> Options { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>Programas en marcha ahora mismo.</summary>
     public int Sessions => _sessions;
@@ -73,6 +80,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
         }
 
         Dictionary<string, string> options = arguments.Skip(1).Select(a => a.Split('=', 2)).ToDictionary(p => p[0], p => p[1]);
+        Options = options;
         Interlocked.Increment(ref _sessions);
         VideoClient? client = null;
         try
@@ -83,7 +91,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             var waiting = new TaskCompletionSource<VideoClient>(TaskCreationOptions.RunContinuationsAsynchronously);
             _listening["localabstract:scrcpy_" + options["scid"]] = waiting;
             client = await waiting.Task.WaitAsync(cancellation).ConfigureAwait(false);
-            await SendVideoAsync(client.Stream, output, cancellation).ConfigureAwait(false);
+            await SendVideoAsync(client.Stream, output, int.Parse(options["max_fps"], CultureInfo.InvariantCulture), cancellation).ConfigureAwait(false);
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException)
         {
@@ -97,7 +105,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
         }
     }
 
-    private async Task SendVideoAsync(Stream video, Stream output, CancellationToken cancellation)
+    private async Task SendVideoAsync(Stream video, Stream output, int maxFps, CancellationToken cancellation)
     {
         byte[] greeting = new byte[1 + NameSize]; // byte de aviso y nombre del móvil
         Encoding.UTF8.GetBytes(phone.Model, greeting.AsSpan(1));
@@ -111,6 +119,8 @@ public sealed class FakeScrcpyServer(FakePhone phone)
 
         await video.WriteAsync("h264"u8.ToArray(), cancellation).ConfigureAwait(false);
         var clock = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan fastest = TimeSpan.FromSeconds(1.0 / maxFps);
+        TimeSpan interval = FrameInterval == TimeSpan.Zero || FrameInterval > fastest ? FrameInterval : fastest;
         long sent = 0;
         while (!Crash.IsCancellationRequested)
         {
@@ -121,10 +131,10 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             for (int i = 0; current == Screen && !Crash.IsCancellationRequested; i = (i + 1) % current.Frames.Count)
             {
                 RecordedFrame frame = current.Frames[i];
-                ulong time = (ulong)(sent * FrameInterval.TotalMicroseconds);
+                ulong time = (ulong)(phone.Uptime - EncodeDelay).TotalMicroseconds; // hora en que se capturó
                 await SendPacketAsync(video, time | (frame.IsKeyFrame ? KeyFrameFlag : 0), frame.Data, cancellation)
                     .ConfigureAwait(false);
-                TimeSpan wait = (++sent * FrameInterval) - clock.Elapsed;
+                TimeSpan wait = (++sent * interval) - clock.Elapsed;
                 if (wait > TimeSpan.Zero)
                 {
                     await Task.Delay(wait, cancellation).ConfigureAwait(false);

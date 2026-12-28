@@ -4,13 +4,20 @@ using RemoteDevices.Simulation;
 // Móvil simulado para probar la app a mano, sin un Android conectado.
 //   server <puerto>  hace de servidor adb: la app lo usa con ANDROID_ADB_SERVER_PORT=<puerto>
 //   adbd <puerto>    hace de móvil: "adb connect 127.0.0.1:<puerto>"
-if (args is not [string mode, string portText] || !int.TryParse(portText, CultureInfo.InvariantCulture, out int port))
+// Con otros tres datos, <video.h264> <ancho> <alto>, muestra ese video en vez de los cuatro colores.
+if (args is not [string mode, string portText, .. string[] video] || !int.TryParse(portText, CultureInfo.InvariantCulture, out int port))
 {
-    Console.Error.WriteLine("Uso: RemoteDevices.Simulation server|adbd <puerto>");
+    Console.Error.WriteLine("Uso: RemoteDevices.Simulation server|adbd <puerto> [<video.h264> <ancho> <alto>]");
     return 1;
 }
 
 var phone = new FakePhone("SIMULADO01");
+if (video is [string path, string width, string height])
+{
+    phone.Video.Screen = Recording.Load(
+        path, int.Parse(width, CultureInfo.InvariantCulture), int.Parse(height, CultureInfo.InvariantCulture));
+}
+
 await using TcpServer server = mode == "server" ? new FakeAdbServer(port) : new FakeAdbd(phone, port);
 (server as FakeAdbServer)?.Plug(phone);
 Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Escribe «r» para girarlo. Ctrl+C para salir.");

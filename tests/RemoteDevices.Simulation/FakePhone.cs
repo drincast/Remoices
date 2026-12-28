@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace RemoteDevices.Simulation;
@@ -18,6 +20,8 @@ public enum FakePhoneState
 /// </summary>
 public sealed class FakePhone
 {
+    private readonly TimeSpan _started = TimeSpan.FromHours(30);
+    private readonly long _created = Stopwatch.GetTimestamp();
     private FakePhoneState _state = FakePhoneState.Online;
 
     public event EventHandler? StateChanged;
@@ -40,6 +44,15 @@ public sealed class FakePhone
     public string AndroidVersion { get; init; } = "13";
 
     public int ApiLevel { get; init; } = 33;
+
+    /// <summary>Tiempo que lleva despierto. Es el reloj con el que marca el video.</summary>
+    public TimeSpan Uptime => _started + Stopwatch.GetElapsedTime(_created);
+
+    /// <summary>Lo que tarda en preparar la respuesta de una orden de diagnóstico.</summary>
+    public TimeSpan DumpDelay { get; set; } = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>Parte del procesador que dice tener ocupada, de 0 a 1.</summary>
+    public double CpuUse { get; set; } = 0.25;
 
     /// <summary>Lo que contesta a una captura de pantalla.</summary>
     public byte[] Screenshot { get; set; } = TestPattern.Png(1080, 2400);
@@ -103,12 +116,36 @@ public sealed class FakePhone
             return;
         }
 
+        if (words[0] == "dumpsys")
+        {
+            await Task.Delay(DumpDelay, cancellation).ConfigureAwait(false);
+        }
+
         string text = words switch
         {
+            ["cat", "/proc/stat"] => DescribeCpu(),
+            ["dumpsys", "battery"] => "Current Battery Service state:\n  level: 80\n  temperature: 315\n  technology: Li-ion\n",
+            ["dumpsys", "power"] => DescribePower(),
             ["getprop", string name] => GetProperty(name) + "\n",
             _ => $"/system/bin/sh: {words[0]}: inaccessible or not found\n",
         };
         await output.WriteAsync(Encoding.UTF8.GetBytes(text), cancellation).ConfigureAwait(false);
+    }
+
+    // Mismos formatos que Android 13.
+    private string DescribePower()
+    {
+        long now = (long)Uptime.TotalMilliseconds;
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"POWER MANAGER (dumpsys power)\n\nPower Manager State:\n  mWakefulness=Awake\n  mLastWakeTime={now - 60000} (60000 ms ago)\n  mLastSleepTime=0 ({now} ms ago)\n");
+    }
+
+    private string DescribeCpu()
+    {
+        long total = (long)(Uptime.TotalSeconds * 100 * 8); // 8 núcleos, 100 cuentas por segundo
+        long busy = (long)(total * CpuUse);
+        return string.Create(CultureInfo.InvariantCulture, $"cpu  {busy} 0 0 {total - busy} 0 0 0 0 0 0\nintr 12345 0\nctxt 999\n");
     }
 
     private string GetProperty(string name) => name switch
@@ -116,7 +153,7 @@ public sealed class FakePhone
         "ro.product.manufacturer" => Manufacturer,
         "ro.product.model" => Model,
         "ro.build.version.release" => AndroidVersion,
-        "ro.build.version.sdk" => ApiLevel.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        "ro.build.version.sdk" => ApiLevel.ToString(CultureInfo.InvariantCulture),
         _ => string.Empty,
     };
 

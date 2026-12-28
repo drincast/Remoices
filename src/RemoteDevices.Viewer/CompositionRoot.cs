@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Setup;
 using RemoteDevices.Android.Devices;
+using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Android.Screen;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
@@ -41,7 +42,10 @@ public sealed class CompositionRoot : IAsyncDisposable
         MainWindow = new MainWindowViewModel(
             new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)),
             new ScreenViewModel(
-                new LiveViewModel(new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy")))),
+                new LiveViewModel(
+                    new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy"))),
+                    new QualityViewModel(new QualityFile(paths.VideoQuality)),
+                    new LiveStatsViewModel(new DeviceProbe(adb), _logs.CreateLogger("Video"))),
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),
                 TimeProvider.System));

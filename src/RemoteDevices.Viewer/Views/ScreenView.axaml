@@ -15,7 +15,25 @@
       <TextBlock FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  Text="{Binding Device.Name}" />
     </DockPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" ItemSpacing="16" LineSpacing="8"
+               IsVisible="{Binding Device.IsReady}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock VerticalAlignment="Center" Text="{x:Static t:UiText.SizeLabel}" />
+        <ComboBox x:Name="SizeBox" ItemsSource="{Binding Live.Quality.Sizes}" SelectedItem="{Binding Live.Quality.Size}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock VerticalAlignment="Center" Text="{x:Static t:UiText.FrameRateLabel}" />
+        <ComboBox x:Name="FrameRateBox" ItemsSource="{Binding Live.Quality.FrameRates}" SelectedItem="{Binding Live.Quality.FrameRate}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock VerticalAlignment="Center" Text="{x:Static t:UiText.BitRateLabel}" />
+        <ComboBox x:Name="BitRateBox" ItemsSource="{Binding Live.Quality.BitRates}" SelectedItem="{Binding Live.Quality.BitRate}" />
+      </StackPanel>
+    </WrapPanel>
     <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Status}" />
+    <SelectableTextBlock x:Name="StatsText" DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
+                         IsVisible="{Binding Live.IsOn}" Text="{Binding Live.Stats.Text}"
+                         ToolTip.Tip="{x:Static t:UiText.StatsHelp}" />
     <Panel>
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center"
                  IsVisible="{Binding Device.Help, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
