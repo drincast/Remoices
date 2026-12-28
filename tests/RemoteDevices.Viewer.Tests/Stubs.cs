@@ -1,7 +1,11 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Android.Screen;
+using RemoteDevices.Scrcpy;
 using RemoteDevices.Simulation;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.Services;
+using RemoteDevices.Viewer.ViewModels;
 
 namespace RemoteDevices.Viewer.Tests;
 
@@ -54,9 +58,19 @@ internal sealed class StubLiveScreen : ILiveScreen
     /// <summary>Verdadero si alguna vez hubo dos videos a la vez.</summary>
     public bool Overlapped { get; private set; }
 
-    public async Task<string?> PlayAsync(string serial, IPictureSink sink, CancellationToken cancellation)
+    /// <summary>Opciones de cada video que se pidió.</summary>
+    public List<ScrcpyOptions> Options { get; } = [];
+
+    /// <summary>Modelo listo para una prueba que no mira la calidad ni las mediciones.</summary>
+    public static LiveViewModel ViewModel(ILiveScreen screen, IQualityStore? store = null, IDeviceProbe? probe = null) =>
+        new(screen, new QualityViewModel(store ?? new StubQuality()),
+            new LiveStatsViewModel(probe ?? new StubProbe(), NullLogger.Instance, TimeSpan.FromMilliseconds(20)));
+
+    public async Task<string?> PlayAsync(
+        string serial, ScrcpyOptions options, IPictureSink sink, PlaybackMeter meter, CancellationToken cancellation)
     {
         Started.Add(serial);
+        Options.Add(options);
         Overlapped |= Interlocked.Increment(ref _running) > 1;
         try
         {
@@ -74,4 +88,30 @@ internal sealed class StubLiveScreen : ILiveScreen
             Interlocked.Decrement(ref _running);
         }
     }
+}
+
+internal sealed class StubQuality : IQualityStore
+{
+    public VideoQuality Quality { get; set; } = new();
+
+    public int Saves { get; private set; }
+
+    public VideoQuality Load() => Quality;
+
+    public void Save(VideoQuality quality) => (Quality, Saves) = (quality, Saves + 1);
+}
+
+/// <summary>Móvil que trabaja a la mitad y cuyo reloj va igual que el de este PC.</summary>
+internal sealed class StubProbe : IDeviceProbe
+{
+    private long _checks;
+
+    public Exception? Error { get; init; }
+
+    public Task<ClockOffset?> ReadClockAsync(string serial, CancellationToken cancellation = default) => Error is null
+        ? Task.FromResult<ClockOffset?>(new ClockOffset(TimeSpan.FromMilliseconds(-2), TimeSpan.FromMilliseconds(2)))
+        : Task.FromException<ClockOffset?>(Error);
+
+    public Task<DeviceCounters?> ReadCountersAsync(string serial, CancellationToken cancellation = default) =>
+        Task.FromResult<DeviceCounters?>(new DeviceCounters(++_checks * 50, _checks * 100, 31.5));
 }

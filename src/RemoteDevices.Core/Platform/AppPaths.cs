@@ -16,6 +16,9 @@ public sealed class AppPaths
     /// <summary>Herramientas que el usuario pidió descargar, como adb.</summary>
     public string Tools => Path.Combine(Root, "tools");
 
+    /// <summary>Calidad de video que eligió la persona.</summary>
+    public string VideoQuality => Path.Combine(Root, "video.json");
+
     /// <summary>
     /// Windows: %LOCALAPPDATA%\RemoteDevices. Linux: ~/.local/share/RemoteDevices (o XDG_DATA_HOME).
     /// </summary>

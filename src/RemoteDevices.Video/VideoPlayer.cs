@@ -1,3 +1,4 @@
+using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Core.Media;
 
 namespace RemoteDevices.Video;
@@ -13,17 +14,26 @@ public interface IPictureSink
 public static class VideoPlayer
 {
     /// <summary>Termina cuando se acaba el video o se cancela.</summary>
-    public static async Task PlayAsync(IVideoSource source, IPictureSink sink, CancellationToken cancellation = default)
+    /// <param name="source">De dónde viene el video.</param>
+    /// <param name="sink">Quién recibe las imágenes.</param>
+    /// <param name="meter">Lleva la cuenta de los paquetes y del tiempo de decodificación.</param>
+    /// <param name="cancellation">Detiene la reproducción.</param>
+    public static async Task PlayAsync(
+        IVideoSource source, IPictureSink sink, PlaybackMeter meter, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(meter);
         using var decoder = new VideoDecoder(source.Codec);
         while (await source.ReadAsync(cancellation).ConfigureAwait(false) is { } packet)
         {
+            meter.Received(packet);
+            TimeSpan start = PcClock.Now;
             decoder.Send(packet);
             while (decoder.TryReceive(out YuvPicture picture))
             {
                 sink.Show(picture);
+                meter.Decoded(PcClock.Now - start);
             }
         }
     }

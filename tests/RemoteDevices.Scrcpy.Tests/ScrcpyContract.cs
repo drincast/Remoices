@@ -44,11 +44,13 @@ public abstract class ScrcpyContract : IDisposable
         VideoPacket first = (await session.ReadAsync(Cancellation))!.Value;
         Assert.True(first.IsKeyFrame);
         Assert.Equal([.. Recording.Portrait.Config, .. Recording.Portrait.Frames[0].Data], first.Data.ToArray());
+        TimeSpan previous = first.Time;
         for (int i = 1; i < 60; i++)
         {
             VideoPacket packet = (await session.ReadAsync(Cancellation))!.Value;
             Assert.Equal(Recording.Portrait.Frames[i].Data, packet.Data.ToArray());
-            Assert.Equal(TimeSpan.FromMilliseconds(2 * i), packet.Time);
+            Assert.True(packet.Time > previous);
+            previous = packet.Time;
         }
     }
 

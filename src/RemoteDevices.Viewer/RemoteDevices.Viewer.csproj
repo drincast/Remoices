@@ -20,4 +20,7 @@
     <ProjectReference Include="../RemoteDevices.Scrcpy/RemoteDevices.Scrcpy.csproj" />
     <ProjectReference Include="../RemoteDevices.Video/RemoteDevices.Video.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RemoteDevices.Viewer.Tests" />
+  </ItemGroup>
 </Project>

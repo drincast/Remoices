@@ -11,11 +11,20 @@ namespace RemoteDevices.Viewer.Video;
 /// Guarda solo la última imagen del video. El decodificador la escribe desde su hilo y la ventana la dibuja
 /// cuando puede: si va más lenta, se salta imágenes en vez de acumular retraso.
 /// </summary>
-public sealed class VideoSurface : IPictureSink, IDisposable
+/// <remarks>
+/// Avalonia no deja escribir en una imagen mientras la dibuja. Por eso se rotan varias: así un dibujado lento
+/// nunca detiene al decodificador, que es lo que hacía crecer el retraso.
+/// </remarks>
+/// <param name="meter">Lleva la cuenta de las imágenes dibujadas.</param>
+public sealed class VideoSurface(PlaybackMeter meter) : IPictureSink, IDisposable
 {
     private readonly Lock _gate = new();
-    private WriteableBitmap? _bitmap;
+    private readonly Queue<WriteableBitmap> _free = new();
+    private WriteableBitmap? _next; // lista y sin dibujar
+    private WriteableBitmap? _front; // la que se ve
+    private WriteableBitmap? _previous; // la anterior: el hilo de dibujo aún puede estar usándola
     private PixelSize _announced;
+    private TimeSpan _nextTime;
     private bool _pending;
     private bool _closed;
 
@@ -25,27 +34,27 @@ public sealed class VideoSurface : IPictureSink, IDisposable
     /// <summary>Tamaño de la última imagen anunciada; cero si aún no hay.</summary>
     public PixelSize Size => _announced;
 
+    /// <summary>La imagen que se ve ahora.</summary>
+    internal WriteableBitmap? Front => _front;
+
     public unsafe void Show(in YuvPicture picture)
     {
-        var size = new PixelSize(picture.Width, picture.Height);
+        WriteableBitmap target = Rent(new PixelSize(picture.Width, picture.Height));
+        using (ILockedFramebuffer pixels = target.Lock())
+        {
+            BgraConverter.Convert(picture, (byte*)pixels.Address, pixels.RowBytes);
+        }
+
         lock (_gate)
         {
             if (_closed)
             {
+                target.Dispose();
                 return;
             }
 
-            if (_bitmap?.PixelSize != size)
-            {
-                _bitmap?.Dispose();
-                _bitmap = new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
-            }
-
-            using (ILockedFramebuffer pixels = _bitmap.Lock())
-            {
-                BgraConverter.Convert(picture, (byte*)pixels.Address, pixels.RowBytes);
-            }
-
+            Release(_next);
+            (_next, _nextTime) = (target, picture.Time);
             if (_pending)
             {
                 return;
@@ -62,9 +71,22 @@ public sealed class VideoSurface : IPictureSink, IDisposable
         ArgumentNullException.ThrowIfNull(context);
         lock (_gate)
         {
-            if (_bitmap is not null && !_closed)
+            if (_closed)
             {
-                context.DrawImage(_bitmap, new Rect(_bitmap.Size), target);
+                return;
+            }
+
+            // La ventana también se redibuja sin que haya imagen nueva; eso no cuenta.
+            if (_next is not null)
+            {
+                Release(_previous);
+                (_previous, _front, _next) = (_front, _next, null);
+                meter.Drawn(_front.PixelSize.Width, _front.PixelSize.Height, _nextTime);
+            }
+
+            if (_front is not null)
+            {
+                context.DrawImage(_front, new Rect(_front.Size), target);
             }
         }
     }
@@ -74,7 +96,38 @@ public sealed class VideoSurface : IPictureSink, IDisposable
         lock (_gate)
         {
             _closed = true;
-            _bitmap?.Dispose();
+            foreach (WriteableBitmap? bitmap in (WriteableBitmap?[])[_next, _front, _previous, .. _free])
+            {
+                bitmap?.Dispose();
+            }
+
+            _free.Clear();
+        }
+    }
+
+    private WriteableBitmap Rent(PixelSize size)
+    {
+        lock (_gate)
+        {
+            while (_free.TryDequeue(out WriteableBitmap? bitmap))
+            {
+                if (bitmap.PixelSize == size)
+                {
+                    return bitmap;
+                }
+
+                bitmap.Dispose(); // el móvil giró
+            }
+        }
+
+        return new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+    }
+
+    private void Release(WriteableBitmap? bitmap)
+    {
+        if (bitmap is not null)
+        {
+            _free.Enqueue(bitmap);
         }
     }
 
@@ -88,7 +141,7 @@ public sealed class VideoSurface : IPictureSink, IDisposable
                 return;
             }
 
-            _announced = _bitmap!.PixelSize;
+            _announced = (_next ?? _front)!.PixelSize;
         }
 
         Updated?.Invoke(this, EventArgs.Empty);

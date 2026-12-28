@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using RemoteDevices.Scrcpy;
+using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.Text;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -8,9 +9,14 @@ namespace RemoteDevices.Viewer.Tests;
 public sealed class LiveViewModelTests
 {
     private readonly StubLiveScreen _phone = new();
+    private readonly StubQuality _quality = new();
     private readonly LiveViewModel _live;
 
-    public LiveViewModelTests() => _live = new LiveViewModel(_phone) { Serial = "A1" };
+    public LiveViewModelTests()
+    {
+        _live = StubLiveScreen.ViewModel(_phone, _quality);
+        _live.Serial = "A1";
+    }
 
     [AvaloniaFact]
     public async Task Turns_on_and_off_with_the_same_button()
@@ -76,5 +82,34 @@ public sealed class LiveViewModelTests
         Assert.Null(_live.Status);
         await _live.StopAsync();
         Assert.Null(_live.Status);
+    }
+
+    [AvaloniaFact]
+    public async Task Starts_with_the_saved_quality_and_restarts_when_it_changes()
+    {
+        _quality.Quality = new VideoQuality(1280, 30, 4);
+        LiveViewModel live = StubLiveScreen.ViewModel(_phone, _quality);
+        live.Serial = "A1";
+        live.ToggleCommand.Execute(null);
+        await Eventually.TrueAsync(() => _phone.Options.Count == 1);
+
+        live.Quality.FrameRate = live.Quality.FrameRates.Single(c => c.Value == 15);
+        await Eventually.TrueAsync(() => _phone.Options.Count == 2);
+
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 30, BitRate = 4_000_000 }, _phone.Options[0]);
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 15, BitRate = 4_000_000 }, _phone.Options[1]);
+        Assert.Equal(new VideoQuality(1280, 15, 4), _quality.Quality);
+        Assert.False(_phone.Overlapped);
+        Assert.True(live.IsOn);
+        await live.StopAsync();
+    }
+
+    [AvaloniaFact]
+    public void Does_not_start_the_video_by_changing_the_quality()
+    {
+        _live.Quality.Size = _live.Quality.Sizes[0];
+
+        Assert.False(_live.IsOn);
+        Assert.Empty(_phone.Started);
     }
 }

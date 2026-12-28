@@ -11,12 +11,24 @@ using RemoteDevices.Viewer.Video;
 namespace RemoteDevices.Viewer.ViewModels;
 
 /// <summary>Enciende y apaga el video de un móvil.</summary>
-public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
+public sealed partial class LiveViewModel : ObservableObject
 {
+    private readonly ILiveScreen _screen;
     private CancellationTokenSource? _stop;
 
     // Lo que pasa fuera del hilo de la ventana. Termina cuando el móvil ya quedó limpio.
     private Task _playing = Task.CompletedTask;
+
+    public LiveViewModel(ILiveScreen screen, QualityViewModel quality, LiveStatsViewModel stats)
+    {
+        ArgumentNullException.ThrowIfNull(quality);
+        (_screen, Quality, Stats) = (screen, quality, stats);
+        quality.Changed += (_, _) => Restart();
+    }
+
+    public QualityViewModel Quality { get; }
+
+    public LiveStatsViewModel Stats { get; }
 
     /// <summary>Móvil que se puede ver. Null si no hay ninguno listo.</summary>
     [ObservableProperty]
@@ -58,6 +70,16 @@ public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
         }
     }
 
+    /// <summary>El móvil solo acepta la calidad al empezar, así que un cambio vuelve a arrancar el video.</summary>
+    private void Restart()
+    {
+        if (IsOn)
+        {
+            TurnOff(null);
+            _ = RunAsync(Serial!);
+        }
+    }
+
     private void TurnOff(string? status)
     {
         _stop?.Cancel();
@@ -69,14 +91,16 @@ public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
     private async Task RunAsync(string serial)
     {
         using var stop = new CancellationTokenSource();
-        using var surface = new VideoSurface();
+        var meter = new PlaybackMeter();
+        using var surface = new VideoSurface(meter);
         surface.Updated += OnFirstPicture;
         _stop = stop;
         Surface = surface;
         Status = UiText.LiveStarting;
         string? result = null;
-        Task<string?> playing = PlayAfterAsync(_playing, serial, surface, stop.Token);
+        Task<string?> playing = PlayAfterAsync(_playing, serial, surface, meter, stop.Token);
         _playing = playing;
+        _ = Stats.RunAsync(serial, Quality.Quality, meter, stop.Token);
         try
         {
             result = UiText.LiveEnded(await playing);
@@ -91,6 +115,7 @@ public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
             result = UiText.LiveFailed(error.Message);
         }
 
+        await stop.CancelAsync(); // las mediciones terminan con el video
         if (_stop == stop)
         {
             TurnOff(result);
@@ -101,12 +126,17 @@ public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
     /// Espera al video anterior: su programa borra el archivo que usa en el móvil al terminar, y si aún está
     /// en eso borraría el nuevo. Corre fuera del hilo de la ventana porque decodificar ocupa varios milisegundos.
     /// </summary>
-    private Task<string?> PlayAfterAsync(Task previous, string serial, VideoSurface surface, CancellationToken stop) =>
-        Task.Run(async () =>
+    private Task<string?> PlayAfterAsync(
+        Task previous, string serial, VideoSurface surface, PlaybackMeter meter, CancellationToken stop)
+    {
+        var options = Quality.Quality.ToOptions();
+        return Task.Run(async () =>
         {
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            return await screen.PlayAsync(serial, surface, stop).ConfigureAwait(false);
+            stop.ThrowIfCancellationRequested();
+            return await _screen.PlayAsync(serial, options, surface, meter, stop).ConfigureAwait(false);
         });
+    }
 
     private void OnFirstPicture(object? sender, EventArgs e)
     {
