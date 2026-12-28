@@ -54,6 +54,8 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
 
     public void Paste(Task<string?> text) => Add(new Order([], Pasted: text));
 
+    public void Refresh() => Add(new Order(ControlMessage.Refresh()));
+
     public async ValueTask DisposeAsync()
     {
         lock (_gate)

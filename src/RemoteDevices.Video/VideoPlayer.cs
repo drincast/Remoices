@@ -17,9 +17,10 @@ public static class VideoPlayer
     /// <param name="source">De dónde viene el video.</param>
     /// <param name="sink">Quién recibe las imágenes.</param>
     /// <param name="meter">Lleva la cuenta de los paquetes y del tiempo de decodificación.</param>
+    /// <param name="copy">Recibe también los paquetes comprimidos, para grabarlos.</param>
     /// <param name="cancellation">Detiene la reproducción.</param>
     public static async Task PlayAsync(
-        IVideoSource source, IPictureSink sink, PlaybackMeter meter, CancellationToken cancellation = default)
+        IVideoSource source, IPictureSink sink, PlaybackMeter meter, IPacketSink? copy = null, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(sink);
@@ -28,6 +29,7 @@ public static class VideoPlayer
         while (await source.ReadAsync(cancellation).ConfigureAwait(false) is { } packet)
         {
             meter.Received(packet);
+            copy?.Add(packet);
             TimeSpan start = PcClock.Now;
             decoder.Send(packet);
             while (decoder.TryReceive(out YuvPicture picture))

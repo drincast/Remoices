@@ -4,6 +4,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="FFmpeg.AutoGen" />
+    <PackageReference Include="ppy.SDL3-CS" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RemoteDevices.Video.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../RemoteDevices.Core/RemoteDevices.Core.csproj" />

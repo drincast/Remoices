@@ -10,7 +10,7 @@ public sealed class VideoPlayerTests
     {
         var sink = new CountingSink();
 
-        await VideoPlayer.PlayAsync(new RecordedSource(Recording.Landscape), sink, new PlaybackMeter(), TestContext.Current.CancellationToken);
+        await VideoPlayer.PlayAsync(new RecordedSource(Recording.Landscape), sink, new PlaybackMeter(), null, TestContext.Current.CancellationToken);
 
         Assert.Equal(Recording.Landscape.Frames.Count, sink.Count);
     }
@@ -22,7 +22,7 @@ public sealed class VideoPlayerTests
         var sink = new CountingSink { After = (3, stop.Cancel) };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => VideoPlayer.PlayAsync(new RecordedSource(Recording.Portrait), sink, new PlaybackMeter(), stop.Token));
+            () => VideoPlayer.PlayAsync(new RecordedSource(Recording.Portrait), sink, new PlaybackMeter(), null, stop.Token));
 
         Assert.Equal(3, sink.Count);
     }

@@ -76,5 +76,15 @@ public sealed class QualityTests : IDisposable
         new PreferencesViewModel(file).ShareClipboard = false;
 
         Assert.False(new PreferencesViewModel(file).ShareClipboard);
+        Assert.True(new PreferencesViewModel(file).Sound);
+    }
+
+    [Fact]
+    public void Turns_the_sound_on_for_who_comes_from_an_older_version()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, """{"ShareClipboard":false}""");
+
+        Assert.Equal(new Preferences { ShareClipboard = false, Sound = true }, new SettingsFile<Preferences>(File, SettingsJson.Default.Preferences).Load());
     }
 }

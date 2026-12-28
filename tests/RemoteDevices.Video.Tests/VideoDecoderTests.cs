@@ -31,11 +31,7 @@ public sealed class VideoDecoderTests
             Assert.True(decoder.TryReceive(out YuvPicture picture));
 
             Assert.Equal((screen.Width, screen.Height), (picture.Width, picture.Height));
-            Pixels pixels = Pixels.From(picture);
-            AssertColor(TestPattern.TopLeft, pixels.At(0.1, 0.1));
-            AssertColor(TestPattern.TopRight, pixels.At(0.9, 0.1));
-            AssertColor(TestPattern.BottomLeft, pixels.At(0.1, 0.9));
-            AssertColor(TestPattern.BottomRight, pixels.At(0.9, 0.9));
+            AssertPattern(Pixels.From(picture));
         }
     }
 
@@ -68,6 +64,15 @@ public sealed class VideoDecoderTests
             byte[] data = i == 0 ? [.. recording.Config, .. frame.Data] : frame.Data;
             yield return new VideoPacket(data, TimeSpan.FromMicroseconds(i * 16_667), frame.IsKeyFrame);
         }
+    }
+
+    /// <summary>Cada esquina tiene el color de <see cref="TestPattern"/>.</summary>
+    internal static void AssertPattern(Pixels pixels)
+    {
+        AssertColor(TestPattern.TopLeft, pixels.At(0.1, 0.1));
+        AssertColor(TestPattern.TopRight, pixels.At(0.9, 0.1));
+        AssertColor(TestPattern.BottomLeft, pixels.At(0.1, 0.9));
+        AssertColor(TestPattern.BottomRight, pixels.At(0.9, 0.9));
     }
 
     // La compresión cambia un poco los colores.

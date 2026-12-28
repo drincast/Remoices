@@ -131,6 +131,24 @@ public sealed class LiveViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task Goes_on_without_sound_and_says_why()
+    {
+        await StartAsync();
+
+        _phone.Targets[0].SoundFailed("motivo");
+        await Eventually.TrueAsync(() => _live.Notice is not null);
+
+        Assert.Equal(UiText.SoundFailed("motivo"), _live.Notice);
+        Assert.True(_live.IsOn);
+
+        _live.Preferences.Sound = false;
+        await Eventually.TrueAsync(() => _phone.Targets.Count == 2);
+        Assert.Null(_live.Notice);
+        Assert.False(_phone.Options[1].Sound);
+        await _live.StopAsync();
+    }
+
+    [AvaloniaFact]
     public async Task Explains_when_the_text_does_not_fit()
     {
         StubPhone phone = await StartAsync();
@@ -169,8 +187,8 @@ public sealed class LiveViewModelTests
         live.Quality.FrameRate = live.Quality.FrameRates.Single(c => c.Value == 15);
         await Eventually.TrueAsync(() => _phone.Options.Count == 2);
 
-        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 30, BitRate = 4_000_000, ShareClipboard = true }, _phone.Options[0]);
-        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 15, BitRate = 4_000_000, ShareClipboard = true }, _phone.Options[1]);
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 30, BitRate = 4_000_000, ShareClipboard = true, Sound = true }, _phone.Options[0]);
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 15, BitRate = 4_000_000, ShareClipboard = true, Sound = true }, _phone.Options[1]);
         Assert.Equal(new VideoQuality(1280, 15, 4), _quality.Settings);
         Assert.False(_phone.Overlapped);
         Assert.True(live.IsOn);

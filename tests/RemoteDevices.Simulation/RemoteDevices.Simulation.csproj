@@ -3,6 +3,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Recordings/*.h264" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Recordings/*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

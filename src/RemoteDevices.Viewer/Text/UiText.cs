@@ -1,3 +1,4 @@
+using System.Globalization;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Video;
@@ -83,6 +84,17 @@ public static class UiText
         + "Eso incluye contraseñas, si las copias. Apagado, nada copiado pasa de uno a otro.";
     public const string ClipboardTooLong = "El texto copiado es demasiado largo para enviarlo al móvil. No se envió nada.";
 
+    public const string Sound = "Oír el móvil en el PC";
+    public const string SoundHelp = "Mientras tanto el móvil queda en silencio. Necesita Android 11 o superior.";
+    public const string SoundRejected = "El móvil no deja capturar su sonido. Hace falta Android 11 o superior y, en Android 11, que esté desbloqueado al empezar.";
+
+    public const string RecordStart = "Grabar video";
+    public const string RecordStop = "Detener grabación";
+    public const string RecordHelp =
+        "Guarda en un MP4 lo que se ve, y también el sonido si lo oyes en el PC.\n"
+        + "Todo lo que aparezca en la pantalla queda en el archivo, contraseñas incluidas.";
+    public const string RecordFolder = "Abrir carpeta";
+
     public const string SizeLabel = "Resolución";
     public const string FrameRateLabel = "Fluidez";
     public const string BitRateLabel = "Calidad";
@@ -143,6 +155,24 @@ public static class UiText
     public static string LiveEnded(string? problem) => $"El móvil dejó de enviar la pantalla. {problem}".TrimEnd();
 
     public static string LiveFailed(string reason) => $"No se pudo ver la pantalla en vivo. {reason}";
+
+    public static string SoundFailed(string reason) => $"El video sigue sin sonido. {reason}";
+
+    public static string Recording(TimeSpan elapsed) =>
+        "Grabando " + elapsed.ToString(elapsed.TotalHours < 1 ? @"m\:ss" : @"h\:mm\:ss", CultureInfo.InvariantCulture);
+
+    public static string RecordFailed(string reason) => $"No se pudo grabar. {reason}";
+
+    public static string Recorded(IReadOnlyList<string> files, string? error)
+    {
+        string saved = files switch
+        {
+            [] => error is null ? "No se grabó nada." : string.Empty,
+            [string file] => $"Grabado en {file}",
+            _ => $"Grabado en {files.Count} archivos, porque el móvil giró o cambió la resolución:\n{string.Join('\n', files)}",
+        };
+        return error is null ? saved : $"La grabación se detuvo. {error}\n{saved}".TrimEnd();
+    }
 
     public static string Saved(string path) => $"Guardada en {path}";
 

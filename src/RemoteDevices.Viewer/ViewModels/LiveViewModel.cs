@@ -23,11 +23,13 @@ public sealed partial class LiveViewModel : ObservableObject
     private Task _playing = Task.CompletedTask;
 
     public LiveViewModel(
-        ILiveScreen screen, QualityViewModel quality, PreferencesViewModel preferences, IPcClipboard clipboard, LiveStatsViewModel stats)
+        ILiveScreen screen, QualityViewModel quality, PreferencesViewModel preferences, IPcClipboard clipboard, RecordingViewModel recording,
+        LiveStatsViewModel stats)
     {
         ArgumentNullException.ThrowIfNull(quality);
         ArgumentNullException.ThrowIfNull(preferences);
-        (_screen, Quality, Preferences, _clipboard, Stats) = (screen, quality, preferences, clipboard, stats);
+        ArgumentNullException.ThrowIfNull(recording);
+        (_screen, Quality, Preferences, _clipboard, Recording, Stats) = (screen, quality, preferences, clipboard, recording, stats);
         quality.Changed += (_, _) => Restart();
         preferences.Changed += (_, _) => Restart();
     }
@@ -35,6 +37,8 @@ public sealed partial class LiveViewModel : ObservableObject
     public QualityViewModel Quality { get; }
 
     public PreferencesViewModel Preferences { get; }
+
+    public RecordingViewModel Recording { get; }
 
     public LiveStatsViewModel Stats { get; }
 
@@ -71,14 +75,17 @@ public sealed partial class LiveViewModel : ObservableObject
 
     private bool CanToggle => Serial is not null;
 
-    /// <summary>Apaga el video y espera a que el móvil quede limpio.</summary>
+    /// <summary>Apaga el video y espera a que el móvil quede limpio y la grabación guardada.</summary>
     public async Task StopAsync()
     {
         TurnOff(null);
+        await Recording.StopAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await _playing.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     partial void OnSerialChanged(string? value) => TurnOff(null);
+
+    partial void OnPhoneChanged(IPhoneControl? value) => Recording.Phone = value;
 
     [RelayCommand(CanExecute = nameof(CanToggle))]
     private void Toggle()
@@ -117,17 +124,24 @@ public sealed partial class LiveViewModel : ObservableObject
         }
     }
 
-    /// <summary>El móvil solo acepta la calidad y lo que se comparte al empezar, así que un cambio vuelve a arrancar el video.</summary>
+    /// <summary>El móvil solo acepta la calidad y lo que se comparte al empezar, así que un cambio vuelve a arrancar el video.
+    /// Si se estaba grabando, la grabación sigue.</summary>
     private void Restart()
     {
         if (IsOn)
         {
-            TurnOff(null);
+            Disconnect(null);
             _ = RunAsync(Serial!);
         }
     }
 
     private void TurnOff(string? status)
+    {
+        _ = Recording.StopAsync();
+        Disconnect(status);
+    }
+
+    private void Disconnect(string? status)
     {
         _stop?.Cancel();
         _stop = null;
@@ -150,9 +164,11 @@ public sealed partial class LiveViewModel : ObservableObject
         string? result = null;
         var target = new LiveTarget(
             surface,
+            Recording.Packets,
             meter,
             phone => Dispatcher.UIThread.Post(() => Phone = Surface == surface ? phone : Phone),
             () => Dispatcher.UIThread.Post(() => IsInputBlocked |= Surface == surface),
+            reason => Dispatcher.UIThread.Post(() => Notice = Surface == surface ? UiText.SoundFailed(reason) : Notice),
             text => Dispatcher.UIThread.Post(() => _ = Surface == surface ? CopyAsync(text) : Task.CompletedTask));
         Task<string?> playing = PlayAfterAsync(_playing, serial, target, stop.Token);
         _playing = playing;
@@ -184,7 +200,7 @@ public sealed partial class LiveViewModel : ObservableObject
     /// </summary>
     private Task<string?> PlayAfterAsync(Task previous, string serial, LiveTarget target, CancellationToken stop)
     {
-        ScrcpyOptions options = Quality.Quality.ToOptions() with { ShareClipboard = Preferences.ShareClipboard };
+        ScrcpyOptions options = Quality.Quality.ToOptions() with { ShareClipboard = Preferences.ShareClipboard, Sound = Preferences.Sound };
         return Task.Run(async () =>
         {
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

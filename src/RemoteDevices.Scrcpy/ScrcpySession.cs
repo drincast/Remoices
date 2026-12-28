@@ -17,11 +17,13 @@ public sealed class ScrcpySession : IVideoSource
     private readonly Func<Task> _removeForward;
 
     internal ScrcpySession(
-        VideoCodec codec, string deviceName, TcpClient connection, ScrcpyControl control, ServerOutput output, Func<Task> removeForward)
+        VideoCodec codec, string deviceName, TcpClient connection, ScrcpyAudio? audio, ScrcpyControl control, ServerOutput output,
+        Func<Task> removeForward)
     {
         Codec = codec;
         DeviceName = deviceName;
         _connection = connection;
+        Audio = audio;
         _control = control;
         _output = output;
         _removeForward = removeForward;
@@ -31,6 +33,9 @@ public sealed class ScrcpySession : IVideoSource
     public VideoCodec Codec { get; }
 
     public string DeviceName { get; }
+
+    /// <summary>El sonido del móvil, si se pidió. Hay que leerlo: si se llena, el móvil corta también el video.</summary>
+    public ScrcpyAudio? Audio { get; }
 
     /// <summary>Para manejar el móvil.</summary>
     public IPhoneControl Control => _control;
@@ -53,6 +58,7 @@ public sealed class ScrcpySession : IVideoSource
     public async ValueTask DisposeAsync()
     {
         await _control.DisposeAsync().ConfigureAwait(false);
+        Audio?.Dispose();
         _connection.Dispose();
         await CloseAsync(_output, _removeForward).ConfigureAwait(false);
     }

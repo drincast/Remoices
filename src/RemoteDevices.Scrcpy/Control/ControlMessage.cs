@@ -12,6 +12,7 @@ internal static class ControlMessage
     private const byte InjectScroll = 3;
     private const byte BackOrScreenOn = 4;
     private const byte SetClipboard = 9;
+    private const byte ResetVideo = 17;
     private const int KeySize = 14;
 
     /// <summary>Texto más largo que scrcpy acepta en el portapapeles, en bytes.</summary>
@@ -65,6 +66,9 @@ internal static class ControlMessage
 
         return message;
     }
+
+    /// <summary>El móvil vuelve a empezar el video, con un fotograma completo.</summary>
+    public static byte[] Refresh() => [ResetVideo];
 
     public static byte[] Type(string text) => [InjectText, .. WithLength(text)];
 

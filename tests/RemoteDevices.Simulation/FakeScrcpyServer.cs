@@ -20,6 +20,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
 
     private readonly ConcurrentDictionary<string, Listener> _listening = new();
     private int _sessions;
+    private int _refreshes;
 
     /// <summary>Lo que muestra la pantalla. Se puede cambiar en marcha, como cuando el móvil gira.</summary>
     public Recording Screen { get; set; } = Recording.Portrait;
@@ -35,6 +36,9 @@ public sealed class FakeScrcpyServer(FakePhone phone)
 
     /// <summary>Si tiene valor, el video falla al empezar con este error.</summary>
     public string? EncoderError { get; set; }
+
+    /// <summary>Lo que suena en el móvil. Null si no deja capturarlo, como antes de Android 11.</summary>
+    public RecordedSound? Sound { get; set; } = RecordedSound.Tone;
 
     /// <summary>Lo que la app le hace al móvil: toques, teclas y portapapeles.</summary>
     public FakeInput Input { get; } = new();
@@ -91,9 +95,11 @@ public sealed class FakeScrcpyServer(FakePhone phone)
         Interlocked.Increment(ref _sessions);
         bool control = options.GetValueOrDefault("control") != "false";
         string socket = "localabstract:scrcpy_" + options["scid"];
-        var listener = new Listener(control ? 2 : 1);
+        bool sound = options.GetValueOrDefault("audio") != "false";
+        var listener = new Listener(1 + (sound ? 1 : 0) + (control ? 1 : 0));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         Task controlling = Task.CompletedTask;
+        Task sounding = Task.CompletedTask;
         try
         {
             await PrintAsync(output, $"[server] INFO: Device: [{phone.Manufacturer}] {phone.Model} (Android {phone.AndroidVersion})", cancellation)
@@ -102,11 +108,18 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             _listening[socket] = listener;
             Stream video = (await listener.Clients.Reader.ReadAsync(cancellation).ConfigureAwait(false)).Stream;
             await video.WriteAsync(new byte[1], cancellation).ConfigureAwait(false); // avisa que ya hay alguien
+
+            // El programa real no dice nada más hasta tener todas las conexiones, en este orden.
+            Stream? speaker = sound ? (await listener.Clients.Reader.ReadAsync(cancellation).ConfigureAwait(false)).Stream : null;
             if (control)
             {
-                // El programa real no dice nada más hasta tener todas las conexiones.
                 Stream orders = (await listener.Clients.Reader.ReadAsync(cancellation).ConfigureAwait(false)).Stream;
                 controlling = ObeyAsync(orders, output, stop);
+            }
+
+            if (speaker is not null)
+            {
+                sounding = SendSoundAsync(speaker, options["audio_codec"], stop.Token);
             }
 
             await SendVideoAsync(video, output, int.Parse(options["max_fps"], CultureInfo.InvariantCulture), stop.Token).ConfigureAwait(false);
@@ -121,6 +134,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             listener.Finished.TrySetResult();
             await stop.CancelAsync().ConfigureAwait(false);
             await controlling.ConfigureAwait(false);
+            await sounding.ConfigureAwait(false);
             phone.Files.TryRemove(JarPath, out _);
             Interlocked.Decrement(ref _sessions);
         }
@@ -142,6 +156,12 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             var reader = new ControlReader(orders);
             while (await reader.ReadAsync(stop.Token).ConfigureAwait(false) is { } order)
             {
+                if (order is RefreshOrder)
+                {
+                    Interlocked.Increment(ref _refreshes);
+                    continue;
+                }
+
                 if (BlocksInput)
                 {
                     await PrintAsync(
@@ -206,11 +226,11 @@ public sealed class FakeScrcpyServer(FakePhone phone)
         long sent = 0;
         while (!Crash.IsCancellationRequested)
         {
-            // Al empezar y en cada giro: el tamaño, la configuración y un fotograma completo.
-            Recording current = Screen;
+            // Al empezar, en cada giro y cuando la app lo pide: el tamaño, la configuración y un fotograma completo.
+            (Recording current, int refreshes) = (Screen, _refreshes);
             await video.WriteAsync(SizeHeader(current), cancellation).ConfigureAwait(false);
             await SendPacketAsync(video, ConfigFlag, current.Config, cancellation).ConfigureAwait(false);
-            for (int i = 0; current == Screen && !Crash.IsCancellationRequested; i = (i + 1) % current.Frames.Count)
+            for (int i = 0; current == Screen && refreshes == _refreshes && !Crash.IsCancellationRequested; i = (i + 1) % current.Frames.Count)
             {
                 RecordedFrame frame = current.Frames[i];
                 ulong time = (ulong)(phone.Uptime - EncodeDelay).TotalMicroseconds; // hora en que se capturó
@@ -222,6 +242,38 @@ public sealed class FakeScrcpyServer(FakePhone phone)
                     await Task.Delay(wait, cancellation).ConfigureAwait(false);
                 }
             }
+        }
+    }
+
+    private async Task SendSoundAsync(Stream speaker, string codec, CancellationToken cancellation)
+    {
+        try
+        {
+            if (Sound is not { } sound || codec != "aac")
+            {
+                await speaker.WriteAsync(new byte[4], cancellation).ConfigureAwait(false); // no hay sonido; el video sigue
+                return;
+            }
+
+            await speaker.WriteAsync("\0aac"u8.ToArray(), cancellation).ConfigureAwait(false);
+            await SendPacketAsync(speaker, ConfigFlag, sound.Config, cancellation).ConfigureAwait(false);
+            TimeSpan first = phone.Uptime;
+            for (int i = 0; ; i++)
+            {
+                TimeSpan time = first + (i * RecordedSound.PacketDuration);
+                TimeSpan wait = time + RecordedSound.PacketDuration - phone.Uptime; // un paquete sale cuando ya terminó de sonar
+                if (wait > TimeSpan.Zero)
+                {
+                    await Task.Delay(wait, cancellation).ConfigureAwait(false);
+                }
+
+                await SendPacketAsync(speaker, (ulong)time.TotalMicroseconds, sound.Packets[i % sound.Packets.Count], cancellation)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Se cerró la conexión, o se está apagando.
         }
     }
 
