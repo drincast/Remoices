@@ -166,6 +166,56 @@ public abstract class ScrcpyContract : IDisposable
     }
 
     [Fact]
+    public async Task Tells_what_is_copied_on_the_phone()
+    {
+        await using ScrcpySession session = await StartAsync(new ScrcpyOptions { ShareClipboard = true });
+        var copied = new List<string>();
+        session.Copied = copied.Add;
+        string huge = new('ñ', 100_000);
+
+        Phone.Video.Input.Copy("Clave: ¡ñandú! 👍");
+        Phone.Video.Input.Copy(huge);
+        session.Control.Paste(Task.FromResult<string?>("del PC")); // esto no vuelve como un eco
+        Phone.Video.Input.Copy("");
+        await ReadUntilAsync(session, () => copied.Count == 3);
+
+        Assert.Equal(["Clave: ¡ñandú! 👍", huge, ""], copied);
+    }
+
+    [Fact]
+    public async Task What_is_copied_on_the_phone_stays_there_when_not_shared()
+    {
+        await using ScrcpySession session = await StartAsync();
+        var copied = new List<string>();
+        session.Copied = copied.Add;
+
+        Phone.Video.Input.Copy("secreto");
+        session.Control.Press(PhoneKey.Home);
+        await ReadUntilAsync(session, () => Phone.Video.Input.Orders.Count == 2);
+
+        Assert.Empty(copied);
+    }
+
+    [Fact]
+    public async Task Pastes_the_text_of_the_computer_before_what_comes_next()
+    {
+        await using ScrcpySession session = await StartAsync();
+        var reading = new TaskCompletionSource<string?>();
+
+        session.Control.Paste(reading.Task);
+        session.Control.Type("b");
+        session.Control.Paste(Task.FromResult<string?>(null)); // pega lo que ya tiene el móvil
+        session.Control.Paste(Task.FromException<string?>(new InvalidOperationException()));
+        session.Control.Type("c");
+        await Task.Delay(50, Cancellation);
+        Assert.Empty(Phone.Video.Input.Orders);
+        reading.SetResult("a\nñ¿");
+        await ReadUntilAsync(session, () => Phone.Video.Input.Field.Text.EndsWith('c'));
+
+        Assert.Equal("a\nñ¿ba\nñ¿c", Phone.Video.Input.Field.Text);
+    }
+
+    [Fact]
     public async Task Says_when_the_phone_does_not_allow_to_be_controlled()
     {
         Phone.Video.BlocksInput = true;

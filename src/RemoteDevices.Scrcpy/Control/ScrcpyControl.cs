@@ -12,10 +12,14 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
     // Android pega cuando la app del móvil atiende la tecla. Cambiar el portapapeles antes le haría pegar lo nuevo dos veces.
     private static readonly TimeSpan PasteTime = TimeSpan.FromMilliseconds(200);
 
+    // Si otro programa del PC tarda más en entregar lo que copió, el ratón no puede quedarse esperando.
+    private static readonly TimeSpan ReadTime = TimeSpan.FromSeconds(2);
+
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _waiting = new(0);
     private readonly TcpClient _connection;
     private readonly Task _sending;
+    private readonly Task _receiving;
     private List<Order> _orders = [];
     private bool _closed;
     private bool _disposed;
@@ -25,7 +29,11 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         connection.NoDelay = true; // cada toque sale enseguida
         _connection = connection;
         _sending = Task.Run(SendAsync);
+        _receiving = Task.Run(ReceiveAsync);
     }
+
+    /// <summary>Se llama con cada texto que se copia en el móvil, si se pidió compartir el portapapeles.</summary>
+    public Action<string>? Copied { get; set; }
 
     public void Touch(TouchAction action, int finger, ScreenPoint point) =>
         Add(new Order(ControlMessage.Touch(action, finger, point), action == TouchAction.Move ? finger : null));
@@ -40,9 +48,11 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         text = TypedText.Clean(text);
         if (text.Length > 0)
         {
-            Add(TypedText.HasKeys(text) ? new Order(ControlMessage.Type(text)) : new Order(ControlMessage.Paste(text), Pastes: true));
+            Add(TypedText.HasKeys(text) ? new Order(ControlMessage.Type(text)) : new Order([], Pasted: Task.FromResult<string?>(text)));
         }
     }
+
+    public void Paste(Task<string?> text) => Add(new Order([], Pasted: text));
 
     public async ValueTask DisposeAsync()
     {
@@ -59,6 +69,7 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         _connection.Dispose();
         _waiting.Release();
         await _sending.ConfigureAwait(false);
+        await _receiving.ConfigureAwait(false);
         _waiting.Dispose();
     }
 
@@ -107,14 +118,16 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
 
                 foreach (Order order in batch)
                 {
-                    if (order.Pastes)
+                    byte[] message = order.Message;
+                    if (order.Pasted is { } pasted)
                     {
+                        message = await PasteAsync(pasted).ConfigureAwait(false);
                         TimeSpan wait = lastPaste == 0 ? TimeSpan.Zero : PasteTime - Stopwatch.GetElapsedTime(lastPaste);
                         await Task.Delay(wait > TimeSpan.Zero ? wait : TimeSpan.Zero).ConfigureAwait(false);
                         lastPaste = Stopwatch.GetTimestamp();
                     }
 
-                    await stream.WriteAsync(order.Message).ConfigureAwait(false);
+                    await stream.WriteAsync(message).ConfigureAwait(false);
                 }
             }
         }
@@ -129,8 +142,32 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         }
     }
 
+    private async Task ReceiveAsync()
+    {
+        try
+        {
+            await PhoneMessageReader.ReadAsync(_connection.GetStream(), text => Copied?.Invoke(text)).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException or InvalidDataException)
+        {
+            // Se cerró la conexión, o el móvil dijo algo que no se entiende: se sigue sin su portapapeles.
+        }
+    }
+
+    private static async Task<byte[]> PasteAsync(Task<string?> pasted)
+    {
+        await ((Task)pasted).WaitAsync(ReadTime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        string? text = pasted.IsCompletedSuccessfully ? await pasted.ConfigureAwait(false) : "";
+        return text switch
+        {
+            null => ControlMessage.Press(PhoneKey.V, PhoneModifiers.Ctrl),
+            "" => [],
+            _ => ControlMessage.Paste(text),
+        };
+    }
+
     /// <param name="Message">Lo que se envía.</param>
     /// <param name="MovedFinger">Dedo que solo se movió, si es eso.</param>
-    /// <param name="Pastes">Si cambia el portapapeles del móvil.</param>
-    private readonly record struct Order(byte[] Message, int? MovedFinger = null, bool Pastes = false);
+    /// <param name="Pasted">Texto que se pega, si es eso. Puede que todavía se esté leyendo.</param>
+    private readonly record struct Order(byte[] Message, int? MovedFinger = null, Task<string?>? Pasted = null);
 }

@@ -9,6 +9,8 @@ public sealed class QualityTests : IDisposable
 
     private string File => Path.Combine(_folder.FullName, "nueva", "video.json");
 
+    private SettingsFile<VideoQuality> Store => new(File, SettingsJson.Default.VideoQuality);
+
     public void Dispose() => _folder.Delete(recursive: true);
 
     [Fact]
@@ -16,9 +18,9 @@ public sealed class QualityTests : IDisposable
     {
         var chosen = new VideoQuality(960, 15, 2);
 
-        new QualityFile(File).Save(chosen);
+        Store.Save(chosen);
 
-        Assert.Equal(chosen, new QualityFile(File).Load());
+        Assert.Equal(chosen, Store.Load());
     }
 
     [Theory]
@@ -34,7 +36,7 @@ public sealed class QualityTests : IDisposable
             System.IO.File.WriteAllText(File, content);
         }
 
-        Assert.Equal(new VideoQuality(), new QualityFile(File).Load());
+        Assert.Equal(new VideoQuality(), Store.Load());
     }
 
     [Fact]
@@ -42,17 +44,37 @@ public sealed class QualityTests : IDisposable
     {
         System.IO.File.WriteAllText(Path.Combine(_folder.FullName, "nueva"), "un archivo donde iría la carpeta");
 
-        new QualityFile(File).Save(new VideoQuality());
+        Store.Save(new VideoQuality());
     }
 
     [Fact]
     public void Replaces_values_that_are_not_in_the_lists()
     {
-        var store = new StubQuality { Quality = new VideoQuality(1280, 999, -4) };
+        var store = new StubStore<VideoQuality>(new VideoQuality(1280, 999, -4));
 
         var model = new QualityViewModel(store);
 
         Assert.Equal(new VideoQuality(1280, 60, 8), model.Quality);
         Assert.Equal(0, store.Saves);
+    }
+
+    [Fact]
+    public void Keeps_what_an_older_version_saved()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+        System.IO.File.WriteAllText(File, """{"MaxSize":1280}""");
+
+        Assert.Equal(new VideoQuality(1280), Store.Load());
+    }
+
+    [Fact]
+    public void Remembers_that_the_clipboard_is_not_shared()
+    {
+        var file = new SettingsFile<Preferences>(File, SettingsJson.Default.Preferences);
+        Assert.True(new PreferencesViewModel(file).ShareClipboard);
+
+        new PreferencesViewModel(file).ShareClipboard = false;
+
+        Assert.False(new PreferencesViewModel(file).ShareClipboard);
     }
 }

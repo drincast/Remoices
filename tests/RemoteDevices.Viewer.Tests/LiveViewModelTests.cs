@@ -9,12 +9,13 @@ namespace RemoteDevices.Viewer.Tests;
 public sealed class LiveViewModelTests
 {
     private readonly StubLiveScreen _phone = new();
-    private readonly StubQuality _quality = new();
+    private readonly StubStore<VideoQuality> _quality = new(new VideoQuality());
+    private readonly StubClipboard _clipboard = new();
     private readonly LiveViewModel _live;
 
     public LiveViewModelTests()
     {
-        _live = StubLiveScreen.ViewModel(_phone, _quality);
+        _live = StubLiveScreen.ViewModel(_phone, _quality, clipboard: _clipboard);
         _live.Serial = "A1";
     }
 
@@ -91,6 +92,59 @@ public sealed class LiveViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task Shares_the_clipboard_in_both_directions()
+    {
+        StubPhone phone = await StartAsync();
+
+        _phone.Targets[0].Copied("del móvil");
+        await Eventually.TrueAsync(() => _clipboard.Text == "del móvil");
+        _phone.Targets[0].Copied("del móvil"); // repetido: no se vuelve a escribir
+        _clipboard.Text = "línea 1\r\nlínea 2";
+        _live.PasteCommand.Execute(null);
+        _clipboard.Text = null; // en el PC hay una imagen
+        _live.PasteCommand.Execute(null);
+
+        Assert.Equal(["línea 1\nlínea 2", null], phone.Pasted);
+        Assert.Equal(1, _clipboard.Writes);
+        await _live.StopAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task Does_not_share_the_clipboard_when_it_is_off()
+    {
+        await StartAsync();
+        _live.Preferences.ShareClipboard = false;
+        await Eventually.TrueAsync(() => _phone.Targets.Count == 2);
+        var phone = new StubPhone();
+        _phone.Targets[1].Started(phone);
+        await Eventually.TrueAsync(() => _live.Phone == phone);
+
+        _clipboard.Text = "contraseña";
+        _phone.Targets[0].Copied("tarde"); // del video anterior, que sí la compartía
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        _live.PasteCommand.Execute(null);
+
+        Assert.False(_phone.Options[1].ShareClipboard);
+        Assert.Equal([null], phone.Pasted); // el móvil pega lo suyo
+        Assert.Equal("contraseña", _clipboard.Text);
+        await _live.StopAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task Explains_when_the_text_does_not_fit()
+    {
+        StubPhone phone = await StartAsync();
+        _clipboard.Text = new string('ñ', 140_000);
+
+        _live.PasteCommand.Execute(null);
+
+        Assert.Equal([""], phone.Pasted);
+        Assert.Equal(UiText.ClipboardTooLong, _live.Notice);
+        await _live.StopAsync();
+        Assert.Null(_live.Notice);
+    }
+
+    [AvaloniaFact]
     public async Task Turns_off_when_another_phone_is_selected()
     {
         _live.ToggleCommand.Execute(null);
@@ -106,7 +160,7 @@ public sealed class LiveViewModelTests
     [AvaloniaFact]
     public async Task Starts_with_the_saved_quality_and_restarts_when_it_changes()
     {
-        _quality.Quality = new VideoQuality(1280, 30, 4);
+        _quality.Save(new VideoQuality(1280, 30, 4));
         LiveViewModel live = StubLiveScreen.ViewModel(_phone, _quality);
         live.Serial = "A1";
         live.ToggleCommand.Execute(null);
@@ -115,9 +169,9 @@ public sealed class LiveViewModelTests
         live.Quality.FrameRate = live.Quality.FrameRates.Single(c => c.Value == 15);
         await Eventually.TrueAsync(() => _phone.Options.Count == 2);
 
-        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 30, BitRate = 4_000_000 }, _phone.Options[0]);
-        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 15, BitRate = 4_000_000 }, _phone.Options[1]);
-        Assert.Equal(new VideoQuality(1280, 15, 4), _quality.Quality);
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 30, BitRate = 4_000_000, ShareClipboard = true }, _phone.Options[0]);
+        Assert.Equal(new ScrcpyOptions { MaxSize = 1280, MaxFps = 15, BitRate = 4_000_000, ShareClipboard = true }, _phone.Options[1]);
+        Assert.Equal(new VideoQuality(1280, 15, 4), _quality.Settings);
         Assert.False(_phone.Overlapped);
         Assert.True(live.IsOn);
         await live.StopAsync();
@@ -130,5 +184,15 @@ public sealed class LiveViewModelTests
 
         Assert.False(_live.IsOn);
         Assert.Empty(_phone.Started);
+    }
+
+    private async Task<StubPhone> StartAsync()
+    {
+        var phone = new StubPhone();
+        _live.ToggleCommand.Execute(null);
+        await Eventually.TrueAsync(() => _phone.Targets.Count == 1);
+        _phone.Targets[0].Started(phone);
+        await Eventually.TrueAsync(() => _live.Phone == phone);
+        return phone;
     }
 }

@@ -129,6 +129,14 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     /// <summary>Atiende las órdenes. Si la app cierra esta conexión, el programa real termina entero.</summary>
     private async Task ObeyAsync(Stream orders, Stream output, CancellationTokenSource stop)
     {
+        var copied = Channel.CreateUnbounded<string>();
+        void OnCopied(string text) => copied.Writer.TryWrite(text);
+        if (Options.GetValueOrDefault("clipboard_autosync") != "false")
+        {
+            Input.Copied += OnCopied;
+        }
+
+        Task telling = TellAsync(orders, copied.Reader, stop.Token);
         try
         {
             var reader = new ControlReader(orders);
@@ -154,7 +162,29 @@ public sealed class FakeScrcpyServer(FakePhone phone)
             // Se cerró la conexión, o se está apagando.
         }
 
+        Input.Copied -= OnCopied;
         await stop.CancelAsync().ConfigureAwait(false);
+        await telling.ConfigureAwait(false);
+    }
+
+    /// <summary>Cuenta a la app cada texto que se copia en el móvil.</summary>
+    private static async Task TellAsync(Stream app, ChannelReader<string> copied, CancellationToken cancellation)
+    {
+        try
+        {
+            await foreach (string text in copied.ReadAllAsync(cancellation).ConfigureAwait(false))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(text);
+                byte[] message = new byte[5 + bytes.Length]; // el tipo, cero, es «portapapeles»
+                BinaryPrimitives.WriteInt32BigEndian(message.AsSpan(1), bytes.Length);
+                bytes.CopyTo(message, 5);
+                await app.WriteAsync(message, cancellation).ConfigureAwait(false);
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Se cerró la conexión.
+        }
     }
 
     private async Task SendVideoAsync(Stream video, Stream output, int maxFps, CancellationToken cancellation)

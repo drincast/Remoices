@@ -23,5 +23,5 @@ public static class ScrcpyServer
     internal static string StartCommand(int session, ScrcpyOptions options) => string.Create(
         CultureInfo.InvariantCulture,
         $"CLASSPATH={RemotePath} app_process / com.genymobile.scrcpy.Server {Version} scid={session:x8} "
-        + $"log_level=info tunnel_forward=true audio=false control=true clipboard_autosync=false {options.ToArguments()}");
+        + $"log_level=info tunnel_forward=true audio=false control=true {options.ToArguments()}");
 }

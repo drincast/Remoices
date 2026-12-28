@@ -9,7 +9,9 @@ namespace RemoteDevices.Viewer.Services;
 /// <param name="Meter">Lleva la cuenta de las imágenes.</param>
 /// <param name="Started">El móvil ya se puede manejar.</param>
 /// <param name="InputBlocked">El móvil se ve, pero no deja que lo manejen.</param>
-public sealed record LiveTarget(IPictureSink Pictures, PlaybackMeter Meter, Action<IPhoneControl> Started, Action InputBlocked);
+/// <param name="Copied">Se copió un texto en el móvil.</param>
+public sealed record LiveTarget(
+    IPictureSink Pictures, PlaybackMeter Meter, Action<IPhoneControl> Started, Action InputBlocked, Action<string> Copied);
 
 public interface ILiveScreen
 {
@@ -27,6 +29,7 @@ public sealed class LiveScreen(ScrcpyConnector connector) : ILiveScreen
         ScrcpySession session = await connector.StartAsync(serial, options, cancellation).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
+            session.Copied = target.Copied;
             target.Started(session.Control);
             _ = session.InputBlocked.ContinueWith(
                 _ => target.InputBlocked(), cancellation, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);

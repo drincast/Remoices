@@ -36,6 +36,12 @@ public static class UiText
         "El móvil se ve, pero no deja que la app lo toque. En las opciones de desarrollador activa también "
         + "«Depuración USB (ajustes de seguridad)» y reinicia el móvil. Pasa sobre todo en Xiaomi, Redmi y POCO.";
 
+    public const string ShareClipboard = "Compartir portapapeles";
+    public const string ShareClipboardHelp =
+        "Lo que copies en el móvil queda copiado en el PC, y Ctrl+V pega en el móvil lo que copiaste en el PC.\n"
+        + "Eso incluye contraseñas, si las copias. Apagado, nada copiado pasa de uno a otro.";
+    public const string ClipboardTooLong = "El texto copiado es demasiado largo para enviarlo al móvil. No se envió nada.";
+
     public const string SizeLabel = "Resolución";
     public const string FrameRateLabel = "Fluidez";
     public const string BitRateLabel = "Calidad";

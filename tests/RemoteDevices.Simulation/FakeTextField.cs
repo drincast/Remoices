@@ -31,6 +31,7 @@ public sealed class FakeTextField
 
     internal void Press(int key)
     {
+        // Las letras solo llegan como tecla con Ctrl, y esas las atiende FakeInput.
         const int Enter = 66;
         const int Backspace = 67;
         if (key == Enter)

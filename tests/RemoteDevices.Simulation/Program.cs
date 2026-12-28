@@ -22,7 +22,7 @@ if (video is [string path, string width, string height])
 phone.Video.Input.Received += order => Console.WriteLine(order);
 await using TcpServer server = mode == "server" ? new FakeAdbServer(port) : new FakeAdbd(phone, port);
 (server as FakeAdbServer)?.Plug(phone);
-Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Escribe «r» para girarlo. Ctrl+C para salir.");
+Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Escribe «r» para girarlo, o «c texto» para copiar algo en él. Ctrl+C para salir.");
 var exit = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -36,6 +36,10 @@ _ = Task.Run(() =>
         if (line == "r")
         {
             phone.Video.Rotate();
+        }
+        else if (line.StartsWith("c ", StringComparison.Ordinal))
+        {
+            phone.Video.Input.Copy(line[2..]);
         }
     }
 });
