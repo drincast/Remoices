@@ -15,7 +15,7 @@ if (Directory.Exists(output))
 
 Directory.CreateDirectory(output);
 string bundle = Path.Combine(output, "remote-devices.bundle");
-Run("git", "-C", root, "bundle", "create", bundle, "--all");
+Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
 string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
     .ReplaceLineEndings("\r\n");
