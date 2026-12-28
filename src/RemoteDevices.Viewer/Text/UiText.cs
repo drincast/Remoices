@@ -26,6 +26,12 @@ public static class UiText
     public const string LiveStop = "Detener";
     public const string LiveStarting = "Conectando… Si tarda, desbloquea el móvil.";
 
+    public const string Back = "Atrás";
+    public const string BackHelp = "También con Esc o clic derecho. Si la pantalla del móvil está apagada, la enciende.";
+    public const string Home = "Inicio";
+    public const string HomeHelp = "También con el botón central del ratón";
+    public const string Recents = "Recientes";
+
     public const string InputBlocked =
         "El móvil se ve, pero no deja que la app lo toque. En las opciones de desarrollador activa también "
         + "«Depuración USB (ajustes de seguridad)» y reinicia el móvil. Pasa sobre todo en Xiaomi, Redmi y POCO.";

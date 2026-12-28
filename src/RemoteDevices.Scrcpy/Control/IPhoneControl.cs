@@ -28,4 +28,13 @@ public interface IPhoneControl
     /// <param name="right">Pasos hacia la derecha; negativo hacia la izquierda.</param>
     /// <param name="up">Pasos hacia arriba; negativo hacia abajo.</param>
     void Scroll(ScreenPoint point, double right, double up);
+
+    /// <summary>Pulsa y suelta una tecla o un botón.</summary>
+    void Press(PhoneKey key, PhoneModifiers modifiers = PhoneModifiers.None);
+
+    /// <summary>
+    /// Escribe donde esté el cursor. Los caracteres sin tecla en Android, como ¿ o un emoji, se pegan, y eso
+    /// cambia lo que hubiera en el portapapeles del móvil.
+    /// </summary>
+    void Type(string text);
 }

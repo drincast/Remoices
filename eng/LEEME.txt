@@ -39,6 +39,11 @@ No instala ninguna app en el móvil.
                       Al empezar, la pantalla del móvil se enciende.
    Ratón:             clic para tocar, clic sostenido para una pulsación larga, arrastrar para
                       deslizar y la rueda para subir y bajar.
+   Teclado:           haz clic en la imagen y escribe, con acentos y ñ. Ctrl con una letra hace lo
+                      mismo que en el móvil. Los signos ¿ ¡ € y los emojis se pegan, y eso cambia
+                      lo que hubiera en el portapapeles del móvil.
+   Botones:           Atrás, Inicio y Recientes están debajo de la imagen. Atrás también es Esc o
+                      clic derecho, e Inicio es el botón central del ratón.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.
    Guardar imagen:    guarda la última captura como PNG.
 
@@ -65,7 +70,7 @@ SI EL MÓVIL NO APARECE
      Luego desconecta y vuelve a conectar el cable.
 
 
-SI SE VE LA PANTALLA PERO EL RATÓN NO HACE NADA
+SI SE VE LA PANTALLA PERO NO RESPONDE AL RATÓN NI AL TECLADO
 
    Pasa sobre todo en Xiaomi, Redmi y POCO, y la app lo avisa. En Opciones para desarrolladores
    activa también "Depuración USB (ajustes de seguridad)" y reinicia el móvil.

@@ -1,12 +1,18 @@
 using System.Buffers.Binary;
+using System.Text;
 
 namespace RemoteDevices.Scrcpy.Control;
 
 /// <summary>Escribe las órdenes tal como las lee scrcpy 5.1 (ControlMessageReader). Los números van en big-endian.</summary>
 internal static class ControlMessage
 {
+    private const byte InjectKey = 0;
+    private const byte InjectText = 1;
     private const byte InjectTouch = 2;
     private const byte InjectScroll = 3;
+    private const byte BackOrScreenOn = 4;
+    private const byte SetClipboard = 9;
+    private const int KeySize = 14;
     private const int PointSize = 12;
     private const double MaxScroll = 16;
 
@@ -32,6 +38,46 @@ internal static class ControlMessage
         BinaryPrimitives.WriteInt16BigEndian(message.AsSpan(13), Fraction(right));
         BinaryPrimitives.WriteInt16BigEndian(message.AsSpan(15), Fraction(up));
         return message;
+    }
+
+    /// <summary>Pulsar y soltar van juntos, para que ninguna tecla quede hundida.</summary>
+    public static byte[] Press(PhoneKey key, PhoneModifiers modifiers)
+    {
+        const byte Down = 0;
+        const byte Up = 1;
+        if (key == PhoneKey.Back)
+        {
+            return [BackOrScreenOn, Down, BackOrScreenOn, Up];
+        }
+
+        byte[] message = new byte[2 * KeySize]; // la cuenta de repeticiones queda en cero
+        foreach (byte action in (ReadOnlySpan<byte>)[Down, Up])
+        {
+            Span<byte> half = message.AsSpan(action * KeySize, KeySize);
+            half[0] = InjectKey;
+            half[1] = action;
+            BinaryPrimitives.WriteInt32BigEndian(half[2..], (int)key);
+            BinaryPrimitives.WriteInt32BigEndian(half[10..], (int)modifiers);
+        }
+
+        return message;
+    }
+
+    public static byte[] Type(string text) => [InjectText, .. WithLength(text)];
+
+    /// <summary>Cambia el portapapeles del móvil y lo pega donde esté el cursor.</summary>
+    public static byte[] Paste(string text)
+    {
+        const byte ThenPaste = 1;
+        return [SetClipboard, .. new byte[sizeof(long)], ThenPaste, .. WithLength(text)]; // sin número: no hace falta que confirme
+    }
+
+    private static byte[] WithLength(string text)
+    {
+        byte[] result = new byte[sizeof(int) + Encoding.UTF8.GetByteCount(text)];
+        BinaryPrimitives.WriteInt32BigEndian(result, result.Length - sizeof(int));
+        Encoding.UTF8.GetBytes(text, result.AsSpan(sizeof(int)));
+        return result;
     }
 
     private static void Write(Span<byte> target, ScreenPoint point)

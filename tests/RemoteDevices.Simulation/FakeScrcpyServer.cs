@@ -143,7 +143,10 @@ public sealed class FakeScrcpyServer(FakePhone phone)
                     continue;
                 }
 
-                Input.Apply(order, Screen);
+                foreach (string line in Input.Apply(order, Screen))
+                {
+                    await PrintAsync(output, line, stop.Token).ConfigureAwait(false);
+                }
             }
         }
         catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)

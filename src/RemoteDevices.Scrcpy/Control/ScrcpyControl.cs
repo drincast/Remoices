@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Sockets;
 
 namespace RemoteDevices.Scrcpy.Control;
@@ -8,6 +9,9 @@ namespace RemoteDevices.Scrcpy.Control;
 /// </summary>
 internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
 {
+    // Android pega cuando la app del móvil atiende la tecla. Cambiar el portapapeles antes le haría pegar lo nuevo dos veces.
+    private static readonly TimeSpan PasteTime = TimeSpan.FromMilliseconds(200);
+
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _waiting = new(0);
     private readonly TcpClient _connection;
@@ -27,6 +31,18 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         Add(new Order(ControlMessage.Touch(action, finger, point), action == TouchAction.Move ? finger : null));
 
     public void Scroll(ScreenPoint point, double right, double up) => Add(new Order(ControlMessage.Scroll(point, right, up)));
+
+    public void Press(PhoneKey key, PhoneModifiers modifiers = PhoneModifiers.None) =>
+        Add(new Order(ControlMessage.Press(key, modifiers)));
+
+    public void Type(string text)
+    {
+        text = TypedText.Clean(text);
+        if (text.Length > 0)
+        {
+            Add(TypedText.HasKeys(text) ? new Order(ControlMessage.Type(text)) : new Order(ControlMessage.Paste(text), Pastes: true));
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -74,6 +90,7 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
         try
         {
             NetworkStream stream = _connection.GetStream();
+            long lastPaste = 0;
             while (true)
             {
                 await _waiting.WaitAsync().ConfigureAwait(false);
@@ -90,6 +107,13 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
 
                 foreach (Order order in batch)
                 {
+                    if (order.Pastes)
+                    {
+                        TimeSpan wait = lastPaste == 0 ? TimeSpan.Zero : PasteTime - Stopwatch.GetElapsedTime(lastPaste);
+                        await Task.Delay(wait > TimeSpan.Zero ? wait : TimeSpan.Zero).ConfigureAwait(false);
+                        lastPaste = Stopwatch.GetTimestamp();
+                    }
+
                     await stream.WriteAsync(order.Message).ConfigureAwait(false);
                 }
             }
@@ -107,5 +131,6 @@ internal sealed class ScrcpyControl : IPhoneControl, IAsyncDisposable
 
     /// <param name="Message">Lo que se envía.</param>
     /// <param name="MovedFinger">Dedo que solo se movió, si es eso.</param>
-    private readonly record struct Order(byte[] Message, int? MovedFinger = null);
+    /// <param name="Pastes">Si cambia el portapapeles del móvil.</param>
+    private readonly record struct Order(byte[] Message, int? MovedFinger = null, bool Pastes = false);
 }

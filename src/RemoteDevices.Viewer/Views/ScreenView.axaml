@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:control="using:RemoteDevices.Scrcpy.Control"
              xmlns:t="using:RemoteDevices.Viewer.Text"
              xmlns:video="using:RemoteDevices.Viewer.Video"
              xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
@@ -36,6 +37,18 @@
     <SelectableTextBlock x:Name="StatsText" DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
                          IsVisible="{Binding Live.IsOn}" Text="{Binding Live.Stats.Text}"
                          ToolTip.Tip="{x:Static t:UiText.StatsHelp}" />
+    <StackPanel x:Name="PhoneButtons" DockPanel.Dock="Bottom" Margin="0,8,0,0" Orientation="Horizontal" Spacing="8"
+                HorizontalAlignment="Center" IsVisible="{Binding Live.IsOn}">
+      <!-- Sin Focusable, para que el teclado siga en el móvil después de pulsarlos. -->
+      <Button x:Name="BackButton" Focusable="False" Command="{Binding Live.PressCommand}"
+              CommandParameter="{x:Static control:PhoneKey.Back}" Content="{x:Static t:UiText.Back}"
+              ToolTip.Tip="{x:Static t:UiText.BackHelp}" />
+      <Button x:Name="HomeButton" Focusable="False" Command="{Binding Live.PressCommand}"
+              CommandParameter="{x:Static control:PhoneKey.Home}" Content="{x:Static t:UiText.Home}"
+              ToolTip.Tip="{x:Static t:UiText.HomeHelp}" />
+      <Button x:Name="RecentsButton" Focusable="False" Command="{Binding Live.PressCommand}"
+              CommandParameter="{x:Static control:PhoneKey.Recents}" Content="{x:Static t:UiText.Recents}" />
+    </StackPanel>
     <Panel>
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center"
                  IsVisible="{Binding Device.Help, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
