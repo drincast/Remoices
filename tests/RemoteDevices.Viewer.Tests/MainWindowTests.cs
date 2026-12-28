@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
@@ -103,6 +104,23 @@ public sealed class MainWindowTests
         Assert.Equal(540.0 / 1200, view.PictureArea.Width / view.PictureArea.Height, 0.01);
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
 
+        // Arrastrar de abajo a la derecha hacia arriba a la izquierda, y soltar ya fuera de la imagen.
+        Point At(double x, double y) =>
+            view.TranslatePoint(view.PictureArea.TopLeft + new Point(view.PictureArea.Width * x, view.PictureArea.Height * y), window)!.Value;
+        await Eventually.TrueAsync(() => view.Phone is not null);
+        window.MouseDown(At(0.75, 0.75), MouseButton.Left);
+        window.MouseMove(At(0.5, 0.5));
+        await Eventually.TrueAsync(() => phone.Video.Input.Orders.Count == 2);
+        window.MouseMove(At(-0.5, 0.25));
+        window.MouseUp(At(-0.5, 0.25), MouseButton.Left);
+        window.MouseWheel(At(0.5, 0.5), new Vector(0, -1));
+        await Eventually.TrueAsync(() => phone.Video.Input.Orders.Count == 5);
+        AssertTouch(0, 405, 900, phone.Video.Input.Orders[0]);
+        AssertTouch(2, 270, 600, phone.Video.Input.Orders[1]);
+        AssertTouch(2, 0, 300, phone.Video.Input.Orders[2]);
+        AssertTouch(1, 0, 300, phone.Video.Input.Orders[3]);
+        Assert.Equal(-1, Assert.IsType<ScrollOrder>(phone.Video.Input.Orders[4]).Up);
+
         phone.Video.Rotate();
         await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
@@ -125,6 +143,14 @@ public sealed class MainWindowTests
         await live.StopAsync();
         Assert.Equal(0, phone.Video.Sessions);
         window.Close();
+    }
+
+    private static void AssertTouch(int action, int x, int y, PhoneOrder order)
+    {
+        TouchOrder touch = Assert.IsType<TouchOrder>(order);
+        Assert.Equal(action, touch.Action);
+        Assert.InRange(touch.X, x - 2, x + 2); // la ventana de prueba dibuja la imagen reducida
+        Assert.InRange(touch.Y, y - 2, y + 2);
     }
 
     /// <summary>Comprueba el color de cada cuarto. El video los cambia un poco al comprimir.</summary>

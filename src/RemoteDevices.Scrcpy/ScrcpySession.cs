@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using RemoteDevices.Adb;
 using RemoteDevices.Core.Media;
+using RemoteDevices.Scrcpy.Control;
 
 namespace RemoteDevices.Scrcpy;
 
@@ -11,15 +12,17 @@ public sealed class ScrcpySession : IVideoSource
 
     private readonly VideoStreamReader _reader;
     private readonly TcpClient _connection;
+    private readonly ScrcpyControl _control;
     private readonly ServerOutput _output;
     private readonly Func<Task> _removeForward;
 
     internal ScrcpySession(
-        VideoCodec codec, string deviceName, TcpClient connection, ServerOutput output, Func<Task> removeForward)
+        VideoCodec codec, string deviceName, TcpClient connection, ScrcpyControl control, ServerOutput output, Func<Task> removeForward)
     {
         Codec = codec;
         DeviceName = deviceName;
         _connection = connection;
+        _control = control;
         _output = output;
         _removeForward = removeForward;
         _reader = new VideoStreamReader(connection.GetStream());
@@ -29,6 +32,12 @@ public sealed class ScrcpySession : IVideoSource
 
     public string DeviceName { get; }
 
+    /// <summary>Para manejar el móvil.</summary>
+    public IPhoneControl Control => _control;
+
+    /// <summary>Termina si el móvil no deja que lo manejen. Si todo va bien, no termina nunca.</summary>
+    public Task InputBlocked => _output.InputBlocked;
+
     /// <summary>Error que dio el móvil, si dio alguno.</summary>
     public string? Problem => _output.FirstError;
 
@@ -36,6 +45,7 @@ public sealed class ScrcpySession : IVideoSource
 
     public async ValueTask DisposeAsync()
     {
+        await _control.DisposeAsync().ConfigureAwait(false);
         _connection.Dispose();
         await CloseAsync(_output, _removeForward).ConfigureAwait(false);
     }

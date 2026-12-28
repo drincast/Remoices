@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Android.Screen;
 using RemoteDevices.Scrcpy;
+using RemoteDevices.Scrcpy.Control;
 using RemoteDevices.Simulation;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.Services;
@@ -66,9 +67,12 @@ internal sealed class StubLiveScreen : ILiveScreen
         new(screen, new QualityViewModel(store ?? new StubQuality()),
             new LiveStatsViewModel(probe ?? new StubProbe(), NullLogger.Instance, TimeSpan.FromMilliseconds(20)));
 
-    public async Task<string?> PlayAsync(
-        string serial, ScrcpyOptions options, IPictureSink sink, PlaybackMeter meter, CancellationToken cancellation)
+    /// <summary>Lo que recibió la app para mostrar cada video.</summary>
+    public List<LiveTarget> Targets { get; } = [];
+
+    public async Task<string?> PlayAsync(string serial, ScrcpyOptions options, LiveTarget target, CancellationToken cancellation)
     {
+        Targets.Add(target);
         Started.Add(serial);
         Options.Add(options);
         Overlapped |= Interlocked.Increment(ref _running) > 1;
@@ -88,6 +92,17 @@ internal sealed class StubLiveScreen : ILiveScreen
             Interlocked.Decrement(ref _running);
         }
     }
+}
+
+internal sealed class StubPhone : IPhoneControl
+{
+    public List<(TouchAction Action, int Finger, ScreenPoint Point)> Touches { get; } = [];
+
+    public List<(ScreenPoint Point, double Right, double Up)> Scrolls { get; } = [];
+
+    public void Touch(TouchAction action, int finger, ScreenPoint point) => Touches.Add((action, finger, point));
+
+    public void Scroll(ScreenPoint point, double right, double up) => Scrolls.Add((point, right, up));
 }
 
 internal sealed class StubQuality : IQualityStore

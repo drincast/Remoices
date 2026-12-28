@@ -1,7 +1,7 @@
 RemoteDevices {version}
 =======================
 
-Muestra en el PC la pantalla de un Android conectado por USB.
+Muestra en el PC la pantalla de un Android conectado por USB, y deja manejarlo desde el PC.
 No instala ninguna app en el móvil.
 
 
@@ -36,7 +36,9 @@ No instala ninguna app en el móvil.
 4. USAR
 
    Ver en vivo:       muestra la pantalla del móvil en movimiento. Gira sola si giras el móvil.
-                      Por ahora solo se ve; manejar el móvil desde el PC viene en otra versión.
+                      Al empezar, la pantalla del móvil se enciende.
+   Ratón:             clic para tocar, clic sostenido para una pulsación larga, arrastrar para
+                      deslizar y la rueda para subir y bajar.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.
    Guardar imagen:    guarda la última captura como PNG.
 
@@ -61,6 +63,12 @@ SI EL MÓVIL NO APARECE
      https://developer.android.com/studio/run/oem-usb
    - Linux (Ubuntu o Debian): sudo apt install android-sdk-platform-tools-common
      Luego desconecta y vuelve a conectar el cable.
+
+
+SI SE VE LA PANTALLA PERO EL RATÓN NO HACE NADA
+
+   Pasa sobre todo en Xiaomi, Redmi y POCO, y la app lo avisa. En Opciones para desarrolladores
+   activa también "Depuración USB (ajustes de seguridad)" y reinicia el móvil.
 
 
 SI ALGO FALLA

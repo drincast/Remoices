@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
+using System.Threading.Channels;
 
 namespace RemoteDevices.Simulation;
 
@@ -17,7 +18,7 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     private const ulong ConfigFlag = 1UL << 62;
     private const ulong KeyFrameFlag = 1UL << 61;
 
-    private readonly ConcurrentDictionary<string, TaskCompletionSource<VideoClient>> _listening = new();
+    private readonly ConcurrentDictionary<string, Listener> _listening = new();
     private int _sessions;
 
     /// <summary>Lo que muestra la pantalla. Se puede cambiar en marcha, como cuando el móvil gira.</summary>
@@ -35,6 +36,12 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     /// <summary>Si tiene valor, el video falla al empezar con este error.</summary>
     public string? EncoderError { get; set; }
 
+    /// <summary>Lo que la app le hace al móvil: toques, teclas y portapapeles.</summary>
+    public FakeInput Input { get; } = new();
+
+    /// <summary>Si es verdadero, el móvil no deja que lo manejen, como un Xiaomi recién sacado de la caja.</summary>
+    public bool BlocksInput { get; set; }
+
     /// <summary>Opciones con las que arrancó el último video.</summary>
     public IReadOnlyDictionary<string, string> Options { get; private set; } = new Dictionary<string, string>();
 
@@ -49,12 +56,12 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     /// <summary>Atiende una conexión al socket. Devuelve falso si nadie escucha en él.</summary>
     internal bool TryOpen(string socket, out Func<Stream, CancellationToken, Task> handler)
     {
-        if (_listening.TryRemove(socket, out TaskCompletionSource<VideoClient>? waiting))
+        if (_listening.TryGetValue(socket, out Listener? listener) && listener.TryTake())
         {
             handler = async (stream, cancellation) =>
             {
-                var client = new VideoClient(stream);
-                waiting.SetResult(client);
+                var client = new Client(stream, listener.Finished);
+                await listener.Clients.Writer.WriteAsync(client, cancellation).ConfigureAwait(false);
                 await client.Finished.Task.WaitAsync(cancellation).ConfigureAwait(false);
             };
             return true;
@@ -82,33 +89,75 @@ public sealed class FakeScrcpyServer(FakePhone phone)
         Dictionary<string, string> options = arguments.Skip(1).Select(a => a.Split('=', 2)).ToDictionary(p => p[0], p => p[1]);
         Options = options;
         Interlocked.Increment(ref _sessions);
-        VideoClient? client = null;
+        bool control = options.GetValueOrDefault("control") != "false";
+        string socket = "localabstract:scrcpy_" + options["scid"];
+        var listener = new Listener(control ? 2 : 1);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        Task controlling = Task.CompletedTask;
         try
         {
             await PrintAsync(output, $"[server] INFO: Device: [{phone.Manufacturer}] {phone.Model} (Android {phone.AndroidVersion})", cancellation)
                 .ConfigureAwait(false);
             await Task.Delay(StartDelay, cancellation).ConfigureAwait(false);
-            var waiting = new TaskCompletionSource<VideoClient>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _listening["localabstract:scrcpy_" + options["scid"]] = waiting;
-            client = await waiting.Task.WaitAsync(cancellation).ConfigureAwait(false);
-            await SendVideoAsync(client.Stream, output, int.Parse(options["max_fps"], CultureInfo.InvariantCulture), cancellation).ConfigureAwait(false);
+            _listening[socket] = listener;
+            Stream video = (await listener.Clients.Reader.ReadAsync(cancellation).ConfigureAwait(false)).Stream;
+            await video.WriteAsync(new byte[1], cancellation).ConfigureAwait(false); // avisa que ya hay alguien
+            if (control)
+            {
+                // El programa real no dice nada más hasta tener todas las conexiones.
+                Stream orders = (await listener.Clients.Reader.ReadAsync(cancellation).ConfigureAwait(false)).Stream;
+                controlling = ObeyAsync(orders, output, stop);
+            }
+
+            await SendVideoAsync(video, output, int.Parse(options["max_fps"], CultureInfo.InvariantCulture), stop.Token).ConfigureAwait(false);
         }
-        catch (Exception error) when (error is IOException or ObjectDisposedException)
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException && !cancellation.IsCancellationRequested)
         {
             // El PC cerró el video: el programa real también termina así.
         }
         finally
         {
-            client?.Finished.TrySetResult();
+            _listening.TryRemove(socket, out _);
+            listener.Finished.TrySetResult();
+            await stop.CancelAsync().ConfigureAwait(false);
+            await controlling.ConfigureAwait(false);
             phone.Files.TryRemove(JarPath, out _);
             Interlocked.Decrement(ref _sessions);
         }
     }
 
+    /// <summary>Atiende las órdenes. Si la app cierra esta conexión, el programa real termina entero.</summary>
+    private async Task ObeyAsync(Stream orders, Stream output, CancellationTokenSource stop)
+    {
+        try
+        {
+            var reader = new ControlReader(orders);
+            while (await reader.ReadAsync(stop.Token).ConfigureAwait(false) is { } order)
+            {
+                if (BlocksInput)
+                {
+                    await PrintAsync(
+                        output,
+                        "[server] ERROR: Injecting input events requires the caller (or the source of the instrumentation, if any) to have the INJECT_EVENTS permission.",
+                        stop.Token).ConfigureAwait(false);
+                    continue;
+                }
+
+                Input.Apply(order, Screen);
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Se cerró la conexión, o se está apagando.
+        }
+
+        await stop.CancelAsync().ConfigureAwait(false);
+    }
+
     private async Task SendVideoAsync(Stream video, Stream output, int maxFps, CancellationToken cancellation)
     {
-        byte[] greeting = new byte[1 + NameSize]; // byte de aviso y nombre del móvil
-        Encoding.UTF8.GetBytes(phone.Model, greeting.AsSpan(1));
+        byte[] greeting = new byte[NameSize];
+        Encoding.UTF8.GetBytes(phone.Model, greeting);
         await video.WriteAsync(greeting, cancellation).ConfigureAwait(false);
         if (EncoderError is { } problem)
         {
@@ -164,8 +213,17 @@ public sealed class FakeScrcpyServer(FakePhone phone)
     private static ValueTask PrintAsync(Stream output, string line, CancellationToken cancellation) =>
         output.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), cancellation);
 
-    private sealed record VideoClient(Stream Stream)
+    /// <summary>Espera un número fijo de conexiones, en el orden en que llegan, y después deja de escuchar.</summary>
+    private sealed class Listener(int connections)
     {
+        private int _left = connections;
+
+        public Channel<Client> Clients { get; } = Channel.CreateUnbounded<Client>();
+
         public TaskCompletionSource Finished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool TryTake() => Interlocked.Decrement(ref _left) >= 0;
     }
+
+    private sealed record Client(Stream Stream, TaskCompletionSource Finished);
 }
