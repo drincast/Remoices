@@ -1,4 +1,8 @@
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using RemoteDevices.Adb;
+using RemoteDevices.Adb.Setup;
+using RemoteDevices.Android.Devices;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
@@ -7,11 +11,13 @@ using RemoteDevices.Viewer.ViewModels;
 namespace RemoteDevices.Viewer;
 
 /// <summary>Único lugar donde se crean y conectan los servicios de la app.</summary>
-public sealed class CompositionRoot : IDisposable
+public sealed class CompositionRoot : IAsyncDisposable
 {
     private readonly FileLoggerProvider _logs;
+    private readonly HttpClient _http = new();
+    private readonly DeviceMonitor _monitor;
 
-    public CompositionRoot(AppPaths paths)
+    public CompositionRoot(AppPaths paths, AdbEndpoint endpoint)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _logs = new FileLoggerProvider(paths.Logs);
@@ -22,12 +28,25 @@ public sealed class CompositionRoot : IDisposable
             log.LogError(e.Exception, "Error en una tarea en segundo plano");
         log.LogInformation("{Name} {Version} en {System}", ProductInfo.Name, ProductInfo.Version, Environment.OSVersion);
 
-        MainWindow = new MainWindowViewModel();
+        var adb = new AdbClient(endpoint);
+        var starter = new AdbServerStarter(adb, new AdbLocator(paths.Tools), endpoint, _logs.CreateLogger("Adb"));
+        _monitor = new DeviceMonitor(adb, starter, _logs.CreateLogger("Devices"));
+
+        AdbDownload? download = AdbDownload.ForThisSystem();
+        var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
+        MainWindow = new MainWindowViewModel(new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)));
     }
 
     public MainWindowViewModel MainWindow { get; }
 
-    public static CompositionRoot CreateDefault() => new(AppPaths.ForCurrentUser());
+    public static CompositionRoot CreateDefault() => new(AppPaths.ForCurrentUser(), AdbEndpoint.Default);
 
-    public void Dispose() => _logs.Dispose();
+    public void Start() => _monitor.Start();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _monitor.DisposeAsync().ConfigureAwait(false);
+        _http.Dispose();
+        _logs.Dispose();
+    }
 }

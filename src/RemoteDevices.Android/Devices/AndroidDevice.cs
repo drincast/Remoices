@@ -1,0 +1,33 @@
+using RemoteDevices.Adb;
+
+namespace RemoteDevices.Android.Devices;
+
+/// <summary>Un móvil conectado, con los datos que se muestran al usuario.</summary>
+public sealed record AndroidDevice(string Serial, AdbDeviceState State)
+{
+    public string? Manufacturer { get; init; }
+
+    public string? Model { get; init; }
+
+    /// <summary>Versión visible de Android, por ejemplo "13".</summary>
+    public string? AndroidVersion { get; init; }
+
+    /// <summary>Nivel de API, por ejemplo 33.</summary>
+    public int? ApiLevel { get; init; }
+
+    public string DisplayName
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Model))
+            {
+                return Serial;
+            }
+
+            // Algunos modelos ya empiezan por la marca ("HUAWEI P30").
+            return string.IsNullOrWhiteSpace(Manufacturer) || Model.StartsWith(Manufacturer, StringComparison.OrdinalIgnoreCase)
+                ? Model
+                : $"{Manufacturer} {Model}";
+        }
+    }
+}

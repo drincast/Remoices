@@ -1,9 +1,14 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/RemoteDevices.Adb/RemoteDevices.Adb.csproj" />
+    <Project Path="src/RemoteDevices.Android/RemoteDevices.Android.csproj" />
     <Project Path="src/RemoteDevices.Core/RemoteDevices.Core.csproj" />
     <Project Path="src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/RemoteDevices.Adb.Tests/RemoteDevices.Adb.Tests.csproj" />
+    <Project Path="tests/RemoteDevices.Android.Tests/RemoteDevices.Android.Tests.csproj" />
+    <Project Path="tests/RemoteDevices.Simulation/RemoteDevices.Simulation.csproj" />
     <Project Path="tests/RemoteDevices.Core.Tests/RemoteDevices.Core.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Viewer.Tests/RemoteDevices.Viewer.Tests.csproj" />
   </Folder>

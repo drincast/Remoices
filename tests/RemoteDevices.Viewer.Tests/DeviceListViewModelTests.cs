@@ -1,0 +1,83 @@
+using RemoteDevices.Adb;
+using RemoteDevices.Android.Devices;
+using RemoteDevices.Viewer.Text;
+using RemoteDevices.Viewer.ViewModels;
+
+namespace RemoteDevices.Viewer.Tests;
+
+public sealed class DeviceListViewModelTests
+{
+    private static readonly AndroidDevice First = new("A1", AdbDeviceState.Online) { Model = "Uno", AndroidVersion = "13" };
+    private static readonly AndroidDevice Second = new("B2", AdbDeviceState.Online) { Model = "Dos" };
+
+    private readonly StubMonitor _monitor = new();
+    private readonly DeviceListViewModel _list;
+
+    public DeviceListViewModelTests() =>
+        _list = new DeviceListViewModel(
+            _monitor, new AdbSetupViewModel(new StubInstaller(), null, () => { }), action => action());
+
+    [Fact]
+    public void Selects_the_first_phone_that_can_be_used()
+    {
+        _monitor.Show(MonitorStatus.Running, First with { State = AdbDeviceState.Unauthorized }, Second);
+
+        Assert.Equal("Dos", _list.Selected?.Name);
+        Assert.Null(_list.Message);
+    }
+
+    [Fact]
+    public void Keeps_the_selection_when_the_list_changes()
+    {
+        _monitor.Show(MonitorStatus.Running, First, Second);
+        _list.Selected = _list.Items[1];
+
+        _monitor.Show(MonitorStatus.Running, First with { State = AdbDeviceState.Offline }, Second);
+
+        Assert.Equal("Dos", _list.Selected?.Name);
+    }
+
+    [Fact]
+    public void Explains_an_empty_list()
+    {
+        Assert.Equal(UiText.Searching, _list.Message);
+
+        _monitor.Show(MonitorStatus.Running, First);
+        _monitor.Show(MonitorStatus.Running);
+
+        Assert.Equal(UiText.NoDevices, _list.Message);
+        Assert.Null(_list.Selected);
+    }
+
+    [Fact]
+    public void Shows_the_reason_when_adb_fails()
+    {
+        _monitor.Fail("motivo");
+
+        Assert.Contains("motivo", _list.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Offers_adb_only_while_it_is_missing()
+    {
+        _monitor.Show(MonitorStatus.AdbNotFound);
+        Assert.True(_list.NeedsAdb);
+        Assert.Null(_list.Message);
+
+        _monitor.Show(MonitorStatus.Running, First);
+        Assert.False(_list.NeedsAdb);
+    }
+
+    [Theory]
+    [InlineData(AdbDeviceState.Unauthorized)]
+    [InlineData(AdbDeviceState.Offline)]
+    [InlineData(AdbDeviceState.NoPermissions)]
+    [InlineData(AdbDeviceState.Other)]
+    public void Tells_what_to_do_when_a_phone_is_not_ready(AdbDeviceState state)
+    {
+        _monitor.Show(MonitorStatus.Running, First with { State = state });
+
+        Assert.False(_list.Items[0].IsReady);
+        Assert.NotEmpty(_list.Items[0].Help);
+    }
+}

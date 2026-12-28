@@ -13,6 +13,9 @@ public sealed class AppPaths
 
     public string Logs => Path.Combine(Root, "logs");
 
+    /// <summary>Herramientas que el usuario pidió descargar, como adb.</summary>
+    public string Tools => Path.Combine(Root, "tools");
+
     /// <summary>
     /// Windows: %LOCALAPPDATA%\RemoteDevices. Linux: ~/.local/share/RemoteDevices (o XDG_DATA_HOME).
     /// </summary>

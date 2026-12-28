@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="using:RemoteDevices.Viewer.Text"
+             xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
+             x:Class="RemoteDevices.Viewer.Views.DeviceListView"
+             x:DataType="vm:DeviceListViewModel">
+  <DockPanel Margin="12">
+    <TextBlock DockPanel.Dock="Top" Margin="4,0,0,12" FontSize="18" FontWeight="SemiBold"
+               Text="{x:Static t:UiText.DevicesTitle}" />
+    <Panel>
+      <ListBox x:Name="List" Background="Transparent"
+               IsVisible="{Binding !!Items.Count}"
+               ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:DeviceViewModel">
+            <StackPanel Spacing="2" Margin="0,4">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Version}" Opacity="0.75"
+                           IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Text="{Binding State}" Classes="state" Classes.ready="{Binding IsReady}" />
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="EmptyMessage" Margin="4" TextWrapping="Wrap" VerticalAlignment="Top" Text="{Binding Message}" />
+      <StackPanel x:Name="AdbSetup" Margin="4" Spacing="12" IsVisible="{Binding NeedsAdb}">
+        <TextBlock FontWeight="SemiBold" Text="{x:Static t:UiText.AdbSetupTitle}" />
+        <TextBlock TextWrapping="Wrap" Text="{x:Static t:UiText.AdbSetupExplanation}" />
+        <TextBlock TextWrapping="Wrap" FontSize="12" Text="{Binding Setup.Source}" />
+        <HyperlinkButton Padding="0" NavigateUri="{Binding Setup.TermsPage}" Content="{x:Static t:UiText.AdbTerms}" />
+        <Button Classes="accent" Command="{Binding Setup.InstallCommand}" Content="{x:Static t:UiText.AdbInstall}" />
+        <TextBlock TextWrapping="Wrap" Text="{Binding Setup.Status}" />
+      </StackPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

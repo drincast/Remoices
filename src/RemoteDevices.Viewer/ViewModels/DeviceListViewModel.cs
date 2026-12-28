@@ -1,0 +1,60 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using RemoteDevices.Android.Devices;
+using RemoteDevices.Viewer.Text;
+
+namespace RemoteDevices.Viewer.ViewModels;
+
+public sealed partial class DeviceListViewModel : ObservableObject
+{
+    /// <param name="monitor">Avisa de los cambios desde otro hilo.</param>
+    /// <param name="setup">Panel para conseguir adb cuando falta.</param>
+    /// <param name="runOnUi">Lleva cada cambio al hilo de la ventana.</param>
+    public DeviceListViewModel(IDeviceMonitor monitor, AdbSetupViewModel setup, Action<Action> runOnUi)
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        Setup = setup;
+        monitor.Changed += (_, snapshot) => runOnUi(() => Apply(snapshot));
+    }
+
+    public AdbSetupViewModel Setup { get; }
+
+    public ObservableCollection<DeviceViewModel> Items { get; } = [];
+
+    [ObservableProperty]
+    public partial DeviceViewModel? Selected { get; set; }
+
+    /// <summary>Texto que reemplaza a la lista cuando está vacía.</summary>
+    [ObservableProperty]
+    public partial string? Message { get; private set; } = UiText.Searching;
+
+    [ObservableProperty]
+    public partial bool NeedsAdb { get; private set; }
+
+    private void Apply(DeviceSnapshot snapshot)
+    {
+        string? selected = Selected?.Device.Serial;
+        if (!Items.Select(i => i.Device).SequenceEqual(snapshot.Devices))
+        {
+            Items.Clear();
+            foreach (AndroidDevice device in snapshot.Devices)
+            {
+                Items.Add(new DeviceViewModel(device));
+            }
+
+            // Conserva lo que eligió el usuario; si ya no está, propone el primero que se pueda usar.
+            Selected = Items.FirstOrDefault(i => i.Device.Serial == selected)
+                ?? Items.FirstOrDefault(i => i.IsReady)
+                ?? Items.FirstOrDefault();
+        }
+
+        NeedsAdb = snapshot.Status == MonitorStatus.AdbNotFound;
+        Message = snapshot switch
+        {
+            { Devices.Count: > 0 } or { Status: MonitorStatus.AdbNotFound } => null,
+            { Status: MonitorStatus.Starting } => UiText.Searching,
+            { Status: MonitorStatus.Failed } => $"{UiText.AdbFailed}\n\n{snapshot.Error}",
+            _ => UiText.NoDevices,
+        };
+    }
+}

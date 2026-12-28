@@ -3,7 +3,9 @@ using RemoteDevices.Core;
 
 namespace RemoteDevices.Viewer.ViewModels;
 
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed class MainWindowViewModel(DeviceListViewModel devices) : ObservableObject
 {
     public string Title { get; } = $"{ProductInfo.Name} {ProductInfo.Version}";
+
+    public DeviceListViewModel Devices { get; } = devices;
 }

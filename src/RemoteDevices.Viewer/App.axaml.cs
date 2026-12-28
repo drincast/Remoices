@@ -15,7 +15,8 @@ public sealed partial class App : Application
         {
             var composition = CompositionRoot.CreateDefault();
             desktop.MainWindow = new MainWindow { DataContext = composition.MainWindow };
-            desktop.Exit += (_, _) => composition.Dispose();
+            desktop.Exit += (_, _) => composition.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
+            composition.Start();
         }
 
         base.OnFrameworkInitializationCompleted();
