@@ -23,7 +23,10 @@ public sealed class VideoView : Control
     public VideoView()
     {
         RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
+        Focusable = true;
+        IsTabStop = false; // se escribe en el móvil solo después de hacer clic en él
         _ = new PointerInput(this);
+        _ = new KeyboardInput(this);
     }
 
     public VideoSurface? Surface

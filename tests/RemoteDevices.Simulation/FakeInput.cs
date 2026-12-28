@@ -16,7 +16,14 @@ public sealed class FakeInput
     /// <summary>Órdenes que descartó, como un toque sobre una imagen que ya cambió de tamaño.</summary>
     public int Ignored { get; private set; }
 
-    internal void Apply(PhoneOrder order, Recording screen)
+    /// <summary>El cuadro de texto donde está el cursor del móvil.</summary>
+    public FakeTextField Field { get; } = new();
+
+    /// <summary>Lo que hay en el portapapeles del móvil.</summary>
+    public string Clipboard { get; private set; } = "";
+
+    /// <summary>Atiende una orden, con lo que el programa del móvil escribe al hacerlo.</summary>
+    internal IReadOnlyList<string> Apply(PhoneOrder order, Recording screen)
     {
         (int Width, int Height)? seen = order switch
         {
@@ -27,10 +34,31 @@ public sealed class FakeInput
         if (seen is { } size && size != (screen.Width, screen.Height))
         {
             Ignored++;
-            return;
+            return [];
+        }
+
+        List<string> output = [];
+        switch (order)
+        {
+            case KeyOrder { Action: 0 } key:
+                Field.Press(key.Key);
+                break;
+            case TextOrder typed:
+                output.AddRange(typed.Text.Where(c => !Field.Type(c)).Select(c => $"[server] WARN: Could not inject char u+{(int)c:x4}"));
+                break;
+            case ClipboardOrder clipboard:
+                Clipboard = clipboard.Text;
+                output.Add("[server] INFO: Device clipboard set");
+                if (clipboard.Paste)
+                {
+                    Field.Paste(Clipboard);
+                }
+
+                break;
         }
 
         _orders.Enqueue(order);
         Received?.Invoke(order);
+        return output;
     }
 }

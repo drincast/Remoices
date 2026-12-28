@@ -121,6 +121,19 @@ public sealed class MainWindowTests
         AssertTouch(1, 0, 300, phone.Video.Input.Orders[3]);
         Assert.Equal(-1, Assert.IsType<ScrollOrder>(phone.Video.Input.Orders[4]).Up);
 
+        // El clic dejó el teclado en el móvil. Los botones no se lo quitan.
+        window.KeyTextInput("ñu¿");
+        window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+        Button recents = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "RecentsButton");
+        Point button = recents.TranslatePoint(recents.Bounds.WithX(0).WithY(0).Center, window)!.Value;
+        window.MouseDown(button, MouseButton.Left);
+        window.MouseUp(button, MouseButton.Left);
+        window.KeyTextInput("é");
+        window.MouseDown(At(0.5, 0.5), MouseButton.Right);
+        await Eventually.TrueAsync(() => phone.Video.Input.Orders is [.., BackOrder { Action: 1 }]);
+        Assert.Equal("ñué", phone.Video.Input.Field.Text);
+        Assert.Contains(new KeyOrder(0, 187, 0), phone.Video.Input.Orders);
+
         phone.Video.Rotate();
         await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));

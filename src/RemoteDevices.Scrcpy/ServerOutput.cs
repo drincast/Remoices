@@ -10,6 +10,9 @@ internal sealed class ServerOutput : IAsyncDisposable
 
     // Así lo dice Android cuando no deja simular toques. Pasa sobre todo en móviles Xiaomi.
     private const string InputBlockedMark = "INJECT_EVENTS permission";
+
+    // Dice qué carácter escribió la persona. Eso no va al registro.
+    private const string TypedMark = "Could not inject char";
     private readonly Stream _stream;
     private readonly ILogger _log;
     private readonly TaskCompletionSource _inputBlocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -48,6 +51,12 @@ internal sealed class ServerOutput : IAsyncDisposable
             {
                 if (line.Length == 0)
                 {
+                    continue;
+                }
+
+                if (line.Contains(TypedMark, StringComparison.Ordinal))
+                {
+                    _log.LogInformation("Móvil: no pudo escribir un carácter");
                     continue;
                 }
 

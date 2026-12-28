@@ -112,6 +112,60 @@ public abstract class ScrcpyContract : IDisposable
     }
 
     [Fact]
+    public async Task Types_accents_as_keys_without_touching_the_clipboard()
+    {
+        await using ScrcpySession session = await StartAsync();
+
+        foreach (char letter in "El niño comió pingüino. ÁÉÍÓÚÜÑ")
+        {
+            session.Control.Type(letter.ToString());
+        }
+
+        session.Control.Type("e\u0301"); // la e y su tilde por separado, como las manda algún teclado
+        await ReadUntilAsync(session, () => Phone.Video.Input.Field.Text.Length == 32);
+
+        Assert.Equal("El niño comió pingüino. ÁÉÍÓÚÜÑé", Phone.Video.Input.Field.Text);
+        Assert.Empty(Phone.Video.Input.Clipboard);
+    }
+
+    [Fact]
+    public async Task Pastes_what_has_no_key_in_android_and_keeps_the_order()
+    {
+        await using ScrcpySession session = await StartAsync();
+
+        foreach (string text in (string[])["¿", "Q", "u", "é", "?", " ", "5", "€", " ", "👍🏽"])
+        {
+            session.Control.Type(text);
+        }
+
+        await ReadUntilAsync(session, () => Phone.Video.Input.Clipboard == "👍🏽");
+
+        Assert.Equal("¿Qué? 5€ 👍🏽", Phone.Video.Input.Field.Text);
+    }
+
+    [Fact]
+    public async Task Presses_keys_and_buttons()
+    {
+        await using ScrcpySession session = await StartAsync();
+
+        session.Control.Press(PhoneKey.Back);
+        session.Control.Press(PhoneKey.Recents);
+        session.Control.Press(PhoneKey.Left, PhoneModifiers.Shift | PhoneModifiers.Ctrl);
+        session.Control.Type("\r\u0003"); // no se escriben
+        session.Control.Press(PhoneKey.A, PhoneModifiers.Ctrl);
+        await ReadUntilAsync(session, () => Phone.Video.Input.Orders.Count == 8);
+
+        Assert.Equal(
+            [
+                new BackOrder(0), new BackOrder(1),
+                new KeyOrder(0, 187, 0), new KeyOrder(1, 187, 0),
+                new KeyOrder(0, 21, 0x1001), new KeyOrder(1, 21, 0x1001),
+                new KeyOrder(0, 29, 0x1000), new KeyOrder(1, 29, 0x1000),
+            ],
+            Phone.Video.Input.Orders);
+    }
+
+    [Fact]
     public async Task Says_when_the_phone_does_not_allow_to_be_controlled()
     {
         Phone.Video.BlocksInput = true;

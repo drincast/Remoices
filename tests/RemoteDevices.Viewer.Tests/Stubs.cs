@@ -100,6 +100,14 @@ internal sealed class StubPhone : IPhoneControl
 
     public List<(ScreenPoint Point, double Right, double Up)> Scrolls { get; } = [];
 
+    public List<(PhoneKey Key, PhoneModifiers Modifiers)> Keys { get; } = [];
+
+    public List<string> Texts { get; } = [];
+
+    public void Press(PhoneKey key, PhoneModifiers modifiers = PhoneModifiers.None) => Keys.Add((key, modifiers));
+
+    public void Type(string text) => Texts.Add(text);
+
     public void Touch(TouchAction action, int finger, ScreenPoint point) => Touches.Add((action, finger, point));
 
     public void Scroll(ScreenPoint point, double right, double up) => Scrolls.Add((point, right, up));

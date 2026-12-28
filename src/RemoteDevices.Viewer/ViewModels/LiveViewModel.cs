@@ -46,6 +46,7 @@ public sealed partial class LiveViewModel : ObservableObject
 
     /// <summary>Para manejar el móvil. Null mientras no haya video.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PressCommand))]
     public partial IPhoneControl? Phone { get; private set; }
 
     /// <summary>El móvil se ve, pero no deja que lo manejen.</summary>
@@ -55,6 +56,8 @@ public sealed partial class LiveViewModel : ObservableObject
     public bool IsOn => Surface is not null;
 
     public string ToggleText => IsOn ? UiText.LiveStop : UiText.LiveStart;
+
+    private bool CanPress => Phone is not null;
 
     private bool CanToggle => Serial is not null;
 
@@ -79,6 +82,9 @@ public sealed partial class LiveViewModel : ObservableObject
             _ = RunAsync(Serial!);
         }
     }
+
+    [RelayCommand(CanExecute = nameof(CanPress))]
+    private void Press(PhoneKey key) => Phone?.Press(key);
 
     /// <summary>El móvil solo acepta la calidad al empezar, así que un cambio vuelve a arrancar el video.</summary>
     private void Restart()

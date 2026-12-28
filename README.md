@@ -1,6 +1,6 @@
 # RemoteDevices
 
-Visor de PC, para Windows y Linux, que muestra la pantalla de un Android conectado por USB y lo maneja con el ratón.
+Visor de PC, para Windows y Linux, que muestra la pantalla de un Android conectado por USB y lo maneja con el ratón y el teclado.
 No instala ninguna app en el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
@@ -57,15 +57,28 @@ acumular retraso. Cuando el móvil gira, el video cambia de tamaño y la ventana
 | Clic | Toque. Si lo mantienes, pulsación larga |
 | Arrastrar | Deslizar |
 | Rueda | Desplazar la lista que esté bajo el puntero |
+| Clic derecho o Esc | Atrás. Si la pantalla está apagada, la enciende |
+| Botón central | Inicio |
+| Botones de abajo | Atrás, Inicio y Recientes |
+| Teclado | Escribe donde esté el cursor, después de hacer clic en la imagen |
+| Ctrl con una letra | La misma combinación en el móvil: Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z… |
 
 Con pantalla táctil en el PC, cada dedo es un dedo en el móvil.
 
 ```text
-ventana ─ratón─> PointerInput ─toques─> ScrcpyControl ─adb/USB─> scrcpy-server ─> Android
+ventana ─ratón───> PointerInput ──toques─┐
+        └teclado─> KeyboardInput ─texto──┴─> ScrcpyControl ─adb/USB─> scrcpy-server ─> Android
 ```
 
 Las órdenes van por una segunda conexión, así que no esperan al video. Si el ratón se mueve más rápido de lo que se
 alcanza a enviar, solo cuenta la última posición. El móvil descarta un toque hecho sobre una imagen que ya giró.
+
+**Acentos.** Windows o Linux arman cada letra según el teclado del PC, y al móvil llega la letra ya hecha. Android sabe
+convertir en teclas el inglés, la ñ, la ç y las vocales con tilde, diéresis o circunflejo. Para lo que no tiene tecla,
+como `¿ ¡ €` o un emoji, la app lo pega: funciona igual, pero cambia lo que hubiera en el portapapeles del móvil.
+
+**Privacidad.** Lo que se escribe no va nunca al registro. El programa del móvil avisa qué carácter no pudo escribir, y
+ese aviso se guarda sin el carácter.
 
 Algunos móviles (sobre todo Xiaomi, Redmi y POCO) no dejan simular toques hasta activar «Depuración USB (ajustes de
 seguridad)» y reiniciar. La app lo detecta y lo explica. Al empezar el video, la pantalla del móvil se enciende.
@@ -94,7 +107,8 @@ dotnet run --project tests/RemoteDevices.Simulation -- server 5999
 ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
-Escribe `r` y Enter en la primera ventana para girar el móvil simulado. Ahí también se ve cada orden que recibe.
+Escribe `r` y Enter en la primera ventana para girar el móvil simulado. Ahí también se ve cada orden que recibe, incluido el texto
+que escribas.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 

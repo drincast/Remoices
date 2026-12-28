@@ -51,14 +51,26 @@ internal sealed class PointerInput
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (Phone is { } phone
-            && e.GetCurrentPoint(_view).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed
-            && Locate(e, clamp: false) is { } point)
+        if (Phone is not { } phone || Locate(e, clamp: false) is not { } point)
         {
-            int finger = FingerOf(e.Pointer);
-            _down[finger] = point;
-            phone.Touch(TouchAction.Down, finger, point);
-            e.Handled = true;
+            return;
+        }
+
+        _view.Focus(); // desde aquí el teclado también va al móvil
+        e.Handled = true;
+        switch (e.GetCurrentPoint(_view).Properties.PointerUpdateKind)
+        {
+            case PointerUpdateKind.LeftButtonPressed:
+                int finger = FingerOf(e.Pointer);
+                _down[finger] = point;
+                phone.Touch(TouchAction.Down, finger, point);
+                break;
+            case PointerUpdateKind.RightButtonPressed:
+                phone.Press(PhoneKey.Back);
+                break;
+            case PointerUpdateKind.MiddleButtonPressed:
+                phone.Press(PhoneKey.Home);
+                break;
         }
     }
 
