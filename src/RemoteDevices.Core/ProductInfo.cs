@@ -3,8 +3,7 @@ using System.Reflection;
 namespace RemoteDevices.Core;
 
 /// <summary>
-/// Nombre y versión de la app, leídos del ensamblado. El nombre se define en un solo sitio:
-/// <c>ProductName</c> en Directory.Build.props.
+/// Nombre y versión de la app, leídos del ensamblado. Se definen en Directory.Build.props.
 /// </summary>
 public static class ProductInfo
 {
