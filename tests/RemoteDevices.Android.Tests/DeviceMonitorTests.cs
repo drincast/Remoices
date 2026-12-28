@@ -69,6 +69,18 @@ public sealed class DeviceMonitorTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Accepts_two_phones_with_the_same_serial_number()
+    {
+        _server.Plug(new FakePhone("0123456789ABCDEF"));
+        _server.Plug(new FakePhone("0123456789ABCDEF"));
+        _monitor.Start();
+
+        DeviceSnapshot snapshot = await WaitForAsync(s => s.Status == MonitorStatus.Running);
+
+        Assert.Equal(2, snapshot.Devices.Count);
+    }
+
+    [Fact]
     public async Task Recovers_after_adb_is_installed()
     {
         _starter.Error = new AdbNotFoundException();

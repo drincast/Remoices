@@ -19,8 +19,9 @@ dotnet run --project src/RemoteDevices.Viewer
 | --- | --- |
 | `src/RemoteDevices.Core` | Rutas, versión y registro en archivo. Sin interfaz. |
 | `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos y puertos. Sirve como librería suelta. |
-| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso y cambios en vivo. |
+| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo y captura de pantalla. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
+| `eng/` | Creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
 
@@ -32,6 +33,15 @@ La app habla con el móvil por medio de [adb](https://developer.android.com/tool
 en el PC. Si no hay, ofrece bajarlo de la página de Google; no lo baja sin que pulses el botón.
 
 Las pruebas usan el adb instalado, en un puerto aparte, contra un móvil simulado. Sin adb, esas pruebas se omiten.
+
+## Crear los paquetes
+
+```bash
+dotnet run eng/package.cs
+```
+
+Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, las instrucciones de uso y el
+repositorio completo en `remote-devices.bundle`.
 
 ## Usar la app con un móvil simulado
 

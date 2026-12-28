@@ -1,11 +1,14 @@
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Setup;
 using RemoteDevices.Android.Devices;
+using RemoteDevices.Android.Screen;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
+using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.ViewModels;
 
 namespace RemoteDevices.Viewer;
@@ -34,10 +37,15 @@ public sealed class CompositionRoot : IAsyncDisposable
 
         AdbDownload? download = AdbDownload.ForThisSystem();
         var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
-        MainWindow = new MainWindowViewModel(new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)));
+        MainWindow = new MainWindowViewModel(
+            new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)),
+            new ScreenViewModel(new ScreenshotService(adb), new ImageSaver(() => Window), TimeProvider.System));
     }
 
     public MainWindowViewModel MainWindow { get; }
+
+    /// <summary>Ventana que muestra los diálogos del sistema.</summary>
+    public TopLevel? Window { get; set; }
 
     public static CompositionRoot CreateDefault() => new(AppPaths.ForCurrentUser(), AdbEndpoint.Default);
 

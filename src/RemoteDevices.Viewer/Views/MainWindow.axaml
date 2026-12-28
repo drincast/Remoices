@@ -11,18 +11,6 @@
     <Border Classes="side">
       <v:DeviceListView DataContext="{Binding Devices}" />
     </Border>
-    <Panel Grid.Column="1" Margin="24">
-      <ContentControl Content="{Binding Devices.Selected}">
-        <ContentControl.ContentTemplate>
-          <DataTemplate x:DataType="vm:DeviceViewModel">
-            <StackPanel Spacing="8" MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center">
-              <TextBlock FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding Name}" />
-              <TextBlock HorizontalAlignment="Center" Classes="state" Classes.ready="{Binding IsReady}" Text="{Binding State}" />
-              <TextBlock x:Name="Help" TextWrapping="Wrap" TextAlignment="Center" Text="{Binding Help}" />
-            </StackPanel>
-          </DataTemplate>
-        </ContentControl.ContentTemplate>
-      </ContentControl>
-    </Panel>
+    <v:ScreenView Grid.Column="1" DataContext="{Binding Screen}" />
   </Grid>
 </Window>

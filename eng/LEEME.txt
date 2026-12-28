@@ -1,0 +1,70 @@
+RemoteDevices {version}
+=======================
+
+Muestra en el PC la pantalla de un Android conectado por USB.
+No instala ninguna app en el móvil.
+
+
+1. PREPARAR EL MÓVIL (una sola vez, Android 13)
+
+   a. Abre Ajustes > Acerca del teléfono y toca 7 veces "Número de compilación".
+      En Samsung está dentro de "Información de software".
+   b. Vuelve a Ajustes > Sistema > Opciones para desarrolladores.
+      En Samsung están al final de Ajustes.
+   c. Activa "Depuración por USB".
+
+
+2. ABRIR LA APP
+
+   Windows: extrae todo el zip y abre RemoteDevices.exe.
+            La app no está firmada todavía, así que Windows puede avisar.
+            En ese aviso: "Más información" > "Ejecutar de todas formas".
+
+   Linux:   extrae todo el zip y ejecuta ./RemoteDevices
+            Si dice "permiso denegado": chmod +x RemoteDevices
+
+
+3. CONECTAR
+
+   a. Si la app dice "Falta adb", pulsa "Bajar adb de Google".
+      Es la herramienta oficial para hablar con el móvil. Queda solo en la carpeta de la app.
+   b. Conecta el móvil por USB y desbloquéalo.
+   c. Acepta en el móvil el aviso "¿Permitir depuración por USB?".
+   d. El móvil aparece en la lista como "Listo".
+
+
+SI EL MÓVIL NO APARECE
+
+   - Usa un cable de datos. Algunos cables solo cargan.
+   - Windows: puede faltar el controlador USB de la marca.
+     https://developer.android.com/studio/run/oem-usb
+   - Linux (Ubuntu o Debian): sudo apt install android-sdk-platform-tools-common
+     Luego desconecta y vuelve a conectar el cable.
+
+
+SI ALGO FALLA
+
+   El registro de errores queda en un archivo de texto:
+   Windows: %LOCALAPPDATA%\RemoteDevices\logs
+   Linux:   ~/.local/share/RemoteDevices/logs
+
+
+EL CÓDIGO CON TODA SU HISTORIA
+
+   El archivo remote-devices.bundle es el repositorio git completo, con sus ramas y etiquetas.
+   Con git instalado, desde esta carpeta:
+
+      git clone remote-devices.bundle remote-devices
+      cd remote-devices
+      git log --oneline --graph --all
+      git switch --detach F01      (ver el proyecto como quedó en F01)
+      git switch main              (volver a lo último)
+
+   Para tener las ramas de cada feature como ramas locales:
+
+      git switch feature/F02-detect-devices
+
+   El README.md del repositorio explica cómo compilarlo y probarlo.
+
+
+Licencia Apache 2.0. Los componentes de terceros están en THIRD-PARTY-NOTICES.md.

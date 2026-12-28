@@ -20,6 +20,20 @@ public static class UiText
     public const string AdbInstalling = "Bajando adb…";
     public const string AdbUnsupported = "Google no publica adb para este sistema. Instálalo con el gestor de paquetes.";
 
+    public const string Capture = "Capturar pantalla";
+    public const string Save = "Guardar imagen…";
+    public const string Capturing = "Capturando…";
+    public const string CaptureHint = "Pulsa «Capturar pantalla» para ver una imagen del móvil.";
+    public const string SaveTitle = "Guardar imagen";
+    public const string PngFiles = "Imagen PNG";
+    public const string InvalidImage = "El móvil envió una imagen que no se puede abrir.";
+
+    public static string Saved(string path) => $"Guardada en {path}";
+
+    public static string CaptureFailed(string reason) => $"No se pudo capturar la pantalla. {reason}";
+
+    public static string SaveFailed(string reason) => $"No se pudo guardar la imagen. {reason}";
+
     public static string AdbSource(Uri address) => $"Origen: {address}";
 
     public static string AdbInstallFailed(string reason) => $"No se pudo bajar adb. {reason}";

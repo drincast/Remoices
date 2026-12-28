@@ -38,6 +38,18 @@ public sealed class DeviceListViewModelTests
     }
 
     [Fact]
+    public void Updates_a_phone_without_replacing_it()
+    {
+        _monitor.Show(MonitorStatus.Running, First with { State = AdbDeviceState.Unauthorized });
+        DeviceViewModel phone = _list.Items[0];
+
+        _monitor.Show(MonitorStatus.Running, First);
+
+        Assert.Same(phone, _list.Items[0]);
+        Assert.True(phone.IsReady);
+    }
+
+    [Fact]
     public void Explains_an_empty_list()
     {
         Assert.Equal(UiText.Searching, _list.Message);
