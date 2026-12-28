@@ -8,6 +8,7 @@ No instala ninguna app en el móvil. En desarrollo: ver el plan y el seguimiento
 Hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
+dotnet run eng/fetch-dependencies.cs   # solo la primera vez: baja FFmpeg y scrcpy-server, y verifica su SHA-256
 dotnet build
 dotnet test
 dotnet run --project src/RemoteDevices.Viewer
@@ -20,10 +21,13 @@ dotnet run --project src/RemoteDevices.Viewer
 | `src/RemoteDevices.Core` | Rutas, versión y registro en archivo. Sin interfaz. |
 | `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos y puertos. Sirve como librería suelta. |
 | `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo y captura de pantalla. |
+| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil y lee su video. Sirve como librería suelta. |
+| `src/RemoteDevices.Video` | Decodifica el video con FFmpeg y lo pasa a colores de pantalla. No sabe de dónde viene. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
-| `eng/` | Creación de los paquetes. |
+| `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
+| `tests/RemoteDevices.Benchmarks` | Mide cuánto tarda este PC en mostrar cada fotograma. |
 
 El código está en inglés y los comentarios en español. La compilación trata las advertencias como errores.
 
@@ -33,6 +37,18 @@ La app habla con el móvil por medio de [adb](https://developer.android.com/tool
 en el PC. Si no hay, ofrece bajarlo de la página de Google; no lo baja sin que pulses el botón.
 
 Las pruebas usan el adb instalado, en un puerto aparte, contra un móvil simulado. Sin adb, esas pruebas se omiten.
+
+## Pantalla en vivo
+
+La app copia al móvil el programa de [scrcpy](https://github.com/Genymobile/scrcpy) (sin instalarlo), lo arranca por adb
+y recibe la pantalla comprimida en H.264. Al apagar el video, ese programa termina y se borra solo.
+
+```text
+móvil: scrcpy-server ─USB/adb─> ScrcpySession ─paquetes─> VideoDecoder ─imagen─> VideoSurface ─> ventana
+```
+
+La ventana guarda solo la última imagen. Si el PC no alcanza a dibujarlas todas, se salta algunas en vez de
+acumular retraso. Cuando el móvil gira, el video cambia de tamaño y la ventana se ajusta sola.
 
 ## Crear los paquetes
 
@@ -49,6 +65,8 @@ repositorio completo en `remote-devices.bundle`.
 dotnet run --project tests/RemoteDevices.Simulation -- server 5999
 ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
+
+Escribe `r` y Enter en la primera ventana para girar el móvil simulado.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 

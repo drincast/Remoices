@@ -13,12 +13,22 @@ if (args is not [string mode, string portText] || !int.TryParse(portText, Cultur
 var phone = new FakePhone("SIMULADO01");
 await using TcpServer server = mode == "server" ? new FakeAdbServer(port) : new FakeAdbd(phone, port);
 (server as FakeAdbServer)?.Plug(phone);
-Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Ctrl+C para salir.");
+Console.WriteLine($"Móvil simulado en el puerto {server.Port}. Escribe «r» para girarlo. Ctrl+C para salir.");
 var exit = new TaskCompletionSource();
 Console.CancelKeyPress += (_, e) =>
 {
     e.Cancel = true;
     exit.TrySetResult();
 };
+_ = Task.Run(() =>
+{
+    while (Console.ReadLine() is { } line)
+    {
+        if (line == "r")
+        {
+            phone.Video.Rotate();
+        }
+    }
+});
 await exit.Task;
 return 0;

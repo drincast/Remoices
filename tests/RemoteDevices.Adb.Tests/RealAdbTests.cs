@@ -1,7 +1,3 @@
-using System.Diagnostics;
-using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb.Setup;
 using RemoteDevices.Simulation;
@@ -14,13 +10,13 @@ namespace RemoteDevices.Adb.Tests;
 /// </summary>
 public sealed class RealAdbTests : AdbClientContract, IAsyncLifetime
 {
-    private static readonly string? Adb = new AdbLocator(Path.GetTempPath()).Find();
-
-    private readonly AdbEndpoint _endpoint = new("127.0.0.1", FindFreePort());
+    private readonly RealAdb _adb = new();
+    private readonly AdbEndpoint _endpoint;
     private readonly FakeAdbd _adbd;
 
     public RealAdbTests()
     {
+        _endpoint = new AdbEndpoint("127.0.0.1", _adb.Port);
         _adbd = new FakeAdbd(Phone);
         Client = new AdbClient(_endpoint);
     }
@@ -31,28 +27,24 @@ public sealed class RealAdbTests : AdbClientContract, IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        Assert.SkipWhen(Adb is null, "adb no está instalado en este equipo.");
+        Assert.SkipWhen(RealAdb.Program is null, "adb no está instalado en este equipo.");
         var starter = new AdbServerStarter(Client, new AdbLocator(Path.GetTempPath()), _endpoint, NullLogger.Instance);
         await starter.EnsureStartedAsync(Cancellation);
-        await RunAdbAsync("connect", Serial);
+        await _adb.RunAsync("connect", Serial);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Adb is not null)
-        {
-            await RunAdbAsync("kill-server");
-        }
-
+        await _adb.DisposeAsync();
         await _adbd.DisposeAsync();
     }
 
     [Fact]
     public async Task Sees_the_permission_being_granted()
     {
-        await RunAdbAsync("disconnect", Serial);
+        await _adb.RunAsync("disconnect", Serial);
         Phone.State = FakePhoneState.Unauthorized;
-        await RunAdbAsync("connect", Serial);
+        await _adb.RunAsync("connect", Serial);
         await using IAsyncEnumerator<IReadOnlyList<AdbDevice>> lists =
             Client.TrackDevicesAsync(Cancellation).GetAsyncEnumerator(Cancellation);
         await WaitForAsync(lists, AdbDeviceState.Unauthorized);
@@ -62,19 +54,5 @@ public sealed class RealAdbTests : AdbClientContract, IAsyncLifetime
         await WaitForAsync(lists, AdbDeviceState.Online);
     }
 
-    protected override Task DisconnectAsync() => RunAdbAsync("disconnect", Serial);
-
-    private static int FindFreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private async Task RunAdbAsync(params string[] arguments)
-    {
-        string[] all = ["-P", _endpoint.Port.ToString(CultureInfo.InvariantCulture), .. arguments];
-        using Process process = Process.Start(new ProcessStartInfo(Adb!, all) { RedirectStandardOutput = true })!;
-        await process.WaitForExitAsync(CancellationToken.None);
-    }
+    protected override Task DisconnectAsync() => _adb.RunAsync("disconnect", Serial);
 }

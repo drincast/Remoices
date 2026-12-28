@@ -1,0 +1,18 @@
+<Project>
+  <!-- Copia junto al programa, en native/, lo que bajó eng/fetch-dependencies.cs para su sistema. -->
+  <PropertyGroup>
+    <NativeSystem Condition="$(RuntimeIdentifier.StartsWith('win'))">windows</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == '' and $(RuntimeIdentifier.StartsWith('linux'))">linux</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">windows</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == ''">linux</NativeSystem>
+    <NativeSource>$(MSBuildThisFileDirectory)../third_party/bin/</NativeSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(NativeSource)$(NativeSystem)/*;$(NativeSource)android/*" Exclude="$(NativeSource)**/.sha256"
+          Link="native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="CheckNativeFiles" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(NativeSource)$(NativeSystem)') or !Exists('$(NativeSource)android')"
+           Text="Faltan FFmpeg o scrcpy-server. Ejecuta antes: dotnet run eng/fetch-dependencies.cs" />
+  </Target>
+</Project>

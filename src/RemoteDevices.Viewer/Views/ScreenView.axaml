@@ -1,13 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:t="using:RemoteDevices.Viewer.Text"
+             xmlns:video="using:RemoteDevices.Viewer.Video"
              xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
              x:Class="RemoteDevices.Viewer.Views.ScreenView"
              x:DataType="vm:ScreenViewModel">
   <DockPanel Margin="16,12" IsVisible="{Binding Device, Converter={x:Static ObjectConverters.IsNotNull}}">
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-        <Button x:Name="CaptureButton" Classes="accent" Command="{Binding CaptureCommand}" Content="{x:Static t:UiText.Capture}" />
+        <Button x:Name="LiveButton" Classes="accent" Command="{Binding Live.ToggleCommand}" Content="{Binding Live.ToggleText}" />
+        <Button x:Name="CaptureButton" Command="{Binding CaptureCommand}" Content="{x:Static t:UiText.Capture}" />
         <Button x:Name="SaveButton" Command="{Binding SaveCommand}" Content="{x:Static t:UiText.Save}" />
       </StackPanel>
       <TextBlock FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -21,7 +23,10 @@
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.75"
                  IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.CaptureHint}" />
       <Image x:Name="Picture" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapInterpolationMode="HighQuality"
-             IsVisible="{Binding Device.IsReady}" Source="{Binding Image}" />
+             IsVisible="{Binding ShowImage}" Source="{Binding Image}" />
+      <video:VideoView x:Name="LiveView" IsVisible="{Binding Live.IsOn}" Surface="{Binding Live.Surface}" />
+      <TextBlock x:Name="LiveStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"
+                 TextAlignment="Center" Text="{Binding Live.Status}" />
     </Panel>
   </DockPanel>
 </UserControl>

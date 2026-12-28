@@ -16,13 +16,22 @@ public enum FakePhoneState
 /// Solo conoce las órdenes que usa la app. Cómo se conecta con adb lo resuelven
 /// <see cref="FakeAdbServer"/> y <see cref="FakeAdbd"/>.
 /// </summary>
-public sealed class FakePhone(string serial)
+public sealed class FakePhone
 {
     private FakePhoneState _state = FakePhoneState.Online;
 
     public event EventHandler? StateChanged;
 
-    public string Serial { get; } = serial;
+    public FakePhone(string serial)
+    {
+        Serial = serial;
+        Video = new FakeScrcpyServer(this);
+    }
+
+    public string Serial { get; }
+
+    /// <summary>El programa de scrcpy que la app copia y arranca en el móvil.</summary>
+    public FakeScrcpyServer Video { get; }
 
     public string Manufacturer { get; init; } = "acme";
 
@@ -67,8 +76,7 @@ public sealed class FakePhone(string serial)
                 handler = ReceiveFilesAsync;
                 return true;
             default:
-                handler = (_, _) => Task.CompletedTask;
-                return false;
+                return Video.TryOpen(service.TrimEnd('\0'), out handler);
         }
     }
 
@@ -86,6 +94,12 @@ public sealed class FakePhone(string serial)
         if (words is ["screencap", "-p", ..])
         {
             await output.WriteAsync(Screenshot, cancellation).ConfigureAwait(false);
+            return;
+        }
+
+        if (words is [['C', 'L', 'A', 'S', 'S', 'P', 'A', 'T', 'H', '=', ..], "app_process", "/", "com.genymobile.scrcpy.Server", .. string[] arguments])
+        {
+            await Video.RunAsync(arguments, output, cancellation).ConfigureAwait(false);
             return;
         }
 
@@ -117,6 +131,11 @@ public sealed class FakePhone(string serial)
             int value = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4));
             switch (id)
             {
+                case "STAT":
+                    // La app no lo pide, pero el programa adb sí. Tres ceros: el archivo no existe.
+                    await stream.ReadExactlyAsync(new byte[value], cancellation).ConfigureAwait(false);
+                    await stream.WriteAsync((byte[])[.. "STAT"u8, .. new byte[12]], cancellation).ConfigureAwait(false);
+                    break;
                 case "SEND":
                     byte[] target = new byte[value];
                     await stream.ReadExactlyAsync(target, cancellation).ConfigureAwait(false);

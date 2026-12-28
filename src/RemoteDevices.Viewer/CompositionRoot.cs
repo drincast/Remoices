@@ -8,6 +8,7 @@ using RemoteDevices.Android.Screen;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
+using RemoteDevices.Scrcpy;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -39,7 +40,11 @@ public sealed class CompositionRoot : IAsyncDisposable
         var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
         MainWindow = new MainWindowViewModel(
             new DeviceListViewModel(_monitor, setup, action => Dispatcher.UIThread.Post(action)),
-            new ScreenViewModel(new ScreenshotService(adb), new ImageSaver(() => Window), TimeProvider.System));
+            new ScreenViewModel(
+                new LiveViewModel(new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy")))),
+                new ScreenshotService(adb),
+                new ImageSaver(() => Window),
+                TimeProvider.System));
     }
 
     public MainWindowViewModel MainWindow { get; }
@@ -53,6 +58,7 @@ public sealed class CompositionRoot : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await MainWindow.Screen.Live.StopAsync().ConfigureAwait(false);
         await _monitor.DisposeAsync().ConfigureAwait(false);
         _http.Dispose();
         _logs.Dispose();

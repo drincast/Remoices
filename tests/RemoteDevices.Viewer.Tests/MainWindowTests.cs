@@ -6,11 +6,15 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Core;
+using RemoteDevices.Scrcpy;
 using RemoteDevices.Simulation;
+using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.Text;
+using RemoteDevices.Viewer.Video;
 using RemoteDevices.Viewer.ViewModels;
 using RemoteDevices.Viewer.Views;
 
@@ -72,14 +76,57 @@ public sealed class MainWindowTests
         window.UpdateLayout();
 
         Image picture = window.GetVisualDescendants().OfType<Image>().Single(i => i.Name == "Picture");
-        using WriteableBitmap frame = window.CaptureRenderedFrame()!;
         Rect area = new(picture.TranslatePoint(default, window)!.Value, picture.Bounds.Size);
         Assert.Equal(0.5, area.Width / area.Height, 0.02);
-        Assert.Equal(TestPattern.TopLeft, PixelAt(frame, area, 0.25, 0.25));
-        Assert.Equal(TestPattern.TopRight, PixelAt(frame, area, 0.75, 0.25));
-        Assert.Equal(TestPattern.BottomLeft, PixelAt(frame, area, 0.25, 0.75));
-        Assert.Equal(TestPattern.BottomRight, PixelAt(frame, area, 0.75, 0.75));
+        AssertPattern(window, area);
         window.Close();
+    }
+
+    /// <summary>Todo el camino real, desde adb hasta los píxeles de la ventana. Solo el móvil es simulado.</summary>
+    [AvaloniaFact]
+    public async Task Draws_the_live_screen_and_follows_its_rotation()
+    {
+        await using var server = new FakeAdbServer();
+        var phone = new FakePhone("A1");
+        server.Plug(phone);
+        var adb = new AdbClient(new AdbEndpoint("127.0.0.1", server.Port));
+        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)));
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online));
+        LiveViewModel live = ((MainWindowViewModel)window.DataContext!).Screen.Live;
+        VideoView view = window.GetVisualDescendants().OfType<VideoView>().Single();
+
+        live.ToggleCommand.Execute(null);
+        await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(540, 1200));
+        window.UpdateLayout();
+        Assert.Null(live.Status);
+        Assert.Equal(540.0 / 1200, view.PictureArea.Width / view.PictureArea.Height, 0.01);
+        AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
+
+        phone.Video.Rotate();
+        await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
+        AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
+
+        await live.StopAsync();
+        Assert.Equal(0, phone.Video.Sessions);
+        window.Close();
+    }
+
+    /// <summary>Comprueba el color de cada cuarto. El video los cambia un poco al comprimir.</summary>
+    private static void AssertPattern(MainWindow window, Rect area)
+    {
+        using WriteableBitmap frame = window.CaptureRenderedFrame()!;
+        AssertColor(TestPattern.TopLeft, PixelAt(frame, area, 0.1, 0.1));
+        AssertColor(TestPattern.TopRight, PixelAt(frame, area, 0.9, 0.1));
+        AssertColor(TestPattern.BottomLeft, PixelAt(frame, area, 0.1, 0.9));
+        AssertColor(TestPattern.BottomRight, PixelAt(frame, area, 0.9, 0.9));
+    }
+
+    private static void AssertColor(int expected, int actual)
+    {
+        for (int shift = 0; shift <= 16; shift += 8)
+        {
+            Assert.InRange(((actual >> shift) & 0xFF) - ((expected >> shift) & 0xFF), -5, 5);
+        }
     }
 
     private static int PixelAt(WriteableBitmap frame, Rect area, double x, double y)
@@ -95,14 +142,14 @@ public sealed class MainWindowTests
     private static string[] VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is not null).Select(t => t.Text!)];
 
-    private MainWindow Open()
+    private MainWindow Open(ILiveScreen? live = null)
     {
         var setup = new AdbSetupViewModel(new StubInstaller(), null, _monitor.RetryNow);
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, action => action()),
-                new ScreenViewModel(new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(new LiveViewModel(live ?? new StubLiveScreen()), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();
         return window;

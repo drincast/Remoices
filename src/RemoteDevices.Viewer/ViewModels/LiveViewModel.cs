@@ -1,0 +1,119 @@
+using System.Net.Sockets;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RemoteDevices.Adb;
+using RemoteDevices.Scrcpy;
+using RemoteDevices.Video;
+using RemoteDevices.Viewer.Services;
+using RemoteDevices.Viewer.Text;
+using RemoteDevices.Viewer.Video;
+
+namespace RemoteDevices.Viewer.ViewModels;
+
+/// <summary>Enciende y apaga el video de un móvil.</summary>
+public sealed partial class LiveViewModel(ILiveScreen screen) : ObservableObject
+{
+    private CancellationTokenSource? _stop;
+
+    // Lo que pasa fuera del hilo de la ventana. Termina cuando el móvil ya quedó limpio.
+    private Task _playing = Task.CompletedTask;
+
+    /// <summary>Móvil que se puede ver. Null si no hay ninguno listo.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ToggleCommand))]
+    public partial string? Serial { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOn), nameof(ToggleText))]
+    public partial VideoSurface? Surface { get; private set; }
+
+    [ObservableProperty]
+    public partial string? Status { get; private set; }
+
+    public bool IsOn => Surface is not null;
+
+    public string ToggleText => IsOn ? UiText.LiveStop : UiText.LiveStart;
+
+    private bool CanToggle => Serial is not null;
+
+    /// <summary>Apaga el video y espera a que el móvil quede limpio.</summary>
+    public async Task StopAsync()
+    {
+        TurnOff(null);
+        await _playing.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    partial void OnSerialChanged(string? value) => TurnOff(null);
+
+    [RelayCommand(CanExecute = nameof(CanToggle))]
+    private void Toggle()
+    {
+        if (IsOn)
+        {
+            TurnOff(null);
+        }
+        else
+        {
+            _ = RunAsync(Serial!);
+        }
+    }
+
+    private void TurnOff(string? status)
+    {
+        _stop?.Cancel();
+        _stop = null;
+        Surface = null;
+        Status = status;
+    }
+
+    private async Task RunAsync(string serial)
+    {
+        using var stop = new CancellationTokenSource();
+        using var surface = new VideoSurface();
+        surface.Updated += OnFirstPicture;
+        _stop = stop;
+        Surface = surface;
+        Status = UiText.LiveStarting;
+        string? result = null;
+        Task<string?> playing = PlayAfterAsync(_playing, serial, surface, stop.Token);
+        _playing = playing;
+        try
+        {
+            result = UiText.LiveEnded(await playing);
+        }
+        catch (OperationCanceledException)
+        {
+            // Lo apagó la persona.
+        }
+        catch (Exception error) when (error
+            is AdbException or ScrcpyException or VideoException or IOException or InvalidDataException or SocketException)
+        {
+            result = UiText.LiveFailed(error.Message);
+        }
+
+        if (_stop == stop)
+        {
+            TurnOff(result);
+        }
+    }
+
+    /// <summary>
+    /// Espera al video anterior: su programa borra el archivo que usa en el móvil al terminar, y si aún está
+    /// en eso borraría el nuevo. Corre fuera del hilo de la ventana porque decodificar ocupa varios milisegundos.
+    /// </summary>
+    private Task<string?> PlayAfterAsync(Task previous, string serial, VideoSurface surface, CancellationToken stop) =>
+        Task.Run(async () =>
+        {
+            await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return await screen.PlayAsync(serial, surface, stop).ConfigureAwait(false);
+        });
+
+    private void OnFirstPicture(object? sender, EventArgs e)
+    {
+        ((VideoSurface)sender!).Updated -= OnFirstPicture;
+        if (sender == Surface)
+        {
+            Status = null;
+        }
+    }
+}

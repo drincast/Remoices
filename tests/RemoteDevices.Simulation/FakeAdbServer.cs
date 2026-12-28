@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace RemoteDevices.Simulation;
@@ -13,6 +14,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
 {
     private readonly Lock _gate = new();
     private readonly List<FakePhone> _phones = [];
+    private readonly ConditionalWeakTable<FakePhone, CancellationTokenSource> _cables = [];
     private readonly ConcurrentDictionary<int, PortForward> _forwards = new();
 
     private event Action? ListChanged;
@@ -25,18 +27,25 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         lock (_gate)
         {
             _phones.Add(phone);
+            _cables.AddOrUpdate(phone, new CancellationTokenSource());
         }
 
         phone.StateChanged += (_, _) => ListChanged?.Invoke();
         ListChanged?.Invoke();
     }
 
+    /// <summary>Desconecta el cable: se corta todo lo que el móvil tenía abierto.</summary>
     public void Unplug(FakePhone phone)
     {
         ArgumentNullException.ThrowIfNull(phone);
         lock (_gate)
         {
             _phones.Remove(phone);
+        }
+
+        if (_cables.TryGetValue(phone, out CancellationTokenSource? cable))
+        {
+            cable.Cancel();
         }
 
         ListChanged?.Invoke();
@@ -83,7 +92,16 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         }
     }
 
-    private static async Task OpenServiceAsync(FakePhone phone, string service, Stream stream, CancellationToken cancellation)
+    /// <summary>Atiende un servicio del móvil hasta que termine, se cierre el servidor o se quite el cable.</summary>
+    private async Task RunAsync(
+        FakePhone phone, Func<Stream, CancellationToken, Task> handler, Stream stream, CancellationToken cancellation)
+    {
+        CancellationToken cable = _cables.TryGetValue(phone, out CancellationTokenSource? source) ? source.Token : default;
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(cancellation, cable);
+        await handler(stream, both.Token).ConfigureAwait(false);
+    }
+
+    private async Task OpenServiceAsync(FakePhone phone, string service, Stream stream, CancellationToken cancellation)
     {
         if (!phone.TryOpen(service, out Func<Stream, CancellationToken, Task> handler))
         {
@@ -92,7 +110,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         }
 
         await stream.WriteAsync("OKAY"u8.ToArray(), cancellation).ConfigureAwait(false);
-        await handler(stream, cancellation).ConfigureAwait(false);
+        await RunAsync(phone, handler, stream, cancellation).ConfigureAwait(false);
     }
 
     private async Task TrackAsync(Stream stream, CancellationToken cancellation)
@@ -146,7 +164,7 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
             FakePhone? phone = await SelectAsync(request[..forward], stream, cancellation).ConfigureAwait(false);
             if (phone is not null)
             {
-                var tunnel = new PortForward(phone, request[(forward + ":forward:tcp:0;".Length)..]);
+                var tunnel = new PortForward(this, phone, request[(forward + ":forward:tcp:0;".Length)..]);
                 _forwards[tunnel.Port] = tunnel;
                 string port = tunnel.Port.ToString(CultureInfo.InvariantCulture);
                 await stream.WriteAsync((byte[])[.. "OKAYOKAY"u8, .. WithLength(port)], cancellation).ConfigureAwait(false);
@@ -220,12 +238,12 @@ public sealed class FakeAdbServer(int port = 0) : TcpServer(port)
         return [.. Encoding.ASCII.GetBytes(body.Length.ToString("x4", CultureInfo.InvariantCulture)), .. body];
     }
 
-    private sealed class PortForward(FakePhone phone, string remote) : TcpServer(0)
+    private sealed class PortForward(FakeAdbServer server, FakePhone phone, string remote) : TcpServer(0)
     {
         protected override Task ServeAsync(NetworkStream stream, CancellationToken cancellation) =>
             // Como el adb real: si nadie escucha en el móvil, la conexión se abre y se cierra enseguida.
             phone.TryOpen(remote, out Func<Stream, CancellationToken, Task> handler)
-                ? handler(stream, cancellation)
+                ? server.RunAsync(phone, handler, stream, cancellation)
                 : Task.CompletedTask;
     }
 }

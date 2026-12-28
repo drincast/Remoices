@@ -12,10 +12,14 @@ public sealed class ScreenViewModelTests
 
     private readonly StubScreenshots _screenshots = new();
     private readonly StubSaver _saver = new();
+    private readonly StubLiveScreen _live = new();
     private readonly ScreenViewModel _screen;
 
     public ScreenViewModelTests() =>
-        _screen = new ScreenViewModel(_screenshots, _saver, TimeProvider.System) { Device = new DeviceViewModel(Phone) };
+        _screen = new ScreenViewModel(new LiveViewModel(_live), _screenshots, _saver, TimeProvider.System)
+        {
+            Device = new DeviceViewModel(Phone),
+        };
 
     [AvaloniaFact]
     public async Task Captures_and_saves_the_original_file()
@@ -86,5 +90,32 @@ public sealed class ScreenViewModelTests
         _screen.Device!.Device = Phone with { State = AdbDeviceState.Unauthorized };
 
         Assert.False(_screen.CaptureCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task Hides_the_last_capture_while_the_video_is_on()
+    {
+        await _screen.CaptureCommand.ExecuteAsync(null);
+        Assert.True(_screen.ShowImage);
+
+        _screen.Live.ToggleCommand.Execute(null);
+        Assert.False(_screen.ShowImage);
+        await _screen.CaptureCommand.ExecuteAsync(null);
+
+        Assert.Equal(UiText.CapturedWhileLive, _screen.Status);
+        await _screen.Live.StopAsync();
+        Assert.True(_screen.ShowImage);
+    }
+
+    [AvaloniaFact]
+    public void Turns_the_video_off_when_the_phone_is_gone()
+    {
+        _screen.Live.ToggleCommand.Execute(null);
+        Assert.True(_screen.Live.IsOn);
+
+        _screen.Device = null;
+
+        Assert.False(_screen.Live.IsOn);
+        Assert.False(_screen.Live.ToggleCommand.CanExecute(null));
     }
 }

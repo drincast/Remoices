@@ -33,6 +33,17 @@ No instala ninguna app en el móvil.
    d. El móvil aparece en la lista como "Listo".
 
 
+4. USAR
+
+   Ver en vivo:       muestra la pantalla del móvil en movimiento. Gira sola si giras el móvil.
+                      Por ahora solo se ve; manejar el móvil desde el PC viene en otra versión.
+   Capturar pantalla: toma una imagen en el tamaño real del móvil.
+   Guardar imagen:    guarda la última captura como PNG.
+
+   Si el video sale negro o tarda, desbloquea el móvil. Las apps de banco y algunas de
+   películas bloquean la captura, y se ven en negro.
+
+
 SI EL MÓVIL NO APARECE
 
    - Usa un cable de datos. Algunos cables solo cargan.
