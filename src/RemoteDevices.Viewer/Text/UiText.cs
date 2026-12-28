@@ -20,13 +20,23 @@ public static class UiText
     public const string AdbInstalling = "Bajando adb…";
     public const string AdbUnsupported = "Google no publica adb para este sistema. Instálalo con el gestor de paquetes.";
 
+    public const string LiveStart = "Ver en vivo";
+    public const string LiveStop = "Detener";
+    public const string LiveStarting = "Conectando… Si tarda, desbloquea el móvil.";
+
     public const string Capture = "Capturar pantalla";
     public const string Save = "Guardar imagen…";
     public const string Capturing = "Capturando…";
-    public const string CaptureHint = "Pulsa «Capturar pantalla» para ver una imagen del móvil.";
+    public const string CaptureHint = "Pulsa «Ver en vivo» para ver la pantalla, o «Capturar pantalla» para guardar una imagen.";
     public const string SaveTitle = "Guardar imagen";
     public const string PngFiles = "Imagen PNG";
     public const string InvalidImage = "El móvil envió una imagen que no se puede abrir.";
+
+    public const string CapturedWhileLive = "Captura lista. Puedes guardarla con «Guardar imagen…».";
+
+    public static string LiveEnded(string? problem) => $"El móvil dejó de enviar la pantalla. {problem}".TrimEnd();
+
+    public static string LiveFailed(string reason) => $"No se pudo ver la pantalla en vivo. {reason}";
 
     public static string Saved(string path) => $"Guardada en {path}";
 

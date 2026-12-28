@@ -14,9 +14,28 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [HarfBuzzSharp](https://github.com/mono/SkiaSharp) y HarfBuzz | 8.3.1.3 | MIT | Texto de la interfaz |
 | [ANGLE](https://chromium.googlesource.com/angle/angle) | 2.1.27548 | BSD | Gráficos en Windows |
 | [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | 0.94.1 | MIT | Escritorio en Linux |
+| [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.1 | Apache 2.0 | Captura y comprime la pantalla dentro del móvil |
+| [FFmpeg](https://ffmpeg.org) (avcodec, avutil, swresample) | 9.1 | LGPL 2.1 o posterior en Windows; LGPL 3 en Linux | Decodifica el video |
+| [dav1d](https://code.videolan.org/videolan/dav1d) (dentro de avcodec) | 1.5.5 en Windows | BSD de 2 cláusulas | Decodifica video AV1 |
+| [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) | 9.0.1.1 | MIT | Llamadas a FFmpeg desde C# |
 | [MicroCom](https://github.com/kekekeks/MicroCom) | 0.11.7 | MIT | Llamadas a Windows |
 
-No viene con la app, la baja el usuario si la necesita: [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
+## FFmpeg
+
+Este programa usa librerías del proyecto FFmpeg bajo la licencia LGPL. No se modificaron. Son archivos sueltos en la
+carpeta `native/`: se pueden cambiar por otra compilación compatible de FFmpeg 9 con los mismos nombres.
+
+| Sistema | De dónde salen | Código fuente y forma de compilarlas |
+| --- | --- | --- |
+| Windows | [scrcpy 5.1 para Windows](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) | [FFmpeg 9.1](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz), [scripts de scrcpy](https://github.com/Genymobile/scrcpy/tree/v5.1/app/deps) |
+| Linux | [BtbN/FFmpeg-Builds, 2026-11-30, variante LGPL](https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-11-30-12-45) | [FFmpeg b19b76de55](https://github.com/FFmpeg/FFmpeg/commit/b19b76de55), [scripts de BtbN](https://github.com/BtbN/FFmpeg-Builds) |
+
+La compilación para Linux trae dentro otras librerías libres que la app no usa. Sus versiones y licencias están en los
+scripts de BtbN. El plan prevé cambiarla por una propia, más pequeña, en la feature de optimización.
+
+## Lo que no viene con la app
+
+Lo baja el usuario si lo necesita: [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
 (adb) 37.0.4, de Google, bajo los términos del SDK de Android. Esos términos no permiten redistribuirla.
 
 Solo para pruebas, no se entrega con la app: [xUnit](https://github.com/xunit/xunit) (Apache 2.0),

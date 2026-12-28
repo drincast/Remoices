@@ -13,16 +13,33 @@ using RemoteDevices.Viewer.Text;
 namespace RemoteDevices.Viewer.ViewModels;
 
 /// <summary>La pantalla del móvil elegido.</summary>
-public sealed partial class ScreenViewModel(IScreenshotService screenshots, IImageSaver saver, TimeProvider clock) : ObservableObject
+public sealed partial class ScreenViewModel : ObservableObject
 {
+    private readonly IScreenshotService _screenshots;
+    private readonly IImageSaver _saver;
+    private readonly TimeProvider _clock;
     private byte[]? _png;
     private string? _imageName;
+
+    public ScreenViewModel(LiveViewModel live, IScreenshotService screenshots, IImageSaver saver, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        (Live, _screenshots, _saver, _clock) = (live, screenshots, saver, clock);
+        live.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ShowHint));
+            OnPropertyChanged(nameof(ShowImage));
+        };
+    }
+
+    /// <summary>El video de la pantalla. Mientras está encendido, tapa la última captura.</summary>
+    public LiveViewModel Live { get; }
 
     [ObservableProperty]
     public partial DeviceViewModel? Device { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowHint))]
+    [NotifyPropertyChangedFor(nameof(ShowHint), nameof(ShowImage))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial Bitmap? Image { get; private set; }
 
@@ -30,7 +47,9 @@ public sealed partial class ScreenViewModel(IScreenshotService screenshots, IIma
     [ObservableProperty]
     public partial string? Status { get; private set; }
 
-    public bool ShowHint => CanCapture && Image is null;
+    public bool ShowHint => CanCapture && Image is null && !Live.IsOn && Live.Status is null;
+
+    public bool ShowImage => CanCapture && Image is not null && !Live.IsOn && Live.Status is null;
 
     private bool CanCapture => Device is { IsReady: true };
 
@@ -49,7 +68,9 @@ public sealed partial class ScreenViewModel(IScreenshotService screenshots, IIma
 
     private void RefreshAvailability()
     {
+        Live.Serial = CanCapture ? Device!.Serial : null;
         OnPropertyChanged(nameof(ShowHint));
+        OnPropertyChanged(nameof(ShowImage));
         CaptureCommand.NotifyCanExecuteChanged();
     }
 
@@ -61,10 +82,11 @@ public sealed partial class ScreenViewModel(IScreenshotService screenshots, IIma
         string? result = null;
         try
         {
-            byte[] png = await screenshots.CaptureAsync(device.Serial);
+            byte[] png = await _screenshots.CaptureAsync(device.Serial);
             if (Device == device)
             {
                 Show(new Bitmap(new MemoryStream(png)), png, SuggestName(device.Name));
+                result = Live.IsOn ? UiText.CapturedWhileLive : null;
             }
         }
         catch (Exception error) when (error is AdbException or IOException or SocketException)
@@ -87,7 +109,7 @@ public sealed partial class ScreenViewModel(IScreenshotService screenshots, IIma
     {
         try
         {
-            string? path = await saver.SaveAsync(_imageName!, _png!);
+            string? path = await _saver.SaveAsync(_imageName!, _png!);
             Status = path is null ? null : UiText.Saved(path);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -108,6 +130,6 @@ public sealed partial class ScreenViewModel(IScreenshotService screenshots, IIma
     {
         // Solo caracteres válidos en Windows y Linux.
         string safe = string.Concat(deviceName.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
-        return string.Create(CultureInfo.InvariantCulture, $"{ProductInfo.Name}_{safe}_{clock.GetLocalNow():yyyyMMdd-HHmmss}.png");
+        return string.Create(CultureInfo.InvariantCulture, $"{ProductInfo.Name}_{safe}_{_clock.GetLocalNow():yyyyMMdd-HHmmss}.png");
     }
 }
