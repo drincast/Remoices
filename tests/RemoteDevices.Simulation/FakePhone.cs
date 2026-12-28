@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace RemoteDevices.Simulation;
 
@@ -18,7 +19,7 @@ public enum FakePhoneState
 /// Solo conoce las órdenes que usa la app. Cómo se conecta con adb lo resuelven
 /// <see cref="FakeAdbServer"/> y <see cref="FakeAdbd"/>.
 /// </summary>
-public sealed class FakePhone
+public sealed partial class FakePhone
 {
     private readonly TimeSpan _started = TimeSpan.FromHours(30);
     private readonly long _created = Stopwatch.GetTimestamp();
@@ -73,6 +74,15 @@ public sealed class FakePhone
     /// <summary>Órdenes recibidas, para comprobarlas en las pruebas.</summary>
     public ConcurrentQueue<string> Commands { get; } = new();
 
+    /// <summary>Archivo que quedó con su nombre definitivo, o app instalada.</summary>
+    public event Action<string>? Received;
+
+    /// <summary>Los APK recibidos por el instalador.</summary>
+    public ConcurrentQueue<byte[]> InstalledApps { get; } = new();
+
+    /// <summary>Lo que contesta el instalador.</summary>
+    public string InstallAnswer { get; set; } = "Success";
+
     /// <summary>Atiende un servicio de adbd. Devuelve falso si no existe.</summary>
     public bool TryOpen(string service, out Func<Stream, CancellationToken, Task> handler)
     {
@@ -95,6 +105,13 @@ public sealed class FakePhone
 
     private async Task RunShellAsync(string commandLine, Stream output, CancellationToken cancellation)
     {
+        if (MovePattern().Match(commandLine) is { Success: true } move)
+        {
+            string answer = Move(Unquote(move.Groups["from"].Value), Unquote(move.Groups["to"].Value));
+            await output.WriteAsync(Encoding.UTF8.GetBytes(answer + "\n"), cancellation).ConfigureAwait(false);
+            return;
+        }
+
         foreach (string command in commandLine.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             await RunCommandAsync(command, output, cancellation).ConfigureAwait(false);
@@ -116,6 +133,26 @@ public sealed class FakePhone
             return;
         }
 
+        if (words is ["cmd", "package", "install", "-r", "-S", string size])
+        {
+            byte[] apk = new byte[int.Parse(size, CultureInfo.InvariantCulture)];
+            await output.ReadExactlyAsync(apk, cancellation).ConfigureAwait(false);
+            if (InstallAnswer == "Success")
+            {
+                InstalledApps.Enqueue(apk);
+                Received?.Invoke($"app instalada, {apk.Length} bytes");
+            }
+
+            await output.WriteAsync(Encoding.UTF8.GetBytes(InstallAnswer + "\n"), cancellation).ConfigureAwait(false);
+            return;
+        }
+
+        if (words is ["rm", "-f", ..])
+        {
+            Files.TryRemove(Unquote(command["rm -f ".Length..]), out _);
+            return;
+        }
+
         if (words[0] == "dumpsys")
         {
             await Task.Delay(DumpDelay, cancellation).ConfigureAwait(false);
@@ -126,10 +163,34 @@ public sealed class FakePhone
             ["cat", "/proc/stat"] => DescribeCpu(),
             ["dumpsys", "battery"] => "Current Battery Service state:\n  level: 80\n  temperature: 315\n  technology: Li-ion\n",
             ["dumpsys", "power"] => DescribePower(),
+            ["am", "broadcast", ..] => "Broadcast completed: result=0\n",
             ["getprop", string name] => GetProperty(name) + "\n",
             _ => $"/system/bin/sh: {words[0]}: inaccessible or not found\n",
         };
         await output.WriteAsync(Encoding.UTF8.GetBytes(text), cancellation).ConfigureAwait(false);
+    }
+
+    // La orden con la que la app pone el nombre definitivo. PhoneFilesTests la prueba con un intérprete real.
+    [GeneratedRegex(@"^if \[ -e (?<to>'.*') \]; then echo exists; elif mv -n (?<from>'[^']*') \k<to> && ")]
+    private static partial Regex MovePattern();
+
+    private static string Unquote(string text) => text[1..^1].Replace("'\\''", "'", StringComparison.Ordinal);
+
+    private string Move(string from, string to)
+    {
+        if (Files.ContainsKey(to))
+        {
+            return "exists";
+        }
+
+        if (!Files.TryRemove(from, out byte[]? content))
+        {
+            return "failed";
+        }
+
+        Files[to] = content;
+        Received?.Invoke($"archivo {to}, {content.Length} bytes");
+        return "moved";
     }
 
     // Mismos formatos que Android 13.
@@ -186,7 +247,7 @@ public sealed class FakePhone
                     content.Write(block);
                     break;
                 case "DONE":
-                    if (path.StartsWith("/data/local/tmp/", StringComparison.Ordinal))
+                    if (path.StartsWith("/data/local/tmp/", StringComparison.Ordinal) || path.StartsWith("/sdcard/", StringComparison.Ordinal))
                     {
                         Files[path] = content.ToArray();
                         await stream.WriteAsync("OKAY\0\0\0\0"u8.ToArray(), cancellation).ConfigureAwait(false);

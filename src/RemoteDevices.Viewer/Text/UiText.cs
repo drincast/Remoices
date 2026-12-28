@@ -55,6 +55,14 @@ public static class UiText
     public const string Wireless = "Wi-Fi";
     public const string Disconnect = "Desconectar";
 
+    public const string Send = "Enviar archivos…";
+    public const string SendHelp = "También puedes arrastrarlos hasta esta ventana. Quedan en Descargas. Un APK se instala, después de preguntarte.";
+    public const string SendTitle = "Elige los archivos para el móvil";
+    public const string SendDrop = "Suelta para enviar al móvil";
+    public const string SendOnlyFiles = "Solo se pueden enviar archivos, no carpetas.";
+    public const string Cancel = "Cancelar";
+    public const string Install = "Instalar";
+
     public const string LiveStart = "Ver en vivo";
     public const string LiveStop = "Detener";
     public const string LiveStarting = "Conectando… Si tarda, desbloquea el móvil.";
@@ -145,6 +153,42 @@ public static class UiText
     public static string AdbSource(Uri address) => $"Origen: {address}";
 
     public static string AdbInstallFailed(string reason) => $"No se pudo bajar adb. {reason}";
+
+    public static string InstallQuestion(IReadOnlyList<string> apps, string phone) =>
+        $"¿Instalar en {phone}?\n{string.Join('\n', apps)}\n\n"
+        + "Si ya está instalada, se actualiza y conserva sus datos. Instala solo apps de un origen en el que confíes.";
+
+    public static string Sending(string name, bool isApp, int waiting) =>
+        (isApp ? $"Instalando {name}… Si el móvil pregunta algo, contéstalo allí." : $"Enviando {name}…")
+        + (waiting > 0 ? $" Faltan {waiting} más." : string.Empty);
+
+    public static string Sent(string name, string final) =>
+        name == final ? $"{name} quedó en Descargas del móvil." : $"{name} quedó en Descargas del móvil como «{final}».";
+
+    public static string Installed(string name) => $"{name} quedó instalada.";
+
+    public static string SendCancelled(string name) => $"{name}: cancelado.";
+
+    public static string SendFailed(string name, string? reason) =>
+        reason is null ? SendCancelled(name) : $"No se pudo enviar {name}. {reason}";
+
+    public static string InstallFailed(string name, string code, string reason) => $"No se instaló {name}. " + code switch
+    {
+        "INSTALL_FAILED_USER_RESTRICTED" or "INSTALL_FAILED_ABORTED" =>
+            "El móvil no lo permitió. En Xiaomi, Redmi y POCO activa también «Instalar vía USB» en las opciones de desarrollador.",
+        "INSTALL_FAILED_UPDATE_INCOMPATIBLE" =>
+            "Ya hay una versión firmada por otro autor. Habría que desinstalarla primero, y eso borra sus datos.",
+        "INSTALL_FAILED_VERSION_DOWNGRADE" => "El móvil ya tiene una versión más nueva.",
+        "INSTALL_FAILED_INSUFFICIENT_STORAGE" => "El móvil no tiene espacio.",
+        "INSTALL_FAILED_OLDER_SDK" => "La app necesita un Android más nuevo.",
+        "INSTALL_FAILED_DEPRECATED_SDK_VERSION" => "La app es demasiado antigua para este Android.",
+        "INSTALL_FAILED_NO_MATCHING_ABIS" => "La app es para otro tipo de procesador.",
+        "INSTALL_FAILED_MISSING_SPLIT" => "Es solo una parte de la app: le faltan otros APK.",
+        "INSTALL_FAILED_VERIFICATION_FAILURE" => "La protección del móvil la rechazó.",
+        _ when code.StartsWith("INSTALL_PARSE_FAILED", StringComparison.Ordinal) || code == "INSTALL_FAILED_INVALID_APK" =>
+            "El archivo está dañado o no es un APK válido.",
+        _ => reason,
+    };
 
     public static string WirelessFailed(WirelessProblem problem, string reason) => problem switch
     {

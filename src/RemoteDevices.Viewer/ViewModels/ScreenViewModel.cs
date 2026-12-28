@@ -21,10 +21,12 @@ public sealed partial class ScreenViewModel : ObservableObject
     private byte[]? _png;
     private string? _imageName;
 
-    public ScreenViewModel(LiveViewModel live, IScreenshotService screenshots, IImageSaver saver, TimeProvider clock)
+    public ScreenViewModel(
+        LiveViewModel live, TransferViewModel transfers, IScreenshotService screenshots, IImageSaver saver, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(live);
-        (Live, _screenshots, _saver, _clock) = (live, screenshots, saver, clock);
+        ArgumentNullException.ThrowIfNull(transfers);
+        (Live, Transfers, _screenshots, _saver, _clock) = (live, transfers, screenshots, saver, clock);
         live.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ShowHint));
@@ -34,6 +36,9 @@ public sealed partial class ScreenViewModel : ObservableObject
 
     /// <summary>El video de la pantalla. Mientras está encendido, tapa la última captura.</summary>
     public LiveViewModel Live { get; }
+
+    /// <summary>Los archivos que se llevan al móvil.</summary>
+    public TransferViewModel Transfers { get; }
 
     [ObservableProperty]
     public partial DeviceViewModel? Device { get; set; }
@@ -69,6 +74,7 @@ public sealed partial class ScreenViewModel : ObservableObject
     private void RefreshAvailability()
     {
         Live.Serial = CanCapture ? Device!.Serial : null;
+        Transfers.Phone = CanCapture ? Device : null;
         OnPropertyChanged(nameof(ShowHint));
         OnPropertyChanged(nameof(ShowImage));
         CaptureCommand.NotifyCanExecuteChanged();

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
@@ -26,6 +27,7 @@ namespace RemoteDevices.Viewer.Tests;
 public sealed class MainWindowTests : IDisposable
 {
     private readonly StubMonitor _monitor = new();
+    private readonly StubTransfers _transfers = new();
     private readonly StubWireless _connector = new();
     private readonly WirelessViewModel _wireless;
 
@@ -241,6 +243,40 @@ public sealed class MainWindowTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task Sends_dropped_files_and_asks_before_installing()
+    {
+        string folder = Directory.CreateTempSubdirectory("remotedevices").FullName;
+        string photo = Path.Combine(folder, "foto.jpg");
+        string app = Path.Combine(folder, "juego.apk");
+        await File.WriteAllTextAsync(photo, "foto", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(app, "apk", TestContext.Current.CancellationToken);
+        MainWindow window = Open();
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online) { Model = "Uno" });
+        window.UpdateLayout();
+        using var dragged = new DataTransfer();
+        foreach (string path in (string[])[photo, app])
+        {
+            dragged.Add(DataTransferItem.CreateFile((await window.StorageProvider.TryGetFileFromPathAsync(new Uri(path)))!));
+        }
+
+        window.CaptureRenderedFrame()?.Dispose(); // sin haber dibujado, la ventana no sabe qué hay bajo el ratón
+        window.DragDrop(new Point(600, 300), RawDragEventType.DragOver, dragged, DragDropEffects.Copy);
+        Assert.True(Named<Border>(window, "DropHint").IsVisible);
+        window.DragDrop(new Point(100, 300), RawDragEventType.Drop, dragged, DragDropEffects.Copy);
+        await Eventually.TrueAsync(() => _transfers.Calls.Contains("send A1 foto.jpg foto"));
+        window.UpdateLayout();
+
+        Assert.False(Named<Border>(window, "DropHint").IsVisible);
+        Assert.Contains(UiText.InstallQuestion(["juego.apk"], "Uno"), VisibleTexts(window));
+        Assert.DoesNotContain(_transfers.Calls, c => c.StartsWith("install", StringComparison.Ordinal));
+
+        Named<Button>(window, "InstallButton").Command!.Execute(null);
+        await Eventually.TrueAsync(() => _transfers.Calls.Contains("install A1 apk"));
+        window.Close();
+        Directory.Delete(folder, recursive: true);
+    }
+
     private static T Named<T>(MainWindow window, string name)
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
@@ -252,7 +288,7 @@ public sealed class MainWindowTests : IDisposable
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
-                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();
         return window;

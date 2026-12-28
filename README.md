@@ -20,7 +20,7 @@ dotnet run --project src/RemoteDevices.Viewer
 | --- | --- |
 | `src/RemoteDevices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
 | `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos, puertos y conexión por Wi-Fi. Sirve como librería suelta. |
-| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, reloj y consumo. |
+| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, envío de archivos, instalación de apps, reloj y consumo. |
 | `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y le manda las órdenes. Sirve como librería suelta. |
 | `src/RemoteDevices.Video` | Decodifica el video con FFmpeg y lo pasa a colores de pantalla. Lleva la cuenta del retraso. No sabe de dónde viene el video. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
@@ -108,6 +108,18 @@ pudo escribir, y ese aviso se guarda sin el carácter.
 Algunos móviles (sobre todo Xiaomi, Redmi y POCO) no dejan simular toques hasta activar «Depuración USB (ajustes de
 seguridad)» y reiniciar. La app lo detecta y lo explica. Al empezar el video, la pantalla del móvil se enciende.
 
+### Enviar archivos e instalar apps
+
+Los archivos se sueltan sobre la ventana, o se eligen con «Enviar archivos…», y quedan en Descargas del móvil. No hace
+falta tener el video encendido.
+
+- **Nunca se reemplaza nada.** El contenido sube con un nombre temporal y solo al final toma el suyo, con `mv -n`. Si ya
+  existe ese nombre queda como `foto (1).jpg`, y la app lo dice. Si se cancela o falla, el temporal se borra.
+- **Un `.apk` no se copia: se instala, y siempre después de preguntar en la ventana.** Va directo al instalador de Android
+  (`cmd package install -r`), que actualiza la app si ya estaba y conserva sus datos. Si Android la rechaza, se explica
+  por qué. La pregunta desaparece si cambia el móvil elegido, para no instalar en otro.
+- Las carpetas no se envían.
+
 ### Calidad y mediciones
 
 Se puede elegir la resolución, las imágenes por segundo y el bitrate. Con el video encendido, un cambio lo vuelve a
@@ -133,7 +145,7 @@ ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
 En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe,
-incluido el texto que escribas. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
+incluido el texto que escribas. También anota los archivos y las apps que recibe. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
 ventana del código.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
