@@ -13,6 +13,8 @@ using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
 using RemoteDevices.Scrcpy;
+using RemoteDevices.Video.Recorder;
+using RemoteDevices.Video.Sound;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -47,10 +49,11 @@ public sealed class CompositionRoot : IAsyncDisposable
             new DeviceListViewModel(_monitor, setup, wireless, action => Dispatcher.UIThread.Post(action)),
             new ScreenViewModel(
                 new LiveViewModel(
-                    new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy"))),
+                    new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy")), () => new Speaker()),
                     new QualityViewModel(new SettingsFile<VideoQuality>(paths.VideoQuality, SettingsJson.Default.VideoQuality)),
                     new PreferencesViewModel(new SettingsFile<Preferences>(paths.Preferences, SettingsJson.Default.Preferences)),
                     new PcClipboard(() => Window),
+                    new RecordingViewModel(new SessionRecorder(), new VideoFolder(() => Window), TimeProvider.System),
                     new LiveStatsViewModel(new DeviceProbe(adb), _logs.CreateLogger("Video"))),
                 new TransferViewModel(new PhoneFiles(adb), new AppInstaller(adb), new FilePicker(() => Window)),
                 new ScreenshotService(adb),

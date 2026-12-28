@@ -19,6 +19,9 @@ public sealed record ScrcpyOptions
     /// <summary>Si el móvil avisa cada vez que se copia algo en él. Apagado, esos textos no salen del móvil.</summary>
     public bool ShareClipboard { get; init; }
 
+    /// <summary>Trae el sonido del móvil, que mientras tanto queda en silencio. Necesita Android 11.</summary>
+    public bool Sound { get; init; }
+
     internal string ToArguments()
     {
         string codec = Codec switch
@@ -29,6 +32,6 @@ public sealed record ScrcpyOptions
         };
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"clipboard_autosync={(ShareClipboard ? "true" : "false")} video_codec={codec} max_size={MaxSize} max_fps={MaxFps} video_bit_rate={BitRate}");
+            $"{(Sound ? "audio=true audio_codec=aac audio_bit_rate=128000" : "audio=false")} clipboard_autosync={(ShareClipboard ? "true" : "false")} video_codec={codec} max_size={MaxSize} max_fps={MaxFps} video_bit_rate={BitRate}");
     }
 }

@@ -1,7 +1,8 @@
 RemoteDevices {version}
 =======================
 
-Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, y deja manejarlo desde el PC.
+Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, con su sonido, y deja manejarlo
+y grabarlo desde el PC.
 No instala ninguna app en el móvil.
 
 
@@ -64,6 +65,12 @@ No instala ninguna app en el móvil.
    Instalar una app:  suelta el archivo .apk. La app pregunta antes de instalar. Instala solo apps de
                       un origen en el que confíes. En Xiaomi, Redmi y POCO suele hacer falta activar
                       "Instalar vía USB" en Opciones para desarrolladores.
+   Sonido:            el sonido del móvil sale por el PC, y el móvil queda en silencio mientras el
+                      video está encendido. Se apaga con "Oír el móvil en el PC". Algunas apps no
+                      dejan capturar su sonido.
+   Grabar video:      guarda lo que se ve y se oye, en Videos > RemoteDevices. Pulsa "Detener
+                      grabación" para terminar. Si giras el móvil, sigue en otro archivo.
+                      CUIDADO: graba todo lo que salga en la pantalla, también contraseñas y mensajes.
    Botones:           Atrás, Inicio y Recientes están debajo de la imagen. Atrás también es Esc o
                       clic derecho, e Inicio es el botón central del ratón.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.

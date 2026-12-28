@@ -16,6 +16,7 @@ using RemoteDevices.Android.Diagnostics;
 using RemoteDevices.Core;
 using RemoteDevices.Scrcpy;
 using RemoteDevices.Simulation;
+using RemoteDevices.Video.Recorder;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.Text;
 using RemoteDevices.Viewer.Video;
@@ -98,11 +99,13 @@ public sealed class MainWindowTests : IDisposable
     public async Task Draws_the_live_screen_and_follows_its_rotation()
     {
         await using var server = new FakeAdbServer();
-        var phone = new FakePhone("A1");
+        var phone = new FakePhone("A1") { Video = { FrameInterval = TimeSpan.FromMilliseconds(50) } }; // dibujar sin tarjeta gráfica es lento
         server.Plug(phone);
         var adb = new AdbClient(new AdbEndpoint("127.0.0.1", server.Port));
         var clipboard = new StubClipboard { Text = "hola" };
-        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)), new DeviceProbe(adb), clipboard);
+        using var speaker = new StubSpeaker();
+        using var videos = new StubVideoFolder();
+        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance), () => speaker), new DeviceProbe(adb), clipboard, videos);
         _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online));
         LiveViewModel live = ((MainWindowViewModel)window.DataContext!).Screen.Live;
         VideoView view = window.GetVisualDescendants().OfType<VideoView>().Single();
@@ -150,9 +153,17 @@ public sealed class MainWindowTests : IDisposable
         window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
         await Eventually.TrueAsync(() => clipboard.Text == "ñuéhola!");
 
+        // Grabar el giro deja dos videos. El sonido llega mientras tanto.
+        live.Recording.ToggleCommand.Execute(null);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         phone.Video.Rotate();
         await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
+
+        live.Recording.ToggleCommand.Execute(null);
+        await Eventually.TrueAsync(() => !live.Recording.IsRecording);
+        Assert.Equal(2, Directory.GetFiles(videos.Path, "*.mp4").Length);
+        Assert.True(speaker.Samples > 0);
 
         await Eventually.TrueAsync(() =>
         {
@@ -171,6 +182,7 @@ public sealed class MainWindowTests : IDisposable
 
         await live.StopAsync();
         Assert.Equal(0, phone.Video.Sessions);
+        Assert.True(speaker.IsClosed);
         window.Close();
     }
 
@@ -281,14 +293,15 @@ public sealed class MainWindowTests : IDisposable
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
-    private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null, StubClipboard? clipboard = null)
+    private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null, StubClipboard? clipboard = null, IVideoFolder? videos = null)
     {
+        var recording = new RecordingViewModel(new SessionRecorder(), videos ?? new StubVideoFolder(), TimeProvider.System);
         var setup = new AdbSetupViewModel(new StubInstaller(), null, _monitor.RetryNow);
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
-                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();
         return window;

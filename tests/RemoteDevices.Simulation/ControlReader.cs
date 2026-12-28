@@ -23,6 +23,9 @@ public sealed record TextOrder(string Text) : PhoneOrder;
 /// <param name="Paste">Si además lo pega donde esté el cursor.</param>
 public sealed record ClipboardOrder(long Sequence, bool Paste, string Text) : PhoneOrder;
 
+/// <summary>Volver a enviar un fotograma completo.</summary>
+public sealed record RefreshOrder : PhoneOrder;
+
 /// <summary>Lee las órdenes byte a byte, igual que ControlMessageReader de scrcpy 5.1.</summary>
 internal sealed class ControlReader(Stream stream)
 {
@@ -61,6 +64,8 @@ internal sealed class ControlReader(Stream stream)
                 await FillAsync(9, cancellation).ConfigureAwait(false);
                 (long sequence, bool paste) = (BinaryPrimitives.ReadInt64BigEndian(_buffer), _buffer[8] != 0);
                 return new ClipboardOrder(sequence, paste, await TextAsync(MaxClipboard, cancellation).ConfigureAwait(false));
+            case 17:
+                return new RefreshOrder();
             default:
                 throw new InvalidDataException($"Unknown event type: {_buffer[0]}"); // el programa real también termina
         }

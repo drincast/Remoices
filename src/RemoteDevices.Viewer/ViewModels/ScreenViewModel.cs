@@ -1,12 +1,10 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Net.Sockets;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Adb;
 using RemoteDevices.Android.Screen;
-using RemoteDevices.Core;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.Text;
 
@@ -73,6 +71,7 @@ public sealed partial class ScreenViewModel : ObservableObject
 
     private void RefreshAvailability()
     {
+        Live.Recording.DeviceName = Device?.Name ?? string.Empty;
         Live.Serial = CanCapture ? Device!.Serial : null;
         Transfers.Phone = CanCapture ? Device : null;
         OnPropertyChanged(nameof(ShowHint));
@@ -91,7 +90,7 @@ public sealed partial class ScreenViewModel : ObservableObject
             byte[] png = await _screenshots.CaptureAsync(device.Serial);
             if (Device == device)
             {
-                Show(new Bitmap(new MemoryStream(png)), png, SuggestName(device.Name));
+                Show(new Bitmap(new MemoryStream(png)), png, FileNames.For(device.Name, _clock.GetLocalNow(), "png"));
                 result = Live.IsOn ? UiText.CapturedWhileLive : null;
             }
         }
@@ -130,12 +129,5 @@ public sealed partial class ScreenViewModel : ObservableObject
         (_png, _imageName) = (png, name);
         Image = image;
         previous?.Dispose();
-    }
-
-    private string SuggestName(string deviceName)
-    {
-        // Solo caracteres válidos en Windows y Linux.
-        string safe = string.Concat(deviceName.Select(c => char.IsLetterOrDigit(c) ? c : '-'));
-        return string.Create(CultureInfo.InvariantCulture, $"{ProductInfo.Name}_{safe}_{_clock.GetLocalNow():yyyyMMdd-HHmmss}.png");
     }
 }

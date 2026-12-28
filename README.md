@@ -21,8 +21,8 @@ dotnet run --project src/RemoteDevices.Viewer
 | `src/RemoteDevices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
 | `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos, puertos y conexión por Wi-Fi. Sirve como librería suelta. |
 | `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, envío de archivos, instalación de apps, reloj y consumo. |
-| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y le manda las órdenes. Sirve como librería suelta. |
-| `src/RemoteDevices.Video` | Decodifica el video con FFmpeg y lo pasa a colores de pantalla. Lleva la cuenta del retraso. No sabe de dónde viene el video. |
+| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y su sonido, y le manda las órdenes. Sirve como librería suelta. |
+| `src/RemoteDevices.Video` | Decodifica el video y el sonido con FFmpeg, reproduce el sonido con SDL y graba la sesión en MP4. Lleva la cuenta del retraso. No sabe de dónde vienen el video ni el sonido. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
@@ -120,6 +120,31 @@ falta tener el video encendido.
   por qué. La pregunta desaparece si cambia el móvil elegido, para no instalar en otro.
 - Las carpetas no se envían.
 
+### Sonido y grabación
+
+Con Android 11 o superior, el sonido del móvil sale por el PC y el móvil queda en silencio mientras el video está
+encendido. Se apaga con «Oír el móvil en el PC». Si el móvil no deja capturarlo, o el PC no tiene altavoz, el video sigue
+sin sonido y la app dice por qué. En Android 11 el móvil tiene que estar desbloqueado al empezar.
+
+```text
+              ┌─> VideoDecoder ─> ventana
+ScrcpySession ┼─> AacDecoder ─> SoundQueue ─> SDL ─> altavoz
+              └─> SessionRecorder ─> video.mp4
+```
+
+El sonido guarda una reserva corta (60 ms, y hasta 200 si la conexión va a saltos) para no cortarse. Como el reloj del
+móvil y el del PC nunca van iguales, corrige la diferencia cambiando la velocidad hasta un 1 %, que no se nota.
+
+«Grabar video» guarda lo que envía el móvil, tal como llega y sin volver a comprimirlo: casi no gasta procesador y no pierde
+calidad. Los videos quedan en la carpeta `RemoteDevices` dentro de Videos.
+
+- Se graba todo lo que se vea en la pantalla del móvil, también contraseñas, mensajes y notificaciones.
+- Al girar el móvil empieza otro archivo, porque un MP4 así tiene un solo tamaño de imagen. Lo mismo al cambiar la calidad.
+- Mientras se graba, el archivo termina en `.mp4.part`. Toma su nombre al detener la grabación o cerrar la app. Si el PC
+  se apaga de golpe, ese archivo no se puede abrir.
+- La grabación se detiene sola, y queda guardada, si al disco le quedan menos de 200 MB.
+- Nunca se reemplaza un video anterior.
+
 ### Calidad y mediciones
 
 Se puede elegir la resolución, las imágenes por segundo y el bitrate. Con el video encendido, un cambio lo vuelve a
@@ -145,7 +170,8 @@ ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
 En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe,
-incluido el texto que escribas. También anota los archivos y las apps que recibe. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
+incluido el texto que escribas. También anota los archivos y las apps que recibe, y envía
+un tono de prueba como sonido. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
 ventana del código.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.

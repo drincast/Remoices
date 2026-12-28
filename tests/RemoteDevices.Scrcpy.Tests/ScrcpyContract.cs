@@ -63,7 +63,60 @@ public abstract class ScrcpyContract : IDisposable
 
         string command = Phone.Commands.Last();
         Assert.EndsWith("video_codec=h264 max_size=1280 max_fps=30 video_bit_rate=4000000", command, StringComparison.Ordinal);
-        Assert.Contains("audio=false control=true", command, StringComparison.Ordinal);
+        Assert.Contains("control=true audio=false", command, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Receives_the_sound_with_the_clock_of_the_video()
+    {
+        await using ScrcpySession session = await StartAsync(new ScrcpyOptions { Sound = true });
+
+        Assert.Contains("audio=true audio_codec=aac audio_bit_rate=128000", Phone.Commands.Last(), StringComparison.Ordinal);
+        AudioPacket config = (await session.Audio!.ReadAsync(Cancellation))!.Value;
+        Assert.True(config.IsConfig);
+        Assert.Equal(RecordedSound.Tone.Config, config.Data.ToArray());
+        TimeSpan start = (await session.ReadAsync(Cancellation))!.Value.Time;
+        for (int i = 0; i < 10; i++)
+        {
+            AudioPacket packet = (await session.Audio.ReadAsync(Cancellation))!.Value;
+            Assert.False(packet.IsConfig);
+            Assert.Equal(RecordedSound.Tone.Packets[i], packet.Data.ToArray());
+            Assert.InRange((packet.Time - start - (i * RecordedSound.PacketDuration)).TotalMilliseconds, -500, 500);
+        }
+
+        Assert.NotNull(await session.ReadAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Goes_on_without_sound_when_the_phone_cannot_capture_it()
+    {
+        Phone.Video.Sound = null;
+        await using ScrcpySession session = await StartAsync(new ScrcpyOptions { Sound = true });
+
+        Assert.Null(await session.Audio!.ReadAsync(Cancellation));
+        Assert.True(session.Audio.IsRejected);
+        Assert.Null(await session.Audio.ReadAsync(Cancellation));
+        Assert.True((await session.ReadAsync(Cancellation))!.Value.IsKeyFrame);
+    }
+
+    [Fact]
+    public async Task Sends_a_complete_picture_when_it_is_asked_to()
+    {
+        await using ScrcpySession session = await StartAsync();
+        byte[] first = (await session.ReadAsync(Cancellation))!.Value.Data.ToArray();
+        Assert.False((await session.ReadAsync(Cancellation))!.Value.IsKeyFrame);
+
+        session.Control.Refresh();
+
+        // La grabación simulada solo trae la configuración al empezar de nuevo.
+        VideoPacket packet = default;
+        while (!packet.IsKeyFrame || packet.Data.Length != first.Length)
+        {
+            packet = (await session.ReadAsync(Cancellation))!.Value;
+        }
+
+        Assert.Equal(first, packet.Data.ToArray());
+        Assert.Equal((540, 1200), packet.Size);
     }
 
     [Fact]

@@ -48,4 +48,9 @@ public interface IPhoneControl
     /// esté listo, para que no se adelante. Si resulta null, el móvil pega lo que ya tuviera copiado.
     /// </summary>
     void Paste(Task<string?> text);
+
+    /// <summary>
+    /// Pide un fotograma completo. Los demás solo traen los cambios, y una grabación no puede empezar por uno de esos.
+    /// </summary>
+    void Refresh();
 }

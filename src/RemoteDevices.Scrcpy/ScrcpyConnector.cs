@@ -9,7 +9,7 @@ using RemoteDevices.Scrcpy.Control;
 
 namespace RemoteDevices.Scrcpy;
 
-/// <summary>Arranca scrcpy en el móvil y abre sus conexiones: primero el video y después el control, en ese orden.</summary>
+/// <summary>Arranca scrcpy en el móvil y abre sus conexiones: video, sonido y control, en ese orden.</summary>
 public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverFile = null)
 {
     private const int NameSize = 64;
@@ -32,16 +32,18 @@ public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverF
         Task RemoveForward() => adb.RemoveForwardAsync(serial, port, CancellationToken.None);
         ServerOutput? output = null;
         TcpClient? connection = null;
+        ScrcpyAudio? audio = null;
         ScrcpyControl? control = null;
         try
         {
             string command = ScrcpyServer.StartCommand(session, options);
             output = new ServerOutput(await adb.ExecuteAsync(serial, command, cancellation).ConfigureAwait(false), log);
             connection = await ConnectAsync(port, output, cancellation).ConfigureAwait(false);
+            audio = options.Sound ? new ScrcpyAudio(await OpenAsync(port, cancellation).ConfigureAwait(false)) : null;
             control = new ScrcpyControl(await OpenAsync(port, cancellation).ConfigureAwait(false));
             (VideoCodec codec, string name) = await ReadGreetingAsync(connection.GetStream(), output, cancellation).ConfigureAwait(false);
             log.LogInformation("Video de {Name} en {Codec}", name, codec);
-            return new ScrcpySession(codec, name, connection, control, output, RemoveForward);
+            return new ScrcpySession(codec, name, connection, audio, control, output, RemoveForward);
         }
         catch
         {
@@ -50,6 +52,7 @@ public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverF
                 await control.DisposeAsync().ConfigureAwait(false);
             }
 
+            audio?.Dispose();
             connection?.Dispose();
             await ScrcpySession.CloseAsync(output ?? new ServerOutput(Stream.Null, log), RemoveForward).ConfigureAwait(false);
             throw;

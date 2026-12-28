@@ -5,6 +5,8 @@ using RemoteDevices.Scrcpy;
 using RemoteDevices.Scrcpy.Control;
 using RemoteDevices.Simulation;
 using RemoteDevices.Video;
+using RemoteDevices.Video.Recorder;
+using RemoteDevices.Video.Sound;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -64,9 +66,10 @@ internal sealed class StubLiveScreen : ILiveScreen
 
     /// <summary>Modelo listo para una prueba que no mira la calidad ni las mediciones.</summary>
     public static LiveViewModel ViewModel(ILiveScreen screen, ISettingsStore<VideoQuality>? store = null, IDeviceProbe? probe = null,
-        StubClipboard? clipboard = null, ISettingsStore<Preferences>? preferences = null) =>
+        StubClipboard? clipboard = null, ISettingsStore<Preferences>? preferences = null, RecordingViewModel? recording = null) =>
         new(screen, new QualityViewModel(store ?? new StubStore<VideoQuality>(new VideoQuality())),
             new PreferencesViewModel(preferences ?? new StubStore<Preferences>(new Preferences())), clipboard ?? new StubClipboard(),
+            recording ?? new RecordingViewModel(new SessionRecorder(), new StubVideoFolder(), TimeProvider.System),
             new LiveStatsViewModel(probe ?? new StubProbe(), NullLogger.Instance, TimeSpan.FromMilliseconds(20)));
 
     /// <summary>Lo que recibió la app para mostrar cada video.</summary>
@@ -116,7 +119,46 @@ internal sealed class StubPhone : IPhoneControl
 
     public void Touch(TouchAction action, int finger, ScreenPoint point) => Touches.Add((action, finger, point));
 
+    public int Refreshes { get; private set; }
+
+    public void Refresh() => Refreshes++;
+
     public void Scroll(ScreenPoint point, double right, double up) => Scrolls.Add((point, right, up));
+}
+
+/// <summary>Una carpeta vacía, que se borra al terminar la prueba.</summary>
+internal sealed class StubVideoFolder : IVideoFolder, IDisposable
+{
+    public string Path { get; set; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "videos-" + Guid.NewGuid().ToString("N"));
+
+    public int Opened { get; private set; }
+
+    public Task OpenAsync()
+    {
+        Opened++;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(Path))
+        {
+            Directory.Delete(Path, recursive: true);
+        }
+    }
+}
+
+internal sealed class StubSpeaker : ISoundOutput
+{
+    private int _samples;
+
+    public int Samples => _samples;
+
+    public bool IsClosed { get; private set; }
+
+    public void Play(ReadOnlySpan<float> samples, TimeSpan time) => Interlocked.Add(ref _samples, samples.Length);
+
+    public void Dispose() => IsClosed = true;
 }
 
 internal sealed class StubStore<T>(T settings) : ISettingsStore<T>

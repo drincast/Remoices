@@ -13,6 +13,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(store);
         Preferences saved = store.Load();
         ShareClipboard = saved.ShareClipboard;
+        Sound = saved.Sound;
         _store = store; // al final, para no guardar lo que se acaba de leer
     }
 
@@ -22,14 +23,19 @@ public sealed partial class PreferencesViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShareClipboard { get; set; }
 
+    [ObservableProperty]
+    public partial bool Sound { get; set; }
+
     partial void OnShareClipboardChanged(bool value) => Apply();
+
+    partial void OnSoundChanged(bool value) => Apply();
 
     private void Apply()
     {
         // El constructor también pasa por aquí, cuando todavía no hay dónde guardar.
         if (_store is not null)
         {
-            _store.Save(new Preferences { ShareClipboard = ShareClipboard });
+            _store.Save(new Preferences { ShareClipboard = ShareClipboard, Sound = Sound });
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

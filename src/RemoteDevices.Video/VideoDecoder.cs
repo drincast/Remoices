@@ -39,7 +39,7 @@ public sealed unsafe class VideoDecoder : IDisposable
         if (result < 0)
         {
             Dispose();
-            throw Failure("abrir el decodificador", result);
+            throw FFmpegError.Create("abrir el decodificador", result);
         }
     }
 
@@ -51,7 +51,7 @@ public sealed unsafe class VideoDecoder : IDisposable
         int result = ffmpeg.av_new_packet(_packet, packet.Data.Length); // añade el margen que exige FFmpeg
         if (result < 0)
         {
-            throw Failure("reservar memoria", result);
+            throw FFmpegError.Create("reservar memoria", result);
         }
 
         packet.Data.Span.CopyTo(new Span<byte>(_packet->data, _packet->size));
@@ -62,7 +62,7 @@ public sealed unsafe class VideoDecoder : IDisposable
         {
             >= 0 => true,
             _ when result == ffmpeg.AVERROR_INVALIDDATA => false,
-            _ => throw Failure("decodificar", result),
+            _ => throw FFmpegError.Create("decodificar", result),
         };
     }
 
@@ -79,7 +79,7 @@ public sealed unsafe class VideoDecoder : IDisposable
 
         if (result < 0)
         {
-            throw Failure("decodificar", result);
+            throw FFmpegError.Create("decodificar", result);
         }
 
         var format = (AVPixelFormat)_frame->format;
@@ -120,12 +120,4 @@ public sealed unsafe class VideoDecoder : IDisposable
     // Si el móvil no lo indica, se supone BT.709, igual que hace scrcpy.
     private static YuvMatrix Matrix(AVColorSpace space) =>
         space is AVColorSpace.AVCOL_SPC_BT470BG or AVColorSpace.AVCOL_SPC_SMPTE170M ? YuvMatrix.Bt601 : YuvMatrix.Bt709;
-
-    private static VideoException Failure(string action, int code)
-    {
-        const int Size = 256;
-        byte* text = stackalloc byte[Size];
-        ffmpeg.av_strerror(code, text, Size);
-        return new VideoException($"FFmpeg no pudo {action}: {new string((sbyte*)text)}");
-    }
 }
