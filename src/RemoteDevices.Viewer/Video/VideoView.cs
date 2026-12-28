@@ -2,23 +2,41 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using RemoteDevices.Scrcpy.Control;
 
 namespace RemoteDevices.Viewer.Video;
 
-/// <summary>Muestra un <see cref="VideoSurface"/> centrado y sin deformarlo, también cuando el móvil gira.</summary>
+/// <summary>
+/// Muestra un <see cref="VideoSurface"/> centrado y sin deformarlo, también cuando el móvil gira, y pasa al
+/// móvil lo que se haga sobre él.
+/// </summary>
 public sealed class VideoView : Control
 {
     public static readonly StyledProperty<VideoSurface?> SurfaceProperty =
         AvaloniaProperty.Register<VideoView, VideoSurface?>(nameof(Surface));
 
+    public static readonly StyledProperty<IPhoneControl?> PhoneProperty =
+        AvaloniaProperty.Register<VideoView, IPhoneControl?>(nameof(Phone));
+
     static VideoView() => AffectsRender<VideoView>(SurfaceProperty);
 
-    public VideoView() => RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
+    public VideoView()
+    {
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
+        _ = new PointerInput(this);
+    }
 
     public VideoSurface? Surface
     {
         get => GetValue(SurfaceProperty);
         set => SetValue(SurfaceProperty, value);
+    }
+
+    /// <summary>El móvil que se maneja. Null si solo se puede ver.</summary>
+    public IPhoneControl? Phone
+    {
+        get => GetValue(PhoneProperty);
+        set => SetValue(PhoneProperty, value);
     }
 
     /// <summary>Parte del control que ocupa la imagen.</summary>
@@ -40,6 +58,7 @@ public sealed class VideoView : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // sin fondo, Avalonia no le entrega el ratón
         Surface?.Draw(context, PictureArea);
     }
 

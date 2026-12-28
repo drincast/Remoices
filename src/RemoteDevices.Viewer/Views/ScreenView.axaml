@@ -30,6 +30,8 @@
         <ComboBox x:Name="BitRateBox" ItemsSource="{Binding Live.Quality.BitRates}" SelectedItem="{Binding Live.Quality.BitRate}" />
       </StackPanel>
     </WrapPanel>
+    <TextBlock x:Name="InputBlockedText" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap"
+               IsVisible="{Binding Live.IsInputBlocked}" Text="{x:Static t:UiText.InputBlocked}" />
     <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding Status}" />
     <SelectableTextBlock x:Name="StatsText" DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
                          IsVisible="{Binding Live.IsOn}" Text="{Binding Live.Stats.Text}"
@@ -42,7 +44,7 @@
                  IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.CaptureHint}" />
       <Image x:Name="Picture" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapInterpolationMode="HighQuality"
              IsVisible="{Binding ShowImage}" Source="{Binding Image}" />
-      <video:VideoView x:Name="LiveView" IsVisible="{Binding Live.IsOn}" Surface="{Binding Live.Surface}" />
+      <video:VideoView x:Name="LiveView" IsVisible="{Binding Live.IsOn}" Surface="{Binding Live.Surface}" Phone="{Binding Live.Phone}" />
       <TextBlock x:Name="LiveStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"
                  TextAlignment="Center" Text="{Binding Live.Status}" />
     </Panel>

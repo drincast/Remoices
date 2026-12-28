@@ -1,0 +1,31 @@
+namespace RemoteDevices.Scrcpy.Control;
+
+/// <summary>Un punto de la imagen que se está viendo. El móvil lo descarta si ya cambió de tamaño, por ejemplo al girar.</summary>
+/// <param name="X">Píxel dentro de la imagen, desde la izquierda.</param>
+/// <param name="Y">Píxel dentro de la imagen, desde arriba.</param>
+/// <param name="Width">Ancho de esa imagen.</param>
+/// <param name="Height">Alto de esa imagen.</param>
+public readonly record struct ScreenPoint(int X, int Y, int Width, int Height);
+
+public enum TouchAction
+{
+    Down = 0,
+    Up = 1,
+    Move = 2,
+}
+
+/// <summary>Maneja el móvil que se está viendo. Ninguna orden espera respuesta ni falla: si el móvil ya no está, se pierde.</summary>
+public interface IPhoneControl
+{
+    /// <summary>Apoya, mueve o levanta un dedo.</summary>
+    /// <param name="action">Lo que hace el dedo.</param>
+    /// <param name="finger">Número del dedo, para distinguirlos si hay varios.</param>
+    /// <param name="point">Dónde está.</param>
+    void Touch(TouchAction action, int finger, ScreenPoint point);
+
+    /// <summary>Gira la rueda del ratón sobre un punto. Uno es un paso de la rueda.</summary>
+    /// <param name="point">Dónde está el puntero.</param>
+    /// <param name="right">Pasos hacia la derecha; negativo hacia la izquierda.</param>
+    /// <param name="up">Pasos hacia arriba; negativo hacia abajo.</param>
+    void Scroll(ScreenPoint point, double right, double up);
+}

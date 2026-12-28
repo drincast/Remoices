@@ -1,8 +1,10 @@
 using System.Net.Sockets;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Adb;
 using RemoteDevices.Scrcpy;
+using RemoteDevices.Scrcpy.Control;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.Services;
 using RemoteDevices.Viewer.Text;
@@ -10,7 +12,7 @@ using RemoteDevices.Viewer.Video;
 
 namespace RemoteDevices.Viewer.ViewModels;
 
-/// <summary>Enciende y apaga el video de un móvil.</summary>
+/// <summary>Enciende y apaga el video de un móvil, y da acceso a su control mientras está encendido.</summary>
 public sealed partial class LiveViewModel : ObservableObject
 {
     private readonly ILiveScreen _screen;
@@ -41,6 +43,14 @@ public sealed partial class LiveViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? Status { get; private set; }
+
+    /// <summary>Para manejar el móvil. Null mientras no haya video.</summary>
+    [ObservableProperty]
+    public partial IPhoneControl? Phone { get; private set; }
+
+    /// <summary>El móvil se ve, pero no deja que lo manejen.</summary>
+    [ObservableProperty]
+    public partial bool IsInputBlocked { get; private set; }
 
     public bool IsOn => Surface is not null;
 
@@ -85,6 +95,8 @@ public sealed partial class LiveViewModel : ObservableObject
         _stop?.Cancel();
         _stop = null;
         Surface = null;
+        Phone = null;
+        IsInputBlocked = false;
         Status = status;
     }
 
@@ -98,7 +110,12 @@ public sealed partial class LiveViewModel : ObservableObject
         Surface = surface;
         Status = UiText.LiveStarting;
         string? result = null;
-        Task<string?> playing = PlayAfterAsync(_playing, serial, surface, meter, stop.Token);
+        var target = new LiveTarget(
+            surface,
+            meter,
+            phone => Dispatcher.UIThread.Post(() => Phone = Surface == surface ? phone : Phone),
+            () => Dispatcher.UIThread.Post(() => IsInputBlocked |= Surface == surface));
+        Task<string?> playing = PlayAfterAsync(_playing, serial, target, stop.Token);
         _playing = playing;
         _ = Stats.RunAsync(serial, Quality.Quality, meter, stop.Token);
         try
@@ -126,15 +143,14 @@ public sealed partial class LiveViewModel : ObservableObject
     /// Espera al video anterior: su programa borra el archivo que usa en el móvil al terminar, y si aún está
     /// en eso borraría el nuevo. Corre fuera del hilo de la ventana porque decodificar ocupa varios milisegundos.
     /// </summary>
-    private Task<string?> PlayAfterAsync(
-        Task previous, string serial, VideoSurface surface, PlaybackMeter meter, CancellationToken stop)
+    private Task<string?> PlayAfterAsync(Task previous, string serial, LiveTarget target, CancellationToken stop)
     {
         var options = Quality.Quality.ToOptions();
         return Task.Run(async () =>
         {
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             stop.ThrowIfCancellationRequested();
-            return await _screen.PlayAsync(serial, options, surface, meter, stop).ConfigureAwait(false);
+            return await _screen.PlayAsync(serial, options, target, stop).ConfigureAwait(false);
         });
     }
 

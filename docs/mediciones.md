@@ -25,6 +25,15 @@ Ventana de 1000×700, después de 10 segundos de video.
 Medir encontró un defecto: el decodificador esperaba a la ventana en cada dibujo y el retraso crecía sin parar (2,8
 segundos después de 10 de video). Se corrigió en esta versión y hay una prueba que lo vigila.
 
+### Lo mismo después de F06 (versión 0.6.0)
+
+El control del móvil no cambió el consumo: las diferencias son las normales entre una medida y otra.
+
+| Video simulado | Recibidas por segundo | Dibujadas por segundo | Mbps | Retraso estimado | De ese, en el PC | Procesador (los 4 núcleos) | Memoria |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1080×2400 | 60 | 29 | 8,1 | 39 ± 9 ms | 15 ms | 35 % | 285 MB |
+| 864×1920 | 60 | 30 | 8,1 | 36 ± 9 ms | 12 ms | 32 % | 263 MB |
+
 ### Solo decodificar y convertir los colores, en un hilo
 
 A 60 imágenes por segundo hay 16,7 ms para cada una.

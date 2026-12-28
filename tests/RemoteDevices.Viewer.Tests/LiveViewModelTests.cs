@@ -72,6 +72,25 @@ public sealed class LiveViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task Gives_control_of_the_phone_only_while_the_video_is_on()
+    {
+        var phone = new StubPhone();
+        _live.ToggleCommand.Execute(null);
+        await Eventually.TrueAsync(() => _phone.Targets.Count == 1);
+        _phone.Targets[0].Started(phone);
+        _phone.Targets[0].InputBlocked();
+        await Eventually.TrueAsync(() => _live.Phone == phone && _live.IsInputBlocked);
+
+        await _live.StopAsync();
+
+        Assert.Null(_live.Phone);
+        Assert.False(_live.IsInputBlocked);
+        _phone.Targets[0].Started(phone); // un aviso tardío no revive el control
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Null(_live.Phone);
+    }
+
+    [AvaloniaFact]
     public async Task Turns_off_when_another_phone_is_selected()
     {
         _live.ToggleCommand.Execute(null);

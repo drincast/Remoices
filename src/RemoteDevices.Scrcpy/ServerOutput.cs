@@ -7,8 +7,12 @@ namespace RemoteDevices.Scrcpy;
 internal sealed class ServerOutput : IAsyncDisposable
 {
     private const string ErrorMark = "ERROR: ";
+
+    // Así lo dice Android cuando no deja simular toques. Pasa sobre todo en móviles Xiaomi.
+    private const string InputBlockedMark = "INJECT_EVENTS permission";
     private readonly Stream _stream;
     private readonly ILogger _log;
+    private readonly TaskCompletionSource _inputBlocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public ServerOutput(Stream stream, ILogger log)
     {
@@ -23,6 +27,9 @@ internal sealed class ServerOutput : IAsyncDisposable
     public string? Problem => FirstError ?? LastLine;
 
     public string? FirstError { get; private set; }
+
+    /// <summary>Termina si el móvil avisa que no deja que lo manejen.</summary>
+    public Task InputBlocked => _inputBlocked.Task;
 
     private string? LastLine { get; set; }
 
@@ -46,6 +53,12 @@ internal sealed class ServerOutput : IAsyncDisposable
 
                 _log.LogInformation("Móvil: {Line}", line);
                 LastLine = line;
+                if (line.Contains(InputBlockedMark, StringComparison.Ordinal))
+                {
+                    _inputBlocked.TrySetResult();
+                    continue; // el video sigue bien: no es el motivo si luego se corta
+                }
+
                 int error = line.IndexOf(ErrorMark, StringComparison.Ordinal);
                 if (error >= 0)
                 {

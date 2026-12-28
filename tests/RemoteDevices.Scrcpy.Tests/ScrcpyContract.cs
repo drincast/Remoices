@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Adb;
 using RemoteDevices.Core.Media;
+using RemoteDevices.Scrcpy.Control;
 using RemoteDevices.Simulation;
 
 namespace RemoteDevices.Scrcpy.Tests;
@@ -62,7 +63,77 @@ public abstract class ScrcpyContract : IDisposable
 
         string command = Phone.Commands.Last();
         Assert.EndsWith("video_codec=h264 max_size=1280 max_fps=30 video_bit_rate=4000000", command, StringComparison.Ordinal);
-        Assert.Contains("audio=false control=false", command, StringComparison.Ordinal);
+        Assert.Contains("audio=false control=true", command, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Touches_drags_and_scrolls()
+    {
+        await using ScrcpySession session = await StartAsync();
+        var start = new ScreenPoint(10, 1199, 540, 1200);
+        ScreenPoint end = start with { X = 300, Y = 20 };
+
+        session.Control.Touch(TouchAction.Down, 0, start);
+        session.Control.Touch(TouchAction.Move, 0, end);
+        session.Control.Touch(TouchAction.Up, 0, end);
+        session.Control.Touch(TouchAction.Down, 3, start);
+        session.Control.Scroll(end, 0.5, -2);
+        await ReadUntilAsync(session, () => Phone.Video.Input.Orders.Count == 5);
+
+        Assert.Equal(
+            [
+                new TouchOrder(0, -2, 10, 1199, 540, 1200, 1),
+                new TouchOrder(2, -2, 300, 20, 540, 1200, 1),
+                new TouchOrder(1, -2, 300, 20, 540, 1200, 0),
+                new TouchOrder(0, 3, 10, 1199, 540, 1200, 1),
+                new ScrollOrder(300, 20, 540, 1200, 0.5, -2),
+            ],
+            Phone.Video.Input.Orders);
+    }
+
+    [Fact]
+    public async Task Sends_only_the_last_position_when_the_mouse_moves_faster_than_the_connection()
+    {
+        const int Moves = 20_000;
+        await using ScrcpySession session = await StartAsync();
+
+        session.Control.Touch(TouchAction.Down, 0, new ScreenPoint(0, 0, 540, 1200));
+        for (int i = 1; i <= Moves; i++)
+        {
+            session.Control.Touch(TouchAction.Move, 0, new ScreenPoint(i % 540, i % 1200, 540, 1200));
+        }
+
+        session.Control.Touch(TouchAction.Up, 0, new ScreenPoint(1, 1, 540, 1200));
+        await ReadUntilAsync(session, () => Phone.Video.Input.Orders.Count > 0 && Phone.Video.Input.Orders[^1] is TouchOrder { Action: 1 });
+
+        IReadOnlyList<PhoneOrder> orders = Phone.Video.Input.Orders;
+        Assert.InRange(orders.Count, 3, Moves);
+        Assert.Equal(new TouchOrder(2, -2, Moves % 540, Moves % 1200, 540, 1200, 1), orders[^2]);
+    }
+
+    [Fact]
+    public async Task Says_when_the_phone_does_not_allow_to_be_controlled()
+    {
+        Phone.Video.BlocksInput = true;
+        await using ScrcpySession session = await StartAsync();
+        Assert.False(session.InputBlocked.IsCompleted);
+
+        session.Control.Touch(TouchAction.Down, 0, new ScreenPoint(0, 0, 540, 1200));
+        await session.InputBlocked.WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+
+        Assert.NotNull(await session.ReadAsync(Cancellation)); // se sigue viendo
+        Assert.Null(session.Problem);
+    }
+
+    [Fact]
+    public async Task Ignores_orders_after_it_is_closed()
+    {
+        ScrcpySession session = await StartAsync();
+        await session.DisposeAsync();
+
+        session.Control.Touch(TouchAction.Down, 0, new ScreenPoint(0, 0, 540, 1200));
+
+        Assert.Empty(Phone.Video.Input.Orders);
     }
 
     [Fact]
@@ -123,6 +194,17 @@ public abstract class ScrcpyContract : IDisposable
         stop.CancelAfter(300);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => StartAsync(cancellation: stop.Token));
+    }
+
+    /// <summary>Sigue leyendo el video mientras espera, como hace la app.</summary>
+    protected static async Task ReadUntilAsync(ScrcpySession session, Func<bool> done)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        limit.CancelAfter(TimeSpan.FromSeconds(10));
+        while (!done())
+        {
+            Assert.NotNull(await session.ReadAsync(limit.Token));
+        }
     }
 
     protected Task<ScrcpySession> StartAsync(ScrcpyOptions? options = null, CancellationToken? cancellation = null) =>

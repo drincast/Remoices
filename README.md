@@ -1,6 +1,6 @@
 # RemoteDevices
 
-Visor de PC, para Windows y Linux, que muestra la pantalla de un Android conectado por USB.
+Visor de PC, para Windows y Linux, que muestra la pantalla de un Android conectado por USB y lo maneja con el ratón.
 No instala ninguna app en el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
@@ -21,7 +21,7 @@ dotnet run --project src/RemoteDevices.Viewer
 | `src/RemoteDevices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
 | `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos y puertos. Sirve como librería suelta. |
 | `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, reloj y consumo. |
-| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil y lee su video. Sirve como librería suelta. |
+| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y le manda las órdenes. Sirve como librería suelta. |
 | `src/RemoteDevices.Video` | Decodifica el video con FFmpeg y lo pasa a colores de pantalla. Lleva la cuenta del retraso. No sabe de dónde viene el video. |
 | `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
@@ -50,6 +50,26 @@ móvil: scrcpy-server ─USB/adb─> ScrcpySession ─paquetes─> VideoDecoder 
 La ventana guarda solo la última imagen. Si el PC no alcanza a dibujarlas todas, se salta algunas en vez de
 acumular retraso. Cuando el móvil gira, el video cambia de tamaño y la ventana se ajusta sola.
 
+### Manejar el móvil
+
+| En el PC | En el móvil |
+| --- | --- |
+| Clic | Toque. Si lo mantienes, pulsación larga |
+| Arrastrar | Deslizar |
+| Rueda | Desplazar la lista que esté bajo el puntero |
+
+Con pantalla táctil en el PC, cada dedo es un dedo en el móvil.
+
+```text
+ventana ─ratón─> PointerInput ─toques─> ScrcpyControl ─adb/USB─> scrcpy-server ─> Android
+```
+
+Las órdenes van por una segunda conexión, así que no esperan al video. Si el ratón se mueve más rápido de lo que se
+alcanza a enviar, solo cuenta la última posición. El móvil descarta un toque hecho sobre una imagen que ya giró.
+
+Algunos móviles (sobre todo Xiaomi, Redmi y POCO) no dejan simular toques hasta activar «Depuración USB (ajustes de
+seguridad)» y reiniciar. La app lo detecta y lo explica. Al empezar el video, la pantalla del móvil se enciende.
+
 ### Calidad y mediciones
 
 Se puede elegir la resolución, las imágenes por segundo y el bitrate. Con el video encendido, un cambio lo vuelve a
@@ -74,7 +94,7 @@ dotnet run --project tests/RemoteDevices.Simulation -- server 5999
 ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
-Escribe `r` y Enter en la primera ventana para girar el móvil simulado.
+Escribe `r` y Enter en la primera ventana para girar el móvil simulado. Ahí también se ve cada orden que recibe.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 

@@ -5,10 +5,11 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Adb;
 using RemoteDevices.Core.Media;
+using RemoteDevices.Scrcpy.Control;
 
 namespace RemoteDevices.Scrcpy;
 
-/// <summary>Arranca scrcpy en el móvil y abre su video.</summary>
+/// <summary>Arranca scrcpy en el móvil y abre sus conexiones: primero el video y después el control, en ese orden.</summary>
 public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverFile = null)
 {
     private const int NameSize = 64;
@@ -31,17 +32,24 @@ public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverF
         Task RemoveForward() => adb.RemoveForwardAsync(serial, port, CancellationToken.None);
         ServerOutput? output = null;
         TcpClient? connection = null;
+        ScrcpyControl? control = null;
         try
         {
             string command = ScrcpyServer.StartCommand(session, options);
             output = new ServerOutput(await adb.ExecuteAsync(serial, command, cancellation).ConfigureAwait(false), log);
             connection = await ConnectAsync(port, output, cancellation).ConfigureAwait(false);
+            control = new ScrcpyControl(await OpenAsync(port, cancellation).ConfigureAwait(false));
             (VideoCodec codec, string name) = await ReadGreetingAsync(connection.GetStream(), output, cancellation).ConfigureAwait(false);
             log.LogInformation("Video de {Name} en {Codec}", name, codec);
-            return new ScrcpySession(codec, name, connection, output, RemoveForward);
+            return new ScrcpySession(codec, name, connection, control, output, RemoveForward);
         }
         catch
         {
+            if (control is not null)
+            {
+                await control.DisposeAsync().ConfigureAwait(false);
+            }
+
             connection?.Dispose();
             await ScrcpySession.CloseAsync(output ?? new ServerOutput(Stream.Null, log), RemoveForward).ConfigureAwait(false);
             throw;
@@ -81,6 +89,22 @@ public sealed class ScrcpyConnector(IAdbClient adb, ILogger log, string? serverF
         }
 
         throw new ScrcpyException(output.Problem ?? "El móvil no empezó a enviar la pantalla.");
+    }
+
+    /// <summary>El móvil ya está escuchando: esta conexión no necesita insistir.</summary>
+    private static async Task<TcpClient> OpenAsync(int port, CancellationToken cancellation)
+    {
+        var client = new TcpClient();
+        try
+        {
+            await client.ConnectAsync(IPAddress.Loopback, port, cancellation).ConfigureAwait(false);
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
     }
 
     private static async Task<(VideoCodec Codec, string Name)> ReadGreetingAsync(

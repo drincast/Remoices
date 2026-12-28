@@ -26,6 +26,10 @@ public static class UiText
     public const string LiveStop = "Detener";
     public const string LiveStarting = "Conectando… Si tarda, desbloquea el móvil.";
 
+    public const string InputBlocked =
+        "El móvil se ve, pero no deja que la app lo toque. En las opciones de desarrollador activa también "
+        + "«Depuración USB (ajustes de seguridad)» y reinicia el móvil. Pasa sobre todo en Xiaomi, Redmi y POCO.";
+
     public const string SizeLabel = "Resolución";
     public const string FrameRateLabel = "Fluidez";
     public const string BitRateLabel = "Calidad";
