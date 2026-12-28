@@ -13,6 +13,9 @@ public sealed partial class RecordingViewModel(SessionRecorder recorder, IVideoF
 {
     private static readonly TimeSpan _tick = TimeSpan.FromSeconds(1);
 
+    /// <summary>Donde quedan los videos.</summary>
+    public string Folder => folder.Path;
+
     /// <summary>Quien recibe lo que envía el móvil, se esté grabando o no.</summary>
     public IPacketSink Packets => recorder;
 
@@ -29,7 +32,7 @@ public sealed partial class RecordingViewModel(SessionRecorder recorder, IVideoF
     [NotifyCanExecuteChangedFor(nameof(ToggleCommand))]
     public partial bool IsRecording { get; private set; }
 
-    /// <summary>Lo que lleva grabado, dónde quedó, o por qué falló.</summary>
+    /// <summary>Lo que lleva grabado, si se guardó, o por qué falló.</summary>
     [ObservableProperty]
     public partial string? Status { get; private set; }
 
@@ -85,7 +88,7 @@ public sealed partial class RecordingViewModel(SessionRecorder recorder, IVideoF
         }
 
         RecordingResult result = await recording;
-        Status = UiText.Recorded(result.Files, result.Error);
+        Status = UiText.Recorded(result.Files.Count, result.Error);
         HasSaved = result.Files.Count > 0;
         IsRecording = false;
     }

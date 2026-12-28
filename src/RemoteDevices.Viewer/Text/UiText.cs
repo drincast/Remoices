@@ -163,13 +163,13 @@ public static class UiText
 
     public static string RecordFailed(string reason) => $"No se pudo grabar. {reason}";
 
-    public static string Recorded(IReadOnlyList<string> files, string? error)
+    public static string Recorded(int files, string? error)
     {
         string saved = files switch
         {
-            [] => error is null ? "No se grabó nada." : string.Empty,
-            [string file] => $"Grabado en {file}",
-            _ => $"Grabado en {files.Count} archivos, porque el móvil giró o cambió la resolución:\n{string.Join('\n', files)}",
+            0 => error is null ? "No se grabó nada." : string.Empty,
+            1 => "Grabación guardada en tu carpeta de videos.",
+            _ => $"Grabación guardada en {files} videos, uno por cada giro o cambio de resolución.",
         };
         return error is null ? saved : $"La grabación se detuvo. {error}\n{saved}".TrimEnd();
     }

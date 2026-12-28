@@ -8,7 +8,8 @@ namespace RemoteDevices.Simulation;
 
 /// <summary>
 /// Hace del programa de scrcpy 5.1 dentro del móvil simulado: mismas opciones, mismo socket y mismos
-/// paquetes, con un video grabado en lugar de la pantalla. Se comprobó con el cliente oficial de scrcpy.
+/// paquetes, con un video grabado en lugar de la pantalla.
+/// El video y las órdenes se comprobaron con el cliente oficial de scrcpy; el sonido, solo con esta app.
 /// </summary>
 public sealed class FakeScrcpyServer(FakePhone phone)
 {

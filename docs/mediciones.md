@@ -34,6 +34,19 @@ El control del móvil no cambió el consumo: las diferencias son las normales en
 | 1080×2400 | 60 | 29 | 8,1 | 39 ± 9 ms | 15 ms | 35 % | 285 MB |
 | 864×1920 | 60 | 30 | 8,1 | 36 ± 9 ms | 12 ms | 32 % | 263 MB |
 
+### Lo mismo después de F11 (versión 0.11.0), con el sonido encendido
+
+El sonido y la grabación no cambian el procesador más que lo normal entre una medida y otra. La memoria sube unos
+15 a 25 MB sobre F05. El servidor no tiene tarjeta de sonido: el sonido se decodificó y se entregó entero a SDL, pero a un
+archivo en lugar de un altavoz.
+
+| Video simulado | Grabando | Dibujadas por segundo | Mbps | Retraso estimado | De ese, en el PC | Procesador (los 4 núcleos) | Memoria |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1080×2400 | No | 28 | 8,1 | 38 ± 9 ms | 14 ms | 34 % | 291 MB |
+| 1080×2400 | Sí | 26 a 28 | 8,1 | 37 ± 9 ms | 13 ms | 34 a 37 % | 301 MB |
+| 864×1920 | No | 28 | 8,1 | 36 ± 10 ms | 12 ms | 32 % | 268 MB |
+| 864×1920 | Sí | 28 a 29 | 8,1 | 37 a 39 ± 10 ms | 13 a 15 ms | 32 a 33 % | 278 MB |
+
 ### Solo decodificar y convertir los colores, en un hilo
 
 A 60 imágenes por segundo hay 16,7 ms para cada una.

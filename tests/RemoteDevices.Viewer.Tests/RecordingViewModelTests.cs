@@ -42,7 +42,7 @@ public sealed class RecordingViewModelTests : IDisposable
 
         string file = Assert.Single(Directory.GetFiles(_folder.Path));
         Assert.Matches(@"^RemoteDevices_Mi-móvil-13_\d{8}-\d{6}\.mp4$", Path.GetFileName(file));
-        Assert.Equal(UiText.Recorded([file], null), _recording.Status);
+        Assert.Equal(UiText.Recorded(1, null), _recording.Status);
         Assert.True(_recording.HasSaved);
         await _recording.OpenFolderCommand.ExecuteAsync(null);
         Assert.Equal(1, _folder.Opened);

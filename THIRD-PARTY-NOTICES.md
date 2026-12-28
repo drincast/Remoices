@@ -15,9 +15,11 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [ANGLE](https://chromium.googlesource.com/angle/angle) | 2.1.27548 | BSD | Gráficos en Windows |
 | [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | 0.94.1 | MIT | Escritorio en Linux |
 | [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.1 | Apache 2.0 | Captura y comprime la pantalla dentro del móvil |
-| [FFmpeg](https://ffmpeg.org) (avcodec, avutil, swresample) | 9.1 | LGPL 2.1 o posterior en Windows; LGPL 3 en Linux | Decodifica el video |
+| [FFmpeg](https://ffmpeg.org) (avcodec, avutil, swresample) | 9.1 | LGPL 2.1 o posterior en Windows; LGPL 3 en Linux | Decodifica el video y el sonido |
 | [dav1d](https://code.videolan.org/videolan/dav1d) (dentro de avcodec) | 1.5.5 en Windows | BSD de 2 cláusulas | Decodifica video AV1 |
 | [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) | 9.0.1.1 | MIT | Llamadas a FFmpeg desde C# |
+| [SDL](https://github.com/libsdl-org/SDL) | 3.5.0 (b733aef) | zlib | Reproduce el sonido |
+| [SDL3-CS](https://github.com/ppy/SDL3-CS) (paquete ppy.SDL3-CS, trae SDL compilada) | 2026.1217.0 | MIT | Llamadas a SDL desde C# |
 | [MicroCom](https://github.com/kekekeks/MicroCom) | 0.11.7 | MIT | Llamadas a Windows |
 
 ## FFmpeg
