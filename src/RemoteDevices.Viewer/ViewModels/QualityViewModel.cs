@@ -13,9 +13,9 @@ public sealed record Choice(int Value, string Text)
 /// <summary>Resolución, fluidez y calidad del video. Cada cambio se guarda.</summary>
 public sealed partial class QualityViewModel : ObservableObject
 {
-    private readonly IQualityStore _store;
+    private readonly ISettingsStore<VideoQuality> _store;
 
-    public QualityViewModel(IQualityStore store)
+    public QualityViewModel(ISettingsStore<VideoQuality> store)
     {
         ArgumentNullException.ThrowIfNull(store);
         VideoQuality saved = store.Load();

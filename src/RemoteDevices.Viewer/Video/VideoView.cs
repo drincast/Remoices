@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -17,6 +18,9 @@ public sealed class VideoView : Control
 
     public static readonly StyledProperty<IPhoneControl?> PhoneProperty =
         AvaloniaProperty.Register<VideoView, IPhoneControl?>(nameof(Phone));
+
+    public static readonly StyledProperty<ICommand?> PasteCommandProperty =
+        AvaloniaProperty.Register<VideoView, ICommand?>(nameof(PasteCommand));
 
     static VideoView() => AffectsRender<VideoView>(SurfaceProperty);
 
@@ -40,6 +44,13 @@ public sealed class VideoView : Control
     {
         get => GetValue(PhoneProperty);
         set => SetValue(PhoneProperty, value);
+    }
+
+    /// <summary>Lo que hace Ctrl+V: necesita el portapapeles del PC, y aquí no se conoce.</summary>
+    public ICommand? PasteCommand
+    {
+        get => GetValue(PasteCommandProperty);
+        set => SetValue(PasteCommandProperty, value);
     }
 
     /// <summary>Parte del control que ocupa la imagen.</summary>

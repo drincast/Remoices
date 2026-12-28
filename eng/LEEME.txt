@@ -42,6 +42,9 @@ No instala ninguna app en el móvil.
    Teclado:           haz clic en la imagen y escribe, con acentos y ñ. Ctrl con una letra hace lo
                       mismo que en el móvil. Los signos ¿ ¡ € y los emojis se pegan, y eso cambia
                       lo que hubiera en el portapapeles del móvil.
+   Copiar y pegar:    lo que copies en el móvil queda copiado en el PC, y Ctrl+V pega en el móvil
+                      lo que copiaste en el PC. Eso incluye contraseñas, si las copias: se apaga
+                      con "Compartir portapapeles", a la derecha de la imagen.
    Botones:           Atrás, Inicio y Recientes están debajo de la imagen. Atrás también es Esc o
                       clic derecho, e Inicio es el botón central del ratón.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.

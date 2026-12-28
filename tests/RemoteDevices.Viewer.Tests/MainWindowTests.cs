@@ -92,7 +92,8 @@ public sealed class MainWindowTests
         var phone = new FakePhone("A1");
         server.Plug(phone);
         var adb = new AdbClient(new AdbEndpoint("127.0.0.1", server.Port));
-        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)), new DeviceProbe(adb));
+        var clipboard = new StubClipboard { Text = "hola" };
+        MainWindow window = Open(new LiveScreen(new ScrcpyConnector(adb, NullLogger.Instance)), new DeviceProbe(adb), clipboard);
         _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online));
         LiveViewModel live = ((MainWindowViewModel)window.DataContext!).Screen.Live;
         VideoView view = window.GetVisualDescendants().OfType<VideoView>().Single();
@@ -133,6 +134,12 @@ public sealed class MainWindowTests
         await Eventually.TrueAsync(() => phone.Video.Input.Orders is [.., BackOrder { Action: 1 }]);
         Assert.Equal("ñué", phone.Video.Input.Field.Text);
         Assert.Contains(new KeyOrder(0, 187, 0), phone.Video.Input.Orders);
+
+        // Ctrl+V trae lo del PC, y lo que se escribe justo después no se le adelanta. Ctrl+C lleva lo del móvil al PC.
+        window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        window.KeyTextInput("!");
+        window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
+        await Eventually.TrueAsync(() => clipboard.Text == "ñuéhola!");
 
         phone.Video.Rotate();
         await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
@@ -197,14 +204,14 @@ public sealed class MainWindowTests
     private static string[] VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is not null).Select(t => t.Text!)];
 
-    private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null)
+    private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null, StubClipboard? clipboard = null)
     {
         var setup = new AdbSetupViewModel(new StubInstaller(), null, _monitor.RetryNow);
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, action => action()),
-                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard), new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
         };
         window.Show();
         return window;

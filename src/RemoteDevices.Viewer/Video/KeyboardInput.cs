@@ -61,7 +61,15 @@ internal sealed class KeyboardInput
     {
         if (_view.Phone is { } phone && ToPhone(e.Key, e.KeyModifiers) is var (key, modifiers))
         {
-            phone.Press(key, modifiers);
+            if (key == PhoneKey.V && _view.PasteCommand is { } paste)
+            {
+                paste.Execute(null);
+            }
+            else
+            {
+                phone.Press(key, modifiers);
+            }
+
             e.Handled = true; // si no, Tab y las flechas saltarían a otro control de la ventana
         }
     }

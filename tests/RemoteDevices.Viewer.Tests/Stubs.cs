@@ -63,8 +63,10 @@ internal sealed class StubLiveScreen : ILiveScreen
     public List<ScrcpyOptions> Options { get; } = [];
 
     /// <summary>Modelo listo para una prueba que no mira la calidad ni las mediciones.</summary>
-    public static LiveViewModel ViewModel(ILiveScreen screen, IQualityStore? store = null, IDeviceProbe? probe = null) =>
-        new(screen, new QualityViewModel(store ?? new StubQuality()),
+    public static LiveViewModel ViewModel(ILiveScreen screen, ISettingsStore<VideoQuality>? store = null, IDeviceProbe? probe = null,
+        StubClipboard? clipboard = null, ISettingsStore<Preferences>? preferences = null) =>
+        new(screen, new QualityViewModel(store ?? new StubStore<VideoQuality>(new VideoQuality())),
+            new PreferencesViewModel(preferences ?? new StubStore<Preferences>(new Preferences())), clipboard ?? new StubClipboard(),
             new LiveStatsViewModel(probe ?? new StubProbe(), NullLogger.Instance, TimeSpan.FromMilliseconds(20)));
 
     /// <summary>Lo que recibió la app para mostrar cada video.</summary>
@@ -106,6 +108,10 @@ internal sealed class StubPhone : IPhoneControl
 
     public void Press(PhoneKey key, PhoneModifiers modifiers = PhoneModifiers.None) => Keys.Add((key, modifiers));
 
+    public List<string?> Pasted { get; } = [];
+
+    public void Paste(Task<string?> text) => Pasted.Add(text.Result);
+
     public void Type(string text) => Texts.Add(text);
 
     public void Touch(TouchAction action, int finger, ScreenPoint point) => Touches.Add((action, finger, point));
@@ -113,15 +119,30 @@ internal sealed class StubPhone : IPhoneControl
     public void Scroll(ScreenPoint point, double right, double up) => Scrolls.Add((point, right, up));
 }
 
-internal sealed class StubQuality : IQualityStore
+internal sealed class StubStore<T>(T settings) : ISettingsStore<T>
 {
-    public VideoQuality Quality { get; set; } = new();
+    public T Settings { get; private set; } = settings;
 
     public int Saves { get; private set; }
 
-    public VideoQuality Load() => Quality;
+    public T Load() => Settings;
 
-    public void Save(VideoQuality quality) => (Quality, Saves) = (quality, Saves + 1);
+    public void Save(T settings) => (Settings, Saves) = (settings, Saves + 1);
+}
+
+internal sealed class StubClipboard : IPcClipboard
+{
+    public string? Text { get; set; }
+
+    public int Writes { get; private set; }
+
+    public Task<string?> ReadAsync() => Task.FromResult(Text);
+
+    public Task WriteAsync(string text)
+    {
+        (Text, Writes) = (text, Writes + 1);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>Móvil que trabaja a la mitad y cuyo reloj va igual que el de este PC.</summary>

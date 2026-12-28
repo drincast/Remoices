@@ -16,6 +16,9 @@ public sealed record ScrcpyOptions
 
     public VideoCodec Codec { get; init; } = VideoCodec.H264;
 
+    /// <summary>Si el móvil avisa cada vez que se copia algo en él. Apagado, esos textos no salen del móvil.</summary>
+    public bool ShareClipboard { get; init; }
+
     internal string ToArguments()
     {
         string codec = Codec switch
@@ -26,6 +29,6 @@ public sealed record ScrcpyOptions
         };
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"video_codec={codec} max_size={MaxSize} max_fps={MaxFps} video_bit_rate={BitRate}");
+            $"clipboard_autosync={(ShareClipboard ? "true" : "false")} video_codec={codec} max_size={MaxSize} max_fps={MaxFps} video_bit_rate={BitRate}");
     }
 }

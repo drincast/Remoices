@@ -44,7 +44,9 @@ public sealed class CompositionRoot : IAsyncDisposable
             new ScreenViewModel(
                 new LiveViewModel(
                     new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy"))),
-                    new QualityViewModel(new QualityFile(paths.VideoQuality)),
+                    new QualityViewModel(new SettingsFile<VideoQuality>(paths.VideoQuality, SettingsJson.Default.VideoQuality)),
+                    new PreferencesViewModel(new SettingsFile<Preferences>(paths.Preferences, SettingsJson.Default.Preferences)),
+                    new PcClipboard(() => Window),
                     new LiveStatsViewModel(new DeviceProbe(adb), _logs.CreateLogger("Video"))),
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),

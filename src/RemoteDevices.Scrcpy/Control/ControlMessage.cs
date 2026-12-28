@@ -13,6 +13,9 @@ internal static class ControlMessage
     private const byte BackOrScreenOn = 4;
     private const byte SetClipboard = 9;
     private const int KeySize = 14;
+
+    /// <summary>Texto más largo que scrcpy acepta en el portapapeles, en bytes.</summary>
+    public const int MaxClipboard = (1 << 18) - 14;
     private const int PointSize = 12;
     private const double MaxScroll = 16;
 

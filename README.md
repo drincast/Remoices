@@ -61,7 +61,8 @@ acumular retraso. Cuando el móvil gira, el video cambia de tamaño y la ventana
 | Botón central | Inicio |
 | Botones de abajo | Atrás, Inicio y Recientes |
 | Teclado | Escribe donde esté el cursor, después de hacer clic en la imagen |
-| Ctrl con una letra | La misma combinación en el móvil: Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z… |
+| Ctrl con una letra | La misma combinación en el móvil: Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+Z… |
+| Ctrl+V | Pega en el móvil lo que copiaste en el PC |
 
 Con pantalla táctil en el PC, cada dedo es un dedo en el móvil.
 
@@ -77,7 +78,11 @@ alcanza a enviar, solo cuenta la última posición. El móvil descarta un toque 
 convertir en teclas el inglés, la ñ, la ç y las vocales con tilde, diéresis o circunflejo. Para lo que no tiene tecla,
 como `¿ ¡ €` o un emoji, la app lo pega: funciona igual, pero cambia lo que hubiera en el portapapeles del móvil.
 
-**Privacidad.** Lo que se escribe no va nunca al registro. El programa del móvil avisa qué carácter no pudo escribir, y
+**Portapapeles.** Lo que se copia en el móvil queda copiado en el PC en ese momento. Al revés solo pasa con Ctrl+V: así
+lo copiado en el PC no llega al móvil sin pedirlo. Solo viaja texto, hasta 256 KB. Como puede llevar contraseñas, se
+apaga con «Compartir portapapeles», y entonces el móvil ni siquiera lo envía.
+
+**Privacidad.** Lo que se escribe o se copia no va nunca al registro. El programa del móvil avisa qué carácter no pudo escribir, y
 ese aviso se guarda sin el carácter.
 
 Algunos móviles (sobre todo Xiaomi, Redmi y POCO) no dejan simular toques hasta activar «Depuración USB (ajustes de
@@ -107,7 +112,7 @@ dotnet run --project tests/RemoteDevices.Simulation -- server 5999
 ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
 ```
 
-Escribe `r` y Enter en la primera ventana para girar el móvil simulado. Ahí también se ve cada orden que recibe, incluido el texto
+En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe, incluido el texto
 que escribas.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.

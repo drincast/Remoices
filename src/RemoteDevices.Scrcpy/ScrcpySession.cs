@@ -35,6 +35,13 @@ public sealed class ScrcpySession : IVideoSource
     /// <summary>Para manejar el móvil.</summary>
     public IPhoneControl Control => _control;
 
+    /// <summary>Se llama, fuera del hilo de la ventana, con cada texto que se copia en el móvil.</summary>
+    public Action<string>? Copied
+    {
+        get => _control.Copied;
+        set => _control.Copied = value;
+    }
+
     /// <summary>Termina si el móvil no deja que lo manejen. Si todo va bien, no termina nunca.</summary>
     public Task InputBlocked => _output.InputBlocked;
 

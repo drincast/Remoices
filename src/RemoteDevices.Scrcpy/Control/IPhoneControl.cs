@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace RemoteDevices.Scrcpy.Control;
 
 /// <summary>Un punto de la imagen que se está viendo. El móvil lo descarta si ya cambió de tamaño, por ejemplo al girar.</summary>
@@ -17,6 +19,9 @@ public enum TouchAction
 /// <summary>Maneja el móvil que se está viendo. Ninguna orden espera respuesta ni falla: si el móvil ya no está, se pierde.</summary>
 public interface IPhoneControl
 {
+    /// <summary>Si un texto cabe en el portapapeles que acepta scrcpy: 256 KB, unas cien páginas.</summary>
+    static bool CanPaste(string text) => Encoding.UTF8.GetByteCount(text) <= ControlMessage.MaxClipboard;
+
     /// <summary>Apoya, mueve o levanta un dedo.</summary>
     /// <param name="action">Lo que hace el dedo.</param>
     /// <param name="finger">Número del dedo, para distinguirlos si hay varios.</param>
@@ -37,4 +42,10 @@ public interface IPhoneControl
     /// cambia lo que hubiera en el portapapeles del móvil.
     /// </summary>
     void Type(string text);
+
+    /// <summary>
+    /// Copia un texto en el móvil y lo pega donde esté el cursor. Lo que se haga después espera a que el texto
+    /// esté listo, para que no se adelante. Si resulta null, el móvil pega lo que ya tuviera copiado.
+    /// </summary>
+    void Paste(Task<string?> text);
 }

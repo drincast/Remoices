@@ -19,6 +19,9 @@ public sealed class AppPaths
     /// <summary>Calidad de video que eligió la persona.</summary>
     public string VideoQuality => Path.Combine(Root, "video.json");
 
+    /// <summary>Lo que se comparte entre el móvil y el PC.</summary>
+    public string Preferences => Path.Combine(Root, "preferences.json");
+
     /// <summary>
     /// Windows: %LOCALAPPDATA%\RemoteDevices. Linux: ~/.local/share/RemoteDevices (o XDG_DATA_HOME).
     /// </summary>

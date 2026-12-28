@@ -16,19 +16,25 @@ namespace RemoteDevices.Viewer.ViewModels;
 public sealed partial class LiveViewModel : ObservableObject
 {
     private readonly ILiveScreen _screen;
+    private readonly IPcClipboard _clipboard;
     private CancellationTokenSource? _stop;
 
     // Lo que pasa fuera del hilo de la ventana. Termina cuando el móvil ya quedó limpio.
     private Task _playing = Task.CompletedTask;
 
-    public LiveViewModel(ILiveScreen screen, QualityViewModel quality, LiveStatsViewModel stats)
+    public LiveViewModel(
+        ILiveScreen screen, QualityViewModel quality, PreferencesViewModel preferences, IPcClipboard clipboard, LiveStatsViewModel stats)
     {
         ArgumentNullException.ThrowIfNull(quality);
-        (_screen, Quality, Stats) = (screen, quality, stats);
+        ArgumentNullException.ThrowIfNull(preferences);
+        (_screen, Quality, Preferences, _clipboard, Stats) = (screen, quality, preferences, clipboard, stats);
         quality.Changed += (_, _) => Restart();
+        preferences.Changed += (_, _) => Restart();
     }
 
     public QualityViewModel Quality { get; }
+
+    public PreferencesViewModel Preferences { get; }
 
     public LiveStatsViewModel Stats { get; }
 
@@ -46,12 +52,16 @@ public sealed partial class LiveViewModel : ObservableObject
 
     /// <summary>Para manejar el móvil. Null mientras no haya video.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PressCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PressCommand), nameof(PasteCommand))]
     public partial IPhoneControl? Phone { get; private set; }
 
     /// <summary>El móvil se ve, pero no deja que lo manejen.</summary>
     [ObservableProperty]
     public partial bool IsInputBlocked { get; private set; }
+
+    /// <summary>Algo que no se pudo hacer con el móvil, aunque el video siga bien.</summary>
+    [ObservableProperty]
+    public partial string? Notice { get; private set; }
 
     public bool IsOn => Surface is not null;
 
@@ -86,7 +96,28 @@ public sealed partial class LiveViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanPress))]
     private void Press(PhoneKey key) => Phone?.Press(key);
 
-    /// <summary>El móvil solo acepta la calidad al empezar, así que un cambio vuelve a arrancar el video.</summary>
+    /// <summary>Pega en el móvil. Si no se comparte el portapapeles, pega lo que se copió en el propio móvil.</summary>
+    [RelayCommand(CanExecute = nameof(CanPress))]
+    private void Paste() => Phone?.Paste(Preferences.ShareClipboard ? ReadClipboardAsync() : Task.FromResult<string?>(null));
+
+    private async Task<string?> ReadClipboardAsync()
+    {
+        string? text = await _clipboard.ReadAsync();
+        text = string.IsNullOrEmpty(text) ? null : text.ReplaceLineEndings("\n"); // Android no usa el salto de línea de Windows
+        Notice = text is not null && !IPhoneControl.CanPaste(text) ? UiText.ClipboardTooLong : null;
+        return Notice is null ? text : "";
+    }
+
+    /// <summary>Lo copiado en el móvil queda copiado en el PC. Si ya era lo mismo, no se toca.</summary>
+    private async Task CopyAsync(string text)
+    {
+        if (await _clipboard.ReadAsync() != text)
+        {
+            await _clipboard.WriteAsync(text);
+        }
+    }
+
+    /// <summary>El móvil solo acepta la calidad y lo que se comparte al empezar, así que un cambio vuelve a arrancar el video.</summary>
     private void Restart()
     {
         if (IsOn)
@@ -103,6 +134,7 @@ public sealed partial class LiveViewModel : ObservableObject
         Surface = null;
         Phone = null;
         IsInputBlocked = false;
+        Notice = null;
         Status = status;
     }
 
@@ -120,7 +152,8 @@ public sealed partial class LiveViewModel : ObservableObject
             surface,
             meter,
             phone => Dispatcher.UIThread.Post(() => Phone = Surface == surface ? phone : Phone),
-            () => Dispatcher.UIThread.Post(() => IsInputBlocked |= Surface == surface));
+            () => Dispatcher.UIThread.Post(() => IsInputBlocked |= Surface == surface),
+            text => Dispatcher.UIThread.Post(() => _ = Surface == surface ? CopyAsync(text) : Task.CompletedTask));
         Task<string?> playing = PlayAfterAsync(_playing, serial, target, stop.Token);
         _playing = playing;
         _ = Stats.RunAsync(serial, Quality.Quality, meter, stop.Token);
@@ -151,7 +184,7 @@ public sealed partial class LiveViewModel : ObservableObject
     /// </summary>
     private Task<string?> PlayAfterAsync(Task previous, string serial, LiveTarget target, CancellationToken stop)
     {
-        var options = Quality.Quality.ToOptions();
+        ScrcpyOptions options = Quality.Quality.ToOptions() with { ShareClipboard = Preferences.ShareClipboard };
         return Task.Run(async () =>
         {
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
