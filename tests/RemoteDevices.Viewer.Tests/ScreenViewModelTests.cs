@@ -16,7 +16,7 @@ public sealed class ScreenViewModelTests
     private readonly ScreenViewModel _screen;
 
     public ScreenViewModelTests() =>
-        _screen = new ScreenViewModel(StubLiveScreen.ViewModel(_live), _screenshots, _saver, TimeProvider.System)
+        _screen = new ScreenViewModel(StubLiveScreen.ViewModel(_live), new StubTransfers().ViewModel, _screenshots, _saver, TimeProvider.System)
         {
             Device = new DeviceViewModel(Phone),
         };

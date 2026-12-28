@@ -6,6 +6,7 @@ using RemoteDevices.Adb.Setup;
 using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Android.Devices;
 using RemoteDevices.Android.Diagnostics;
+using RemoteDevices.Android.Files;
 using RemoteDevices.Android.Screen;
 using RemoteDevices.Android.Wireless;
 using RemoteDevices.Core;
@@ -51,6 +52,7 @@ public sealed class CompositionRoot : IAsyncDisposable
                     new PreferencesViewModel(new SettingsFile<Preferences>(paths.Preferences, SettingsJson.Default.Preferences)),
                     new PcClipboard(() => Window),
                     new LiveStatsViewModel(new DeviceProbe(adb), _logs.CreateLogger("Video"))),
+                new TransferViewModel(new PhoneFiles(adb), new AppInstaller(adb), new FilePicker(() => Window)),
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),
                 TimeProvider.System));
@@ -68,6 +70,7 @@ public sealed class CompositionRoot : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await MainWindow.Screen.Live.StopAsync().ConfigureAwait(false);
+        await MainWindow.Screen.Transfers.StopAsync().ConfigureAwait(false);
         MainWindow.Devices.Wireless.Dispose();
         await _monitor.DisposeAsync().ConfigureAwait(false);
         _http.Dispose();

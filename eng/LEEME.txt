@@ -59,6 +59,11 @@ No instala ninguna app en el móvil.
    Copiar y pegar:    lo que copies en el móvil queda copiado en el PC, y Ctrl+V pega en el móvil
                       lo que copiaste en el PC. Eso incluye contraseñas, si las copias: se apaga
                       con "Compartir portapapeles", a la derecha de la imagen.
+   Enviar archivos:   suéltalos sobre la ventana, o usa "Enviar archivos...". Quedan en Descargas del
+                      móvil. Si ya hay uno con ese nombre, se conservan los dos.
+   Instalar una app:  suelta el archivo .apk. La app pregunta antes de instalar. Instala solo apps de
+                      un origen en el que confíes. En Xiaomi, Redmi y POCO suele hacer falta activar
+                      "Instalar vía USB" en Opciones para desarrolladores.
    Botones:           Atrás, Inicio y Recientes están debajo de la imagen. Atrás también es Esc o
                       clic derecho, e Inicio es el botón central del ratón.
    Capturar pantalla: toma una imagen en el tamaño real del móvil.

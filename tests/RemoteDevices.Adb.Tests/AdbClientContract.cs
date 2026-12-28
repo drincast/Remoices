@@ -52,6 +52,18 @@ public abstract class AdbClientContract
     }
 
     [Fact]
+    public async Task Sends_input_to_a_command_and_reads_its_answer()
+    {
+        byte[] content = RandomNumberGenerator.GetBytes(700_000);
+        await using Stream connection = await Client.ExecuteAsync(Serial, "cmd package install -r -S 700000", Cancellation);
+
+        await connection.WriteAsync(content, Cancellation);
+
+        Assert.Equal("Success\n", await new StreamReader(connection).ReadToEndAsync(Cancellation));
+        Assert.Equal(content, Assert.Single(Phone.InstalledApps));
+    }
+
+    [Fact]
     public async Task Explains_why_a_push_was_rejected()
     {
         AdbException error = await Assert.ThrowsAsync<AdbException>(

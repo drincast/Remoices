@@ -19,6 +19,7 @@ if (video is [string path, string width, string height])
         path, int.Parse(width, CultureInfo.InvariantCulture), int.Parse(height, CultureInfo.InvariantCulture));
 }
 
+phone.Received += Console.WriteLine;
 phone.Video.Input.Received += order => Console.WriteLine(order);
 await using TcpServer server = mode == "server" ? new FakeAdbServer(port) : new FakeAdbd(phone, port);
 var nearby = new FakeWireless(new FakePhone("SIMULADO02") { Model = "Inalámbrico 13" });
