@@ -46,6 +46,9 @@ public sealed class MachineIdentity
 
     public static MachineIdentity Create() => new(new Ed25519PrivateKeyParameters(new SecureRandom()));
 
+    /// <summary>Con una clave ya conocida: para comprobar que Android hace el mismo certificado.</summary>
+    internal static MachineIdentity FromSecret(byte[] secret) => new(new Ed25519PrivateKeyParameters(secret));
+
     /// <summary>Lee la clave guardada o crea una. Si el archivo está dañado falla, para no cambiar de identidad sin avisar.</summary>
     public static MachineIdentity LoadOrCreate(string file)
     {
