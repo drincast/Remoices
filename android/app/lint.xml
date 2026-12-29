@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Clases de Bouncy Castle para HttpsURLConnection. La app no las usa: comprueba la huella del otro equipo en LinkTls. -->
+    <issue id="TrustAllX509TrustManager">
+        <ignore regexp="bctls-jdk18on" />
+    </issue>
+</lint>

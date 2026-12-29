@@ -1,5 +1,6 @@
 package remoices.mobile.pcs
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.view.View
@@ -20,6 +21,8 @@ import java.io.Closeable
 
 /** Pide la dirección y el código que muestra un PC, y se empareja con él. */
 class AddPcDialog(activity: Activity, private val app: PhoneApp, private val paired: (TrustedPeer) -> Unit) : Closeable {
+    // Un diálogo pone el tamaño él mismo: no hay a quién pedirle el del padre.
+    @SuppressLint("InflateParams")
     private val page = activity.layoutInflater.inflate(R.layout.add_pc, null)
     private val address = page.findViewById<EditText>(R.id.address)
     private val code = page.findViewById<EditText>(R.id.code)
@@ -34,6 +37,8 @@ class AddPcDialog(activity: Activity, private val app: PhoneApp, private val pai
         .create()
 
     fun show() {
+        // Hasta Android 10 no hay otra forma de que el teclado no tape los campos.
+        @Suppress("DEPRECATION")
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.show()
         // Puesto aquí para que el botón no cierre el diálogo: puede haber que corregir algo.

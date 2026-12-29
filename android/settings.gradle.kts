@@ -1,26 +1,26 @@
 pluginManagement {
     repositories {
-        mavenCentral()
-        gradlePluginPortal()
         google {
             content {
                 includeGroupByRegex("androidx?\\..*")
-                includeGroupByRegex("com\\.(android|google)(\\..*)?")
+                includeGroupByRegex("com\\.android(\\..*)?|com\\.google\\.(android|testing)(\\..*)?")
             }
         }
+        mavenCentral()
+        gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
-        mavenCentral()
         google {
             content {
                 includeGroupByRegex("androidx?\\..*")
-                includeGroupByRegex("com\\.(android|google)(\\..*)?")
+                includeGroupByRegex("com\\.android(\\..*)?|com\\.google\\.(android|testing)(\\..*)?")
             }
         }
+        mavenCentral()
     }
 }
 

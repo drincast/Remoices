@@ -35,7 +35,7 @@ internal class VideoEncoder(screen: Size, halfSize: Boolean) : Closeable {
     val input: Surface
 
     init {
-        val able = codec.codecInfo.getCapabilitiesForType(TYPE).videoCapabilities
+        val able = checkNotNull(codec.codecInfo.getCapabilitiesForType(TYPE).videoCapabilities)
         fun fit(divide: Int) = Size(
             screen.width / divide / able.widthAlignment * able.widthAlignment,
             screen.height / divide / able.heightAlignment * able.heightAlignment,

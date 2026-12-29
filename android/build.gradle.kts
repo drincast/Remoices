@@ -2,6 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
+    // Los dos aquí para que Gradle los cargue juntos: el de Android usa las clases del de Kotlin.
+    alias(libs.plugins.android.app) apply false
     alias(libs.plugins.kotlin.jvm) apply false
 }
 

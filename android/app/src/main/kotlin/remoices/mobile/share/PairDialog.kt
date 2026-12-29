@@ -1,5 +1,6 @@
 package remoices.mobile.share
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.view.WindowManager
@@ -13,6 +14,8 @@ import java.io.Closeable
 
 /** Muestra el código para emparejar un equipo, hasta que alguien lo usa o se vence. */
 class PairDialog(private val activity: Activity, private val app: PhoneApp) : Closeable {
+    // Un diálogo pone el tamaño él mismo: no hay a quién pedirle el del padre.
+    @SuppressLint("InflateParams")
     private val page = activity.layoutInflater.inflate(R.layout.pair, null)
     private val before = app.viewers.all
     private val again = Runnable { refresh() }

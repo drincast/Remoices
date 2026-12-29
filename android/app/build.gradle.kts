@@ -50,16 +50,19 @@ android {
     }
 
     // Las licencias de lo que lleva dentro viajan con la app.
-    sourceSets["main"].assets.srcDir("../../licenses/android")
+    sourceSets["main"].assets.directories.add("../../licenses/android")
 
     lint {
         warningsAsErrors = true
         abortOnError = true
         // Avisan de versiones más nuevas, y dependen del día en que se compile.
         disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
+        // Pide una anotación de AndroidX, que la app no usa.
+        disable += "UseRequiresApi"
     }
 
-    packaging.resources.excludes += listOf("META-INF/versions/**", "META-INF/*.kotlin_module", "org/bouncycastle/pqc/**/*.properties")
+    // Las licencias de Bouncy Castle ya van en licenses/android.
+    packaging.resources.excludes += listOf("META-INF/versions/**", "META-INF/*.kotlin_module", "META-INF/LICENSE.md", "org/bouncycastle/pqc/**/*.properties")
 }
 
 kotlin.compilerOptions {
