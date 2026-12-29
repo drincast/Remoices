@@ -12,9 +12,10 @@ val sharedTests = File(System.getProperty("remotedevices.tests"))
 /**
  * El agente de verdad, en C#, en otro proceso y sin ventana. Obedece una orden por línea.
  *
+ * @param isViewer Es el visor en vez del agente: no espera conexiones, las abre.
  * @param display Pantalla X que ve y maneja. Sin ella usa una pantalla y un teclado inventados.
  */
-class InteropProgram(private val display: String? = null) : Closeable {
+class InteropProgram(private val display: String? = null, private val isViewer: Boolean = false) : Closeable {
     private val folder = Files.createTempDirectory("remotedevices-interop").toFile()
     private var process: Process
 
@@ -51,7 +52,8 @@ class InteropProgram(private val display: String? = null) : Closeable {
     }
 
     private fun start(): Process {
-        val command = listOfNotNull("dotnet", program.path, folder.path, port.toString(), if (display != null) "--desktop" else null)
+        val mode = if (isViewer) "--viewer" else if (display != null) "--desktop" else null
+        val command = listOfNotNull("dotnet", program.path, folder.path, port.toString(), mode)
         val started = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).apply {
             environment()["XDG_SESSION_TYPE"] = "x11"
             environment().remove("WAYLAND_DISPLAY")

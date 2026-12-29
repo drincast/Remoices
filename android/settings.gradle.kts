@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "RemoteDevices"
-include("link", "pc", "testing")
+include("link", "pc", "phone", "testing")
 
 // La app necesita el SDK de Android. Sin él, lo demás se compila y se prueba igual.
 if (System.getenv("ANDROID_HOME") != null || file("local.properties").exists()) include("app")
