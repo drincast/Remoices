@@ -12,12 +12,14 @@ using RemoteDevices.Android.Wireless;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
+using RemoteDevices.Link.Files;
 using RemoteDevices.Link.Identity;
 using RemoteDevices.Pc;
 using RemoteDevices.Scrcpy;
 using RemoteDevices.Video.Recorder;
 using RemoteDevices.Video.Sound;
 using RemoteDevices.Viewer.Services;
+using RemoteDevices.Viewer.Text;
 using RemoteDevices.Viewer.ViewModels;
 
 namespace RemoteDevices.Viewer;
@@ -47,6 +49,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         AdbDownload? download = AdbDownload.ForThisSystem();
         var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
         var wireless = new WirelessViewModel(new WirelessConnector(new AdbWireless(endpoint)));
+        var preferences = new PreferencesViewModel(new SettingsFile<Preferences>(paths.Preferences, SettingsJson.Default.Preferences));
+        var clipboard = new PcClipboard(() => Window);
         var pcs = new PcConnector(
             () => MachineIdentity.LoadOrCreate(paths.Identity), new PeerStore(paths.PairedPcs), PeerName.Mine, TimeProvider.System);
         MainWindow = new MainWindowViewModel(
@@ -55,16 +59,19 @@ public sealed class CompositionRoot : IAsyncDisposable
                 new LiveViewModel(
                     new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy")), () => new Speaker()),
                     new QualityViewModel(new SettingsFile<VideoQuality>(paths.VideoQuality, SettingsJson.Default.VideoQuality)),
-                    new PreferencesViewModel(new SettingsFile<Preferences>(paths.Preferences, SettingsJson.Default.Preferences)),
-                    new PcClipboard(() => Window),
+                    preferences,
+                    clipboard,
                     new RecordingViewModel(new SessionRecorder(), new VideoFolder(() => Window), TimeProvider.System),
                     new LiveStatsViewModel(new DeviceProbe(adb), _logs.CreateLogger("Video"))),
-                new TransferViewModel(new PhoneFiles(adb), new AppInstaller(adb), new FilePicker(() => Window)),
+                new TransferViewModel(new PhoneFiles(adb), new AppInstaller(adb), new FilePicker(() => Window, UiText.SendTitle)),
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),
                 TimeProvider.System),
             new PcListViewModel(pcs, action => Dispatcher.UIThread.Post(action)),
-            new PcScreenViewModel(pcs));
+            new PcScreenViewModel(
+                pcs,
+                new PcClipboardViewModel(clipboard, preferences),
+                new PcTransferViewModel(new FilePicker(() => Window, UiText.PcSendTitle), ReceivedFolder.ForCurrentUser())));
     }
 
     public MainWindowViewModel MainWindow { get; }
@@ -83,6 +90,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         MainWindow.Devices.Wireless.Dispose();
         MainWindow.Pcs.Add.Dispose();
         MainWindow.PcScreen.Dispose();
+        await MainWindow.PcScreen.Transfers.StopAsync().ConfigureAwait(false);
         await _monitor.DisposeAsync().ConfigureAwait(false);
         _http.Dispose();
         _logs.Dispose();

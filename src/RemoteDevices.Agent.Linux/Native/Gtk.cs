@@ -13,6 +13,9 @@ internal static unsafe partial class Gtk
     public const int WindowPositionTopCenter = 1;
     public const int TypeHintNotification = 9;
 
+    public const int FileChooserOpen = 0;
+    public const int ResponseAccept = -3;
+
     private const string Library = "libgtk-3.so.0";
     private const string Gdk = "libgdk-3.so.0";
     private const string GObject = "libgobject-2.0.so.0";
@@ -155,6 +158,18 @@ internal static unsafe partial class Gtk
 
     [LibraryImport(Library, EntryPoint = "gtk_dialog_run")]
     public static partial int DialogRun(nint dialog);
+
+    [LibraryImport(Library, EntryPoint = "gtk_file_chooser_native_new", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial nint FileChooserNew(string title, nint parent, int action, string accept, string cancel);
+
+    [LibraryImport(Library, EntryPoint = "gtk_file_chooser_get_filename")]
+    public static partial nint FileChooserGetName(nint chooser);
+
+    [LibraryImport(Library, EntryPoint = "gtk_native_dialog_run")]
+    public static partial int NativeDialogRun(nint dialog);
+
+    [LibraryImport(GObject, EntryPoint = "g_object_unref")]
+    public static partial void Unref(nint thing);
 
     [LibraryImport(GObject, EntryPoint = "g_signal_connect_data", StringMarshalling = StringMarshalling.Utf8)]
     public static partial ulong SignalConnect(nint instance, string signal, void* handler, nint data, nint destroy, int flags);

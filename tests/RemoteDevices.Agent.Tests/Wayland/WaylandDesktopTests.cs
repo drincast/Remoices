@@ -36,7 +36,7 @@ public sealed class WaylandDesktopTests : IDisposable
         Assert.Equal([7u, 8u], session.Screens.Select(screen => screen.Node));
         Assert.True(session.CanControl);
         Assert.True(session.HasCursorApart);
-        Assert.Equal(["CreateSession", "SelectDevices", "SelectSources", "Start"], portal.Calls);
+        Assert.Equal(["CreateSession", "SelectDevices", "SelectSources", "RequestClipboard", "Start"], portal.Calls);
 
         first.Dispose();
         first.Dispose();

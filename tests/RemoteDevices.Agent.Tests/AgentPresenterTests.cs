@@ -1,4 +1,7 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Files;
+using RemoteDevices.Link.Files;
 using RemoteDevices.Link.Identity;
 using RemoteDevices.Pc;
 
@@ -11,7 +14,12 @@ public sealed class AgentPresenterTests : IDisposable
     private readonly AgentPresenter _presenter;
 
     public AgentPresenterTests() =>
-        _presenter = new AgentPresenter(_agent.Options, _agent.Host, _window, () => ["192.0.2.7"]);
+        _presenter = new AgentPresenter(
+            _agent.Options,
+            _agent.Host,
+            _window,
+            new AgentFiles(new ReceivedFolder("no se usa"), _agent.Peers, _agent.History, NullLogger.Instance),
+            () => ["192.0.2.7"]);
 
     public void Dispose()
     {

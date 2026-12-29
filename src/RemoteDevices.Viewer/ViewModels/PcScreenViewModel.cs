@@ -8,7 +8,7 @@ using RemoteDevices.Viewer.Text;
 namespace RemoteDevices.Viewer.ViewModels;
 
 /// <summary>El PC elegido: se conecta a él, avisa si se corta y permite olvidarlo.</summary>
-public sealed partial class PcScreenViewModel(IPcConnector connector) : ObservableObject, IDisposable
+public sealed partial class PcScreenViewModel(IPcConnector connector, PcClipboardViewModel clipboard, PcTransferViewModel transfers) : ObservableObject, IDisposable
 {
     private CancellationTokenSource? _stop;
 
@@ -36,6 +36,10 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
 
     /// <summary>Su pantalla, mientras hay conexión.</summary>
     public PcPictureViewModel Picture { get; } = new();
+
+    public PcClipboardViewModel Clipboard { get; } = clipboard;
+
+    public PcTransferViewModel Transfers { get; } = transfers;
 
     public string ToggleText => IsOn ? UiText.Disconnect : UiText.PcConnect;
 
@@ -103,7 +107,17 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
             using PcConnection connection = await connector.ConnectAsync(peer, stop.Token);
             stop.Token.ThrowIfCancellationRequested();
             Status = null;
-            await Picture.RunAsync(connection, stop.Token);
+            Clipboard.Open(connection.Clipboard, Picture);
+            Transfers.Open(connection.Files, peer.Name);
+            try
+            {
+                await Picture.RunAsync(connection, stop.Token);
+            }
+            finally
+            {
+                Clipboard.Close(connection.Clipboard);
+                await Transfers.CloseAsync(connection.Files);
+            }
         });
         if (_stop == stop)
         {

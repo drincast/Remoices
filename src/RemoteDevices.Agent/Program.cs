@@ -3,16 +3,20 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Clipboard;
+using RemoteDevices.Agent.Core.Files;
 using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Linux;
 using RemoteDevices.Agent.Linux.Ui;
+using RemoteDevices.Agent.Windows.Clipboard;
 using RemoteDevices.Agent.Windows.Input;
 using RemoteDevices.Agent.Windows.Screen;
 using RemoteDevices.Agent.Windows.Ui;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
+using RemoteDevices.Link.Files;
 using RemoteDevices.Link.Identity;
 using RemoteDevices.Link.Pairing;
 
@@ -59,22 +63,26 @@ internal static class Program
     [SupportedOSPlatform("linux")]
     private static void Run(Arguments arguments, AgentPaths paths, ILogger log)
     {
+        var peers = new PeerStore(paths.Peers);
+        var history = new ConnectionHistory(paths.History, TimeProvider.System);
+        var files = new AgentFiles(ReceivedFolder.ForCurrentUser(), peers, history, log);
         using IAgentWindow window = OperatingSystem.IsWindows() ? new Win32AgentWindow() : new GtkAgentWindow();
         var options = new AgentHostOptions
         {
             Name = PeerName.Mine,
             Identity = MachineIdentity.LoadOrCreate(paths.Identity),
-            Peers = new PeerStore(paths.Peers),
-            History = new ConnectionHistory(paths.History, TimeProvider.System),
+            Peers = peers,
+            History = history,
             Pairing = new PairingWindow(TimeProvider.System),
             Notice = window,
             Log = log,
             Port = arguments.Port,
-            Features = Features(paths, log),
+            Features = [.. Features(paths, log), files.Open],
         };
         using var host = new AgentHost(options);
+        SpareMemory.ReturnWhenAlone(host);
         host.Start();
-        using var presenter = new AgentPresenter(options, host, window, LocalAddresses.Find);
+        using var presenter = new AgentPresenter(options, host, window, files, LocalAddresses.Find);
         using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
         using PosixSignalRegistration interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
         window.Run(presenter);
@@ -96,7 +104,13 @@ internal static class Program
         }
 
         var screens = new WindowsScreens(log);
-        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, new WindowsInput(), log)];
+        var clipboard = new WindowsClipboard();
+        return
+        [
+            session => new ScreenFeature(session, screens, log),
+            session => new InputFeature(session, new WindowsInput(), log),
+            session => new ClipboardFeature(session, clipboard, log),
+        ];
     }
 
     [SupportedOSPlatform("windows")]

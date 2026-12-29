@@ -59,6 +59,9 @@ internal sealed class PortalSession : IAsyncDisposable
     /// <summary>Con esto el escritorio no vuelve a preguntar, si la persona marcó que lo recuerde. Sirve una sola vez.</summary>
     public string? RestoreToken { get; private set; }
 
+    /// <summary>Lo que se copia y se pega, o null si este escritorio no deja.</summary>
+    public PortalClipboard? Clipboard { get; private set; }
+
     /// <summary>El escritorio cerró la sesión.</summary>
     public CancellationToken Closed => _closed.Token;
 
@@ -155,6 +158,7 @@ internal sealed class PortalSession : IAsyncDisposable
         _notices.Writer.TryComplete();
         await Task.WhenAny(_sending, Task.Delay(TimeSpan.FromSeconds(1))).ConfigureAwait(false);
         _watch?.Dispose();
+        Clipboard?.Dispose();
         _client.CloseSession(_session);
         _client.Dispose();
         _closed.Dispose();
@@ -225,9 +229,16 @@ internal sealed class PortalSession : IAsyncDisposable
         }
 
         await _client.RequestAsync(PortalClient.ScreenCast, "SelectSources", _session, sources, cancellation).ConfigureAwait(false);
+        PortalClipboard? clipboard = Clipboard = control ? await PortalClipboard.RequestAsync(_client, _session).ConfigureAwait(false) : null;
         Dictionary<string, VariantValue> started = await _client.StartAsync(@interface, _session, cancellation).ConfigureAwait(false);
         Screens = started.TryGetValue("streams", out VariantValue streams) ? ReadScreens(streams) : [];
         CanControl = started.TryGetValue("devices", out VariantValue granted) && (granted.GetUInt32() & (Keyboard | Pointer)) == (Keyboard | Pointer);
+        if (clipboard is not null && !(started.TryGetValue("clipboard_enabled", out VariantValue enabled) && enabled.GetBool()))
+        {
+            clipboard.Dispose();
+            Clipboard = null;
+        }
+
         RestoreToken = started.TryGetValue("restore_token", out VariantValue token) ? token.GetString() : null;
         if (Screens.Count == 0)
         {

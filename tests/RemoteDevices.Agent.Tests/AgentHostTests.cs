@@ -202,6 +202,10 @@ public sealed class AgentHostTests : IDisposable
     public async Task Silent_strangers_do_not_take_every_place()
     {
         TrustedPeer peer = await _agent.PairAsync();
+
+        // El sitio de quien se emparejó se libera un poco después de que él lo sepa.
+        await AgentFixture.EventuallyAsync(() => _agent.Events().Contains(HistoryEvent.Paired));
+        await Task.Delay(200, TestContext.Current.CancellationToken);
         List<Socket> strangers = [];
         try
         {

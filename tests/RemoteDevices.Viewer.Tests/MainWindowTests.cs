@@ -356,7 +356,7 @@ public sealed class MainWindowTests : IDisposable
                 new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
                 new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System),
                 new PcListViewModel(_pcs, action => action()),
-                new PcScreenViewModel(_pcs)),
+                PcSharing.Screen(_pcs)),
         };
         window.Show();
         return window;

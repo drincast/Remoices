@@ -15,11 +15,17 @@ public sealed class PcConnection : IDisposable
         Name = name;
         Screen = new PcScreen(link);
         Input = new PcInput(link, () => Screen.Current);
+        Clipboard = new PcSharedClipboard(link);
+        Files = new PcFiles(link);
     }
 
     public PcScreen Screen { get; }
 
     public PcInput Input { get; }
+
+    public PcSharedClipboard Clipboard { get; }
+
+    public PcFiles Files { get; }
 
     public string Name { get; }
 
@@ -37,12 +43,13 @@ public sealed class PcConnection : IDisposable
     public void Dispose()
     {
         _link.Close();
+        Files.Dispose();
         _link.Dispose();
     }
 
     private void Receive(Message message)
     {
-        if (!Screen.Handle(message) && !Input.Handle(message))
+        if (!Screen.Handle(message) && !Input.Handle(message) && !Clipboard.Handle(message) && !Files.Handle(message))
         {
             throw new LinkException(LinkProblem.Protocol, $"Mensaje desconocido: {message.Type}.");
         }

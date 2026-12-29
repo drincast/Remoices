@@ -106,6 +106,25 @@ tarjeta gráfica. No incluye lo que gasten de más el escritorio y PipeWire por 
 | Conectado, pantalla quieta | 0 | 0 | | 0,7 % | 129 MB, y 55 son solo suyos |
 | Una terminal con texto que corre | 23 a 26 | 7 a 10,5 | 15 a 17 ms | 35 % | 141 MB, y 67 son solo suyos |
 
+### Portapapeles y archivos, y menos memoria (F17, versión 0.17.0)
+
+En el mismo servidor y con el programa tal como se entrega. La pantalla de X11 es de 1280×800, más pequeña que la de F15, así
+que las dos tablas no se comparan directamente.
+
+| Estado, en X11 | Procesador, de un núcleo | Memoria |
+| --- | --- | --- |
+| Sin nadie conectado | 0 % | 38 MB, y 8 son solo suyos |
+| Conectado, pantalla quieta | 1 % | 70 MB, y 33 son solo suyos |
+| Una terminal con texto que corre | 29 % | 74 MB, y 36 son solo suyos |
+| Después de recibir un archivo de 300 MB | sin medir | 78 MB, y 40 son solo suyos |
+| Al irse quien estaba conectado | 0 % | 43 MB, y 9 son solo suyos |
+
+Dos cambios lo consiguen. Uno pone un tope de 4 MB a la memoria que .NET llena antes de limpiar: sin él, después de ese archivo
+quedaban 168 MB solo suyos. El otro devuelve la memoria al sistema cuando se va quien estaba conectado: con Wayland, 17,5 MB
+en vez de 70, medido después de varias conexiones seguidas.
+
+El archivo de 300 MB tarda unos 2 segundos en el mismo equipo. Entre dos PC lo decide la red.
+
 ## Medidas con un móvil real
 
 Todavía no hay.

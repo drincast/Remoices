@@ -125,6 +125,20 @@ OTRO PC
      puedes abrir tú el agente allí con clic derecho > "Ejecutar como administrador". Quien se
      conecte manejaría entonces todo ese PC, así que hazlo solo mientras te haga falta.
 
+   COPIAR Y PEGAR. Lo que copias en un PC queda copiado en el otro. Solo pasa texto, hasta 1 MB, y
+   solo mientras manejas ese PC.
+   CUIDADO: también pasan las contraseñas que copies. Se apaga quitando la marca de "Compartir
+   portapapeles", encima de la imagen.
+   Con X11, lo que copiaste aquí se borra allí al cerrar el agente, según el escritorio.
+
+   ENVIAR ARCHIVOS al otro PC: suéltalos sobre la imagen o pulsa "Enviar archivos...".
+   Quedan allí en Descargas, en la carpeta RemoteDevices.
+   TRAER ARCHIVOS del otro PC: en el aviso que hay allí arriba, pulsa "Enviar un archivo...". Lo
+   puedes pulsar tú desde aquí. Este PC pregunta antes de guardarlo, en la misma carpeta.
+   - Si ya hay uno con ese nombre, se conservan los dos.
+   - Las carpetas no se envían. Comprímelas antes en un zip.
+   - No abras un archivo que no esperabas. RemoteDevices nunca abre lo que recibe.
+
    SI EL OTRO PC ES UN LINUX CON WAYLAND, que es lo normal en los Ubuntu y Fedora de hoy:
    - Al conectar, el escritorio de allí pregunta si compartes la pantalla. Alguien tiene que
      contestar allí, así que la primera vez hazlo con ese PC al lado.
@@ -134,6 +148,10 @@ OTRO PC
      de dejar de compartir, arriba en la barra de ese escritorio, mientras estés conectado.
    - Al escribir solo salen las letras que tenga el teclado de allí. Con un teclado inglés de
      Estados Unidos no salen los acentos, la ñ ni el signo ¿.
+   - En esa ventana sale también el permiso para el portapapeles (Allow Clipboard Access). Sin él no
+     se puede copiar y pegar entre los dos.
+     Si ya diste el permiso sin eso, cierra el agente, borra el archivo "permission" de la carpeta
+     ~/.local/share/RemoteDevices/agent y vuelve a conectar: preguntará otra vez.
    - Se probó en GNOME, el escritorio de Ubuntu y Fedora, pero no en KDE ni en otros. En Sway solo
      se puede mirar.
    Si algo de esto falla, entra con una sesión X11: al poner tu usuario, el engranaje de la pantalla
@@ -144,6 +162,7 @@ OTRO PC
    sudo apt install libgtk-3-0 libxtst6 libxrandr2 libxdamage1 libpipewire-0.3-0
    En Ubuntu 24.04 o más nuevo la primera y la última se llaman libgtk-3-0t64 y libpipewire-0.3-0t64.
 
+   Los dos programas tienen que ser de la misma versión: si cambias uno, cambia también el otro.
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
    EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.
@@ -163,6 +182,8 @@ OTRO PC
    - Esa ventana tiene también el historial de quién se conectó y cuándo.
    - Mientras alguien está conectado, el agente no muestra códigos para emparejar otro PC: también
      los vería quien está conectado.
+   - Un PC emparejado y conectado puede dejar archivos en el otro sin preguntar, siempre en esa
+     carpeta. El historial dice que se enviaron, sin sus nombres.
    - No le des el código a nadie que te lo pida por teléfono o por mensaje.
    - No abras ese puerto hacia internet en el router. Solo es para la misma red.
 

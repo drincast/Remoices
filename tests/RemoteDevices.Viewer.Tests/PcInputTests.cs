@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
+using RemoteDevices.Agent.Core.Clipboard;
 using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Tests;
@@ -25,7 +26,8 @@ public sealed class PcInputTests : IDisposable
 
     public PcInputTests() => _agent = new AgentFixture(
         session => new ScreenFeature(session, new StubScreens(), NullLogger.Instance),
-        session => new InputFeature(session, _device, NullLogger.Instance));
+        session => new InputFeature(session, _device, NullLogger.Instance),
+        session => new ClipboardFeature(session, new StubClipboardDevice(), NullLogger.Instance));
 
     public void Dispose() => _agent.Dispose();
 
@@ -149,7 +151,7 @@ public sealed class PcInputTests : IDisposable
 
     private async Task<(Window Window, PcScreenViewModel View, Point Center)> OpenAsync()
     {
-        var view = new PcScreenViewModel(_agent.Viewer) { Pc = new PcViewModel(await _agent.PairAsync()) };
+        var view = PcSharing.Screen(_agent.Viewer, new PcViewModel(await _agent.PairAsync()));
         var window = new Window { Width = 800, Height = 700, Content = new PcScreenView { DataContext = view } };
         window.Show();
         view.ToggleCommand.Execute(null);

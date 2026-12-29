@@ -34,4 +34,17 @@ public enum MessageType : byte
     Text = 52,
     InputRelease = 53,
     InputState = 54,
+
+    // Texto copiado.
+    ClipboardShare = 64,
+    ClipboardText = 65,
+    ClipboardState = 66,
+
+    // Archivos. Los tres primeros van del que envía al que recibe, y los demás al revés.
+    FileOffer = 80,
+    FileChunk = 81,
+    FileCancel = 82,
+    FileReceived = 83,
+    FileSaved = 84,
+    FileRefuse = 85,
 }

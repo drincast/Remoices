@@ -1,4 +1,5 @@
 using RemoteDevices.Core.Diagnostics;
+using RemoteDevices.Link.Identity;
 using RemoteDevices.Link.Messages;
 
 namespace RemoteDevices.Link.Transport;
@@ -49,6 +50,9 @@ public sealed class LinkSession : IDisposable
 
     /// <summary>Termina siempre con el motivo, nunca con una excepción.</summary>
     public Task<LinkException> Ended => _ended.Task;
+
+    /// <summary>Quién está al otro lado.</summary>
+    public PeerId Peer => _pipe.Peer;
 
     /// <summary>Tiempo de ida y vuelta de la red. Nada hasta la primera medida.</summary>
     public TimeSpan? RoundTrip => Interlocked.Read(ref _roundTrip) is var ticks and >= 0 ? new TimeSpan(ticks) : null;

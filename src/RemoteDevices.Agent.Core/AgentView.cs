@@ -7,6 +7,9 @@ public sealed record AgentView
 
     public required string Status { get; init; }
 
+    /// <summary>El archivo que va o viene, o el último, o nada.</summary>
+    public required string Files { get; init; }
+
     /// <summary>Código en grande, o nada si no se está emparejando.</summary>
     public required string Code { get; init; }
 
@@ -22,11 +25,11 @@ public sealed record AgentView
     public required string Problem { get; init; }
 
     public bool Equals(AgentView? other) =>
-        other is not null && Machine == other.Machine && Status == other.Status && Code == other.Code
+        other is not null && Machine == other.Machine && Status == other.Status && Files == other.Files && Code == other.Code
         && PairingHelp == other.PairingHelp && PairingButton == other.PairingButton && Problem == other.Problem
         && Peers.SequenceEqual(other.Peers) && History.SequenceEqual(other.History);
 
-    public override int GetHashCode() => HashCode.Combine(Machine, Status, PairingHelp, Problem, Peers.Count, History.Count);
+    public override int GetHashCode() => HashCode.Combine(Machine, Status, Files, PairingHelp, Problem, Peers.Count, History.Count);
 
     // El código está en pantalla y no debe acabar en ningún otro sitio.
     public override string ToString() => $"{nameof(AgentView)} ({Status})";

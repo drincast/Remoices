@@ -1,3 +1,4 @@
+using RemoteDevices.Agent.Core.Files;
 using RemoteDevices.Link.Identity;
 using RemoteDevices.Link.Pairing;
 
@@ -13,6 +14,7 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
     private readonly AgentHostOptions _options;
     private readonly AgentHost _host;
     private readonly IAgentWindow _window;
+    private readonly AgentFiles _files;
     private readonly Func<IReadOnlyList<string>> _addresses;
     private readonly Lock _gate = new();
     private readonly ITimer _timer;
@@ -23,20 +25,25 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
     /// <param name="options">Lo mismo que usa <paramref name="host"/>.</param>
     /// <param name="host">Puerta de entrada.</param>
     /// <param name="window">Ventana del sistema.</param>
+    /// <param name="files">Los archivos que van y vienen.</param>
     /// <param name="addresses">Direcciones de este PC en la red, que pueden cambiar.</param>
-    public AgentPresenter(AgentHostOptions options, AgentHost host, IAgentWindow window, Func<IReadOnlyList<string>> addresses)
+    public AgentPresenter(
+        AgentHostOptions options, AgentHost host, IAgentWindow window, AgentFiles files, Func<IReadOnlyList<string>> addresses)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(files);
         _options = options;
         _host = host;
         _window = window;
+        _files = files;
         _addresses = addresses;
         _problem = options.Peers.IsDamaged ? AgentText.DamagedPeers : string.Empty;
         host.Changed += Refresh;
         options.Peers.Changed += Refresh;
         options.History.Changed += Refresh;
         options.Pairing.Changed += Refresh;
+        files.Changed += Refresh;
 
         // La cuenta atrás del código y las direcciones cambian sin que nadie avise. Sin cambios no se toca la ventana.
         _timer = options.Time.CreateTimer(_ => Refresh(null, EventArgs.Empty), null, TimeSpan.Zero, Every);
@@ -81,6 +88,8 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
 
     public void Cut() => _host.Cut();
 
+    public void SendFile(string path) => _files.Send(path);
+
     public void Dispose()
     {
         _timer.Dispose();
@@ -93,6 +102,7 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
         _options.Peers.Changed -= Refresh;
         _options.History.Changed -= Refresh;
         _options.Pairing.Changed -= Refresh;
+        _files.Changed -= Refresh;
     }
 
     private void Refresh(object? sender, EventArgs e)
@@ -117,6 +127,7 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
         {
             Machine = AgentText.Machine(_options.Name, _addresses(), _host.Port),
             Status = peer is null ? AgentText.Waiting : AgentText.Connected(peer),
+            Files = _files.Status,
             Code = offer is null ? string.Empty : PairingCode.Display(offer.Code),
             PairingHelp = offer is not null ? AgentText.PairingOpen(offer, _options.Time.GetUtcNow())
                 : peer is null ? AgentText.PairingClosed : AgentText.PairingBlocked,

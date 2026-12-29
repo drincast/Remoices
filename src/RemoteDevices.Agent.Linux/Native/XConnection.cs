@@ -77,6 +77,21 @@ internal sealed unsafe class XConnection : IDisposable
         LibC.Poll(&entry, 1, (int)Math.Ceiling(limit.TotalMilliseconds));
     }
 
+    /// <summary>Espera a que llegue un evento o a que alguien despierte a este hilo.</summary>
+    public void Wait(Wakeup wakeup)
+    {
+        LibC.PollEntry* entries = stackalloc LibC.PollEntry[]
+        {
+            new() { File = X11.ConnectionNumber(Display), Wanted = LibC.PollIn },
+            new() { File = wakeup.File, Wanted = LibC.PollIn },
+        };
+        LibC.Poll(entries, 2, -1);
+        if (entries[1].Found != 0)
+        {
+            wakeup.Clear();
+        }
+    }
+
     public void Dispose()
     {
         X11.CloseDisplay(Display);

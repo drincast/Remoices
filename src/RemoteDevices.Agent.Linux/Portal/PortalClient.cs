@@ -108,23 +108,9 @@ internal sealed class PortalClient : IDisposable
             cancellation);
 
     /// <summary>Por dónde llegan las imágenes.</summary>
-    public async Task<SafeFileHandle> OpenPipeWireAsync(string session)
-    {
-        MessageBuffer message;
-        using (MessageWriter writer = _connection.GetMessageWriter())
-        {
-            writer.WriteMethodCallHeader(Service, Desktop, ScreenCast, "OpenPipeWireRemote", "oa{sv}");
-            writer.WriteObjectPath(session);
-            writer.WriteDictionary(new Dictionary<string, VariantValue>());
-            message = writer.CreateMessage();
-        }
-
-        return await _connection.CallMethodAsync(message, static (Message reply, object? _) =>
-        {
-            Reader reader = reply.GetBodyReader();
-            return reader.ReadHandle<SafeFileHandle>();
-        }).ConfigureAwait(false) ?? throw new PortalException(false, "El portal no dio por dónde llegan las imágenes.");
-    }
+    public Task<SafeFileHandle> OpenPipeWireAsync(string session) =>
+        CallForPipeAsync(ScreenCast, "OpenPipeWireRemote", session, "a{sv}", static (ref MessageWriter writer) =>
+            writer.WriteDictionary(new Dictionary<string, VariantValue>()));
 
     /// <summary>Avisa cuando el escritorio cierra la sesión, por ejemplo porque la persona pulsó su botón de parar.</summary>
     public ValueTask<IDisposable> WatchClosedAsync(string session, Action closed) =>
@@ -134,23 +120,39 @@ internal sealed class PortalClient : IDisposable
             emitOnCapturedContext: false,
             ObserverFlags.EmitOnConnectionClosed);
 
+    /// <summary>Escucha un aviso del portal, sea de la sesión que sea.</summary>
+    public ValueTask<IDisposable> WatchSignalAsync<T>(string @interface, string member, MessageValueReader<T> read, Action<T> received) =>
+        _connection.AddMatchAsync(
+            new MatchRule { Type = MessageType.Signal, Sender = Service, Path = Desktop, Interface = @interface, Member = member },
+            read,
+            (Notification<T> notification) =>
+            {
+                if (notification.HasValue)
+                {
+                    received(notification.Value);
+                }
+            },
+            emitOnCapturedContext: false);
+
     /// <summary>Manda algo del ratón o del teclado, y termina cuando el portal lo recibió.</summary>
-    public Task NotifyAsync(string member, string session, string signature, WriteArguments arguments)
-    {
-        MessageWriter writer = _connection.GetMessageWriter();
-        try
+    public Task NotifyAsync(string member, string session, string signature, WriteArguments arguments) =>
+        CallAsync(RemoteDesktop, member, session, "a{sv}" + signature, (ref MessageWriter writer) =>
         {
-            writer.WriteMethodCallHeader(Service, Desktop, RemoteDesktop, member, "oa{sv}" + signature);
-            writer.WriteObjectPath(session);
             writer.WriteDictionary(new Dictionary<string, VariantValue>());
             arguments(ref writer);
-            return _connection.CallMethodAsync(writer.CreateMessage());
-        }
-        finally
+        });
+
+    /// <summary>Un pedido sobre una sesión que se contesta enseguida.</summary>
+    public Task CallAsync(string @interface, string member, string session, string signature, WriteArguments arguments) =>
+        _connection.CallMethodAsync(Compose(@interface, member, session, signature, arguments));
+
+    /// <summary>Uno que contesta con un sitio por donde leer o escribir.</summary>
+    public async Task<SafeFileHandle> CallForPipeAsync(string @interface, string member, string session, string signature, WriteArguments arguments) =>
+        await _connection.CallMethodAsync(Compose(@interface, member, session, signature, arguments), static (Message reply, object? _) =>
         {
-            writer.Dispose();
-        }
-    }
+            Reader reader = reply.GetBodyReader();
+            return reader.ReadHandle<SafeFileHandle>();
+        }).ConfigureAwait(false) ?? throw new PortalException(false, $"El portal no contestó bien a {member}.");
 
     public void CloseSession(string session)
     {
@@ -163,6 +165,22 @@ internal sealed class PortalClient : IDisposable
 
     /// <summary>Escribe los datos de un pedido.</summary>
     public delegate void WriteArguments(ref MessageWriter writer);
+
+    private MessageBuffer Compose(string @interface, string member, string session, string signature, WriteArguments arguments)
+    {
+        MessageWriter writer = _connection.GetMessageWriter();
+        try
+        {
+            writer.WriteMethodCallHeader(Service, Desktop, @interface, member, "o" + signature);
+            writer.WriteObjectPath(session);
+            arguments(ref writer);
+            return writer.CreateMessage();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
+    }
 
     private string NextToken() => $"remotedevices{Environment.ProcessId}_{Interlocked.Increment(ref _tokens)}";
 
@@ -194,7 +212,7 @@ internal sealed class PortalClient : IDisposable
                 }
                 else
                 {
-                    answer.TrySetException(new PortalException(false, "Se cortó el bus de la sesión.", notification.Exception));
+                    answer.TrySetException(new PortalException(false, "Se cortó el bus de la sesión.", notification.CompletionReason));
                 }
             },
             emitOnCapturedContext: false,

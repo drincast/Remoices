@@ -148,19 +148,7 @@ public sealed partial class TransferViewModel(IPhoneFiles files, IAppInstaller i
         try
         {
             await using Stream content = await file.OpenAsync();
-            long length = Math.Max(1, content.Length);
-            int shown = 0;
-            var progress = new Progress<int>(percent => Percent = percent);
-            var bytes = new DirectProgress(sent =>
-            {
-                // Un aviso por cada uno por ciento; con uno por bloque la ventana iría a saltos.
-                int percent = (int)(sent * 100 / length);
-                if (percent > shown)
-                {
-                    shown = percent;
-                    ((IProgress<int>)progress).Report(percent);
-                }
-            });
+            var bytes = new PercentProgress(content.Length, percent => Percent = percent);
             if (file.IsApp)
             {
                 await installer.InstallAsync(serial, content, bytes, cancellation);
@@ -181,10 +169,5 @@ public sealed partial class TransferViewModel(IPhoneFiles files, IAppInstaller i
         {
             return UiText.SendFailed(file.Name, cancellation.IsCancellationRequested ? null : error.Message);
         }
-    }
-
-    private sealed class DirectProgress(Action<long> report) : IProgress<long>
-    {
-        public void Report(long value) => report(value);
     }
 }

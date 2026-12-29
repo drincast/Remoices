@@ -1,7 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text;
 using RemoteDevices.Agent.Linux.Portal;
 using Tmds.DBus.Protocol;
+
+#pragma warning disable CA1416 // solo corre con un dbus-daemon abierto
 
 namespace RemoteDevices.Agent.Tests.Wayland;
 
@@ -17,6 +21,7 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
     private readonly Process? _bus;
     private DBusConnection? _connection;
     private string _session = "";
+    private Task<string>? _pasting;
 
     private FakePortal()
     {
@@ -49,6 +54,18 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
     /// <summary>Lo que este escritorio sabe manejar. Con 0 es como Sway, que solo deja ver.</summary>
     public uint Devices { get; set; } = KeyboardAndPointer;
 
+    /// <summary>Si sabe de copiar y pegar, y si la persona deja.</summary>
+    public (bool Exists, bool Allowed) Clipboard { get; set; } = (true, true);
+
+    /// <summary>Si avisa de lo copiado cada vez que se lo piden, justo antes de contestar.</summary>
+    public bool IsChatty { get; set; }
+
+    /// <summary>Lo que hay copiado en el escritorio inventado.</summary>
+    public string Copied { get; set; } = "";
+
+    /// <summary>Lo que el agente entregó cuando alguien pegó, y si dijo que salió bien.</summary>
+    public (string Text, bool IsDone)? Pasted { get; private set; }
+
     /// <summary>Todo lo que se pidió, en orden y con sus datos.</summary>
     public ConcurrentQueue<string> Calls { get; } = new();
 
@@ -73,6 +90,35 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
     {
         using MessageWriter writer = _connection!.GetMessageWriter();
         writer.WriteSignalHeader(null, _session, "org.freedesktop.portal.Session", "Closed");
+        Assert.True(_connection.TrySendMessage(writer.CreateMessage()));
+    }
+
+    /// <summary>Alguien copia algo en este escritorio.</summary>
+    /// <param name="wrapped">Como GNOME, que mete la lista de tipos dentro de otra cosa.</param>
+    public void Copy(string text, string type = "text/plain;charset=utf-8", bool isOurs = false, bool wrapped = true)
+    {
+        Copied = text;
+        VariantValue types = VariantValue.Array(new[] { "otro/tipo", type });
+        using MessageWriter writer = _connection!.GetMessageWriter();
+        writer.WriteSignalHeader(null, "/org/freedesktop/portal/desktop", PortalClipboard.Interface, "SelectionOwnerChanged", "oa{sv}");
+        writer.WriteObjectPath(_session);
+        writer.WriteDictionary(new Dictionary<string, VariantValue>
+        {
+            ["mime_types"] = wrapped ? VariantValue.Struct(types) : types,
+            ["session_is_owner"] = isOurs,
+        });
+        Assert.True(_connection.TrySendMessage(writer.CreateMessage()));
+    }
+
+    /// <summary>Alguien pega: el portal le pide el texto al agente.</summary>
+    public void Paste()
+    {
+        Pasted = null;
+        using MessageWriter writer = _connection!.GetMessageWriter();
+        writer.WriteSignalHeader(null, "/org/freedesktop/portal/desktop", PortalClipboard.Interface, "SelectionTransfer", "osu");
+        writer.WriteObjectPath(_session);
+        writer.WriteString("text/plain;charset=utf-8");
+        writer.WriteUInt32(5);
         Assert.True(_connection.TrySendMessage(writer.CreateMessage()));
     }
 
@@ -106,6 +152,45 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
                 reader.ReadString();
                 Calls.Enqueue(member);
                 Respond(context, reader.ReadDictionaryOfStringToVariantValue(), Answer, AllowsControl ? WriteControl : WriteScreens);
+                break;
+            case "SelectionRead":
+                Calls.Enqueue(member);
+                if (IsChatty)
+                {
+                    Copy("año €", isOurs: true);
+                }
+
+                var copied = new AnonymousPipeServerStream(PipeDirection.Out);
+                ReplyPipe(context, copied);
+                _ = Task.Run(() =>
+                {
+                    using (copied)
+                    {
+                        copied.Write(Encoding.UTF8.GetBytes(Copied));
+                    }
+                });
+                break;
+            case "SelectionWrite":
+                Calls.Enqueue(member);
+                var pasted = new AnonymousPipeServerStream(PipeDirection.In);
+                ReplyPipe(context, pasted);
+                _pasting = Task.Run(() =>
+                {
+                    using var text = new StreamReader(pasted, Encoding.UTF8);
+                    return text.ReadToEnd();
+                });
+                break;
+            case "SelectionWriteDone":
+                reader.ReadObjectPath();
+                reader.ReadUInt32();
+                bool isDone = reader.ReadBool();
+                Calls.Enqueue(member);
+                _ = Task.Run(async () => Pasted = (_pasting is null ? "" : await _pasting, isDone));
+                using (MessageWriter writer = context.CreateReplyWriter(null!))
+                {
+                    context.Reply(writer.CreateMessage());
+                }
+
                 break;
             case "Close":
                 Calls.Enqueue(request.PathAsString!.Contains("/request/", StringComparison.Ordinal) ? "Close request" : "Close session");
@@ -152,12 +237,22 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
         writer.WriteVariant(value);
     }
 
-    private static void WriteControl(ref MessageWriter writer, string session)
+    private static void ReplyPipe(MethodContext context, AnonymousPipeServerStream pipe)
+    {
+        using MessageWriter writer = context.CreateReplyWriter("h");
+        writer.WriteHandle(pipe.ClientSafePipeHandle);
+        context.Reply(writer.CreateMessage());
+    }
+
+    private void WriteControl(ref MessageWriter writer, string session)
     {
         WriteScreens(ref writer, session);
         writer.WriteDictionaryEntryStart();
         writer.WriteString("devices");
         writer.WriteVariant(KeyboardAndPointer);
+        writer.WriteDictionaryEntryStart();
+        writer.WriteString("clipboard_enabled");
+        writer.WriteVariant(Clipboard.Allowed);
     }
 
     /// <summary>Dos pantallas, y la de la derecha antes.</summary>
@@ -196,6 +291,7 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
         {
             "AvailableDeviceTypes" => Devices,
             "AvailableCursorModes" => 7,
+            _ when part == PortalClipboard.Interface => Clipboard.Exists ? 1u : 0,
             _ => part == PortalClient.RemoteDesktop ? 2u : 5u,
         };
         using MessageWriter writer = context.CreateReplyWriter("v");

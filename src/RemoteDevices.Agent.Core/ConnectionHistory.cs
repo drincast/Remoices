@@ -11,6 +11,8 @@ public enum HistoryEvent
     PairingFailed,
     Refused,
     Revoked,
+    ReceivedFiles,
+    SentFiles,
 }
 
 /// <param name="At">Hora local del suceso.</param>
@@ -22,7 +24,7 @@ public sealed record HistoryEntry(DateTimeOffset At, HistoryEvent Event, string 
 
 /// <summary>
 /// Quién se conectó a este PC y cuándo, en un archivo que se puede leer con cualquier editor: una línea por suceso.
-/// Nunca guarda lo que se hizo durante la conexión.
+/// De lo que se hizo durante la conexión solo apunta que pasaron archivos, sin decir cuáles.
 /// </summary>
 public sealed class ConnectionHistory
 {
