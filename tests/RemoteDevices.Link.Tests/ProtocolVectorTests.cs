@@ -42,6 +42,7 @@ public sealed class ProtocolVectorTests
             yield return ($"Refused.{(int)problem}", new Refused(problem).Write());
         }
 
+        yield return ("DeviceKind", new DeviceKindTold(DeviceKind.Phone).Write());
         yield return ("ScreenList", new ScreenList([new("a", "Pantalla ñ", 1920, 1080, true), new("b", "", 0, 0, false)]).Write());
         yield return ("StartScreen", new StartScreen("a", true, 60).Write());
         foreach (ScreenState state in Enum.GetValues<ScreenState>())

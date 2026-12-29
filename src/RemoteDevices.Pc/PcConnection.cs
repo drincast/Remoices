@@ -8,6 +8,7 @@ namespace RemoteDevices.Pc;
 public sealed class PcConnection : IDisposable
 {
     private readonly LinkSession _link;
+    private bool _hasSpoken;
 
     internal PcConnection(LinkSession link, string name)
     {
@@ -29,6 +30,9 @@ public sealed class PcConnection : IDisposable
 
     public string Name { get; }
 
+    /// <summary>Ya se sabe qué clase de equipo es. Llega una vez, antes que cualquier otro aviso y en el hilo que lee la red.</summary>
+    public event Action<DeviceKind>? KindKnown;
+
     /// <summary>Termina con el motivo cuando cualquiera de los dos lados corta.</summary>
     public Task<LinkException> Ended => _link.Ended;
 
@@ -49,6 +53,18 @@ public sealed class PcConnection : IDisposable
 
     private void Receive(Message message)
     {
+        if (!_hasSpoken)
+        {
+            // Un móvil dice que lo es en su primer mensaje. Quien empieza por otra cosa es un PC.
+            _hasSpoken = true;
+            bool told = message.Type == MessageType.DeviceKind;
+            KindKnown?.Invoke(told ? DeviceKindTold.Read(message).Kind : DeviceKind.Computer);
+            if (told)
+            {
+                return;
+            }
+        }
+
         if (!Screen.Handle(message) && !Input.Handle(message) && !Clipboard.Handle(message) && !Files.Handle(message))
         {
             throw new LinkException(LinkProblem.Protocol, $"Mensaje desconocido: {message.Type}.");

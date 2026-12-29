@@ -62,25 +62,26 @@ public static class UiText
     public const string Wireless = "Wi-Fi";
     public const string Disconnect = "Desconectar";
 
-    public const string PcsTitle = "Otros PC";
+    public const string PcsTitle = "Otros equipos";
     public const string PcsEmpty = "Aún no has agregado ninguno.";
-    public const string AddPcOpen = "Agregar un PC…";
-    public const string AddPcTitle = "Agregar un PC";
+    public const string AddPcOpen = "Agregar un equipo…";
+    public const string AddPcTitle = "Agregar un equipo";
     public const string AddPcIntro =
-        "Los dos PC tienen que estar en la misma red. Esto se hace una sola vez por cada PC.";
+        "Sirve para otro PC, y para un móvil con la app de RemoteDevices. Los dos equipos tienen que estar en la misma red. Se hace una "
+        + "sola vez por cada uno.";
     public const string AddPcSteps =
-        "1. En el PC que quieres manejar, abre el agente de RemoteDevices.\n"
+        "1. En el otro PC abre el agente de RemoteDevices. En el móvil abre la app y toca «Compartir esta pantalla».\n"
         + "2. Pulsa allí «Emparejar un equipo…».\n"
         + "3. Escribe aquí la dirección y el código que muestra.";
     public const string AddPcAddress = "Dirección";
     public const string AddPcCode = "Código";
     public const string AddPcPair = "Emparejar";
     public const string AddPcSafety =
-        "La conexión va cifrada y ese PC solo deja entrar a los que emparejaste. Este PC podrá verlo y manejarlo entero "
-        + "mientras el agente esté abierto allí. Allí se ve un aviso con un botón para cortar, y también se puede olvidar este PC.";
-    public const string PcHint = "Abre el agente en ese PC y pulsa «Conectar».";
+        "La conexión va cifrada y ese equipo solo deja entrar a los que emparejaste. Este PC podrá verlo y manejarlo entero "
+        + "mientras el agente esté abierto allí, o mientras el móvil comparta su pantalla. Allí se ve un aviso con un botón para cortar, y también se puede olvidar este PC.";
+    public const string PcHint = "Abre el agente en ese PC, o comparte la pantalla desde ese móvil, y pulsa «Conectar».";
     public const string PcConnect = "Conectar";
-    public const string PcWaitingScreen = "Conectado. Esperando la pantalla del otro PC…";
+    public const string PcWaitingScreen = "Conectado. Esperando la pantalla del otro equipo…";
     public const string PcScreenLabel = "Pantalla del otro PC";
     public const string PcLight = "Imagen ligera";
     public const string PcLightHelp =
@@ -92,6 +93,7 @@ public static class UiText
     public const string PcSendKeys = "Enviar:";
     public const string PcSendKeysHelp =
         "Este PC se queda con estas teclas antes de que lleguen a la app, y por eso hay botones. Ctrl+Alt+Supr solo se puede pulsar allí.";
+    public const string PhoneSendKeysHelp = "También con clic derecho para ir atrás y con el botón de la rueda para ir al inicio.";
     public const string PcWindowsKey = "Tecla Windows";
     public const string PcStatsHelp =
         "Imagen: tamaño, imágenes por segundo y datos recibidos. Con la pantalla quieta el otro PC no envía nada.\n"
@@ -106,10 +108,10 @@ public static class UiText
     public const string PcSendDrop = "Suelta para enviar al otro PC";
     public const string PcSave = "Guardar";
     public const string PcDecline = "No guardar";
-    public const string PcForget = "Olvidar este PC";
+    public const string PcForget = "Olvidar este equipo";
     public const string PcForgetHelp =
-        "Quita ese PC de la lista. Para que él tampoco deje entrar a este, olvídalo también en su agente.";
-    public const string PcsDamaged = "No se pudo leer la lista de PC. Vuelve a agregar los que uses.";
+        "Lo quita de la lista. Para que él tampoco deje entrar a este PC, olvida este PC también allí.";
+    public const string PcsDamaged = "No se pudo leer la lista de equipos. Vuelve a agregar los que uses.";
 
     public const string Send = "Enviar archivos…";
     public const string SendHelp = "También puedes arrastrarlos hasta esta ventana. Quedan en Descargas. Un APK se instala, después de preguntarte.";
@@ -223,9 +225,12 @@ public static class UiText
 
     public static string PcScreenName(string name, int width, int height) => width > 0 ? $"{name} ({width}×{height})" : name;
 
-    public static string? PcScreenState(ScreenState state) => state switch
+    public static string? PcScreenState(ScreenState state, bool isPhone = false) => state switch
     {
         ScreenState.Showing => null,
+        ScreenState.Denied when isPhone => "El móvil dejó de compartir su pantalla. Compártela otra vez allí.",
+        ScreenState.Protected when isPhone => "El móvil no deja ver lo que tiene delante. La imagen vuelve sola.",
+        _ when isPhone => "El móvil no puede mostrar su pantalla ahora. Si no vuelve sola, deja de compartirla allí y empieza otra vez.",
         ScreenState.AskingPermission => "El otro PC está preguntando si deja ver su pantalla. Acéptalo allí.",
         ScreenState.Protected =>
             "El otro PC muestra una pantalla protegida: el bloqueo de Windows o un permiso de administrador. Ningún programa normal la "
@@ -276,8 +281,12 @@ public static class UiText
         _ => $"{bytes / 1e9:F1} GB",
     };
 
-    public static string? PcInputState(InputState state) => state switch
+    public static string? PcInputState(InputState state, bool isPhone = false) => state switch
     {
+        InputState.ViewOnly when isPhone =>
+            "Por ahora solo puedes ver el móvil. Para tocarlo desde aquí, abre allí la app, entra en «Compartir esta pantalla» y activa "
+            + "«Permitir que lo manejen».",
+        InputState.Refused when isPhone => "El móvil no aceptó el toque o el texto. Prueba otra vez.",
         InputState.Elevated =>
             "La ventana activa del otro PC corre como administrador, y Windows no deja que el agente la maneje. Elige otra ventana allí, o ciérrala.",
         InputState.Refused => "El otro PC no aceptó el ratón o el teclado. Puede tener delante una pantalla protegida.",
@@ -370,19 +379,19 @@ public static class UiText
     public static string PcFailed(LinkProblem problem, string reason) => problem switch
     {
         LinkProblem.Unreachable =>
-            "Ese PC no contesta. Comprueba que el agente está abierto allí, que la dirección es la que muestra ahora y que los dos "
+            "Ese equipo no contesta. Comprueba que el agente está abierto en ese PC, o que ese móvil comparte su pantalla, que la dirección es la que muestra ahora y que los dos "
             + "están en la misma red. Si todo eso está bien, puede que su cortafuegos no deje entrar: el archivo LEEME.txt explica qué hacer.",
-        LinkProblem.WrongCode => "El código no es correcto. Comprueba el que muestra ahora el otro PC: cambia después de tres intentos.",
-        LinkProblem.PairingClosed => "Ese PC no está mostrando un código. Pulsa allí «Emparejar un equipo…» y escribe el que aparezca.",
-        LinkProblem.NotPaired => "Ese PC ya no reconoce a este. Agrégalo otra vez con un código.",
+        LinkProblem.WrongCode => "El código no es correcto. Comprueba el que muestra ahora el otro equipo: cambia después de tres intentos.",
+        LinkProblem.PairingClosed => "Ese equipo no está mostrando un código. Pulsa allí «Emparejar un equipo…» y escribe el que aparezca.",
+        LinkProblem.NotPaired => "Ese equipo ya no reconoce a este PC. Agrégalo otra vez con un código.",
         LinkProblem.WrongMachine =>
-            "En esa dirección contesta un PC distinto del que emparejaste, así que no se conectó. Puede que la red le haya cambiado "
-            + "la dirección. Si estás en el PC correcto, agrégalo otra vez con un código.",
-        LinkProblem.Version => "Los dos programas son de versiones distintas. Usa la misma en los dos PC.",
-        LinkProblem.Busy => "Ese PC ya está conectado con otro.",
-        LinkProblem.NoNotice => "Ese PC no pudo mostrar su aviso de conexión, y sin él no deja entrar.",
-        LinkProblem.Closed => "El otro PC cortó la conexión.",
-        _ => $"No se pudo hablar con ese PC. {reason}",
+            "En esa dirección contesta un equipo distinto del que emparejaste, así que no se conectó. Puede que la red le haya cambiado "
+            + "la dirección. Si es el equipo correcto, agrégalo otra vez con un código.",
+        LinkProblem.Version => "Los dos programas son de versiones distintas. Usa la misma en los dos equipos.",
+        LinkProblem.Busy => "Ese equipo ya está conectado con otro.",
+        LinkProblem.NoNotice => "Ese equipo no pudo mostrar su aviso de conexión, y sin él no deja entrar.",
+        LinkProblem.Closed => "El otro equipo cortó la conexión.",
+        _ => $"No se pudo hablar con ese equipo. {reason}",
     };
 
     public static string AndroidVersion(string version) => $"Android {version}";

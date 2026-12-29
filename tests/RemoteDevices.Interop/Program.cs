@@ -10,8 +10,15 @@ using RemoteDevices.Link.Identity;
 using RemoteDevices.Link.Pairing;
 
 // El agente de verdad, sin su ventana, para las pruebas del código de Android. Obedece una orden por línea y contesta con una
-// línea a cada una. Con --desktop usa la pantalla y el teclado de este PC; si no, unos inventados.
+// línea a cada una. Con --desktop usa la pantalla y el teclado de este PC; si no, unos inventados. Con --viewer es al revés:
+// hace de visor y se conecta a un móvil.
 string folder = args[0];
+if (args.Contains("--viewer"))
+{
+    await ViewerProgram.RunAsync(folder);
+    return;
+}
+
 bool desktop = args.Contains("--desktop");
 var pairing = new PairingWindow(TimeProvider.System);
 var peers = new PeerStore(Path.Combine(folder, "peers.json"));

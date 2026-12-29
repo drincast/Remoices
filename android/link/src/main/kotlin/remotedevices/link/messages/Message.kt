@@ -26,6 +26,7 @@ object MessageType {
     const val PING = 16
     const val PONG = 17
     const val GOODBYE = 18
+    const val DEVICE_KIND = 19
 
     const val SCREEN_LIST = 32
     const val SCREEN_START = 33

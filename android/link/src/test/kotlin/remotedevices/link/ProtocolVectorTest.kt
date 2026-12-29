@@ -7,6 +7,7 @@ import remotedevices.link.identity.Hex
 import remotedevices.link.identity.MachineIdentity
 import remotedevices.link.messages.CursorPosition
 import remotedevices.link.messages.CursorShape
+import remotedevices.link.messages.DeviceKind
 import remotedevices.link.messages.HeldKeys
 import remotedevices.link.messages.Hello
 import remotedevices.link.messages.HelloIntent
@@ -49,6 +50,7 @@ class ProtocolVectorTest {
         both("Welcome", Welcome("PC 1"), Welcome::write, Welcome::read)
         for (problem in LinkProblem.entries) both("Refused.${problem.ordinal}", Refused(problem), Refused::write, Refused::read)
 
+        both("DeviceKind", DeviceKind.PHONE, DeviceKind::write, DeviceKind::read)
         val screens = ScreenList(listOf(ScreenInfo("a", "Pantalla ñ", 1920, 1080, true), ScreenInfo("b", "", 0, 0, false)))
         both("ScreenList", screens, ScreenList::write, ScreenList::read)
         both("StartScreen", StartScreen("a", true, 60), StartScreen::write, StartScreen::read)

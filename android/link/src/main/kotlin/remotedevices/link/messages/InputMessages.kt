@@ -61,6 +61,11 @@ enum class RemoteKey(val code: Int) {
     F10(40),
     F11(41),
     F12(42),
+
+    /** Los tres botones de un móvil. Un PC no los tiene. */
+    PHONE_BACK(50),
+    PHONE_HOME(51),
+    PHONE_RECENTS(52),
     ;
 
     companion object {

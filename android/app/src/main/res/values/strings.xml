@@ -8,7 +8,6 @@
     <string name="pc_forget">Olvidar</string>
     <string name="pc_forget_question">¿Olvidar %s? Para volver a conectarte tendrás que emparejarlo otra vez.</string>
     <string name="cancel">Cancelar</string>
-    <string name="back">Volver</string>
 
     <string name="add_help">Escribe lo que muestra RemoteDevices.Agent en el PC. El móvil y el PC tienen que estar en la misma red.</string>
     <string name="add_address">Dirección del PC, como 192.168.1.20</string>
@@ -22,7 +21,6 @@
     <string name="remote_waiting">Esperando la pantalla del PC…</string>
     <string name="remote_again">Volver a conectar</string>
     <string name="remote_keyboard">Teclado</string>
-    <string name="remote_screen">Pantalla</string>
     <string name="remote_light">Imagen ligera</string>
     <string name="remote_exit">Salir</string>
     <string name="remote_menu">Más</string>
@@ -50,6 +48,41 @@
     <string name="problem_no_notice">El PC no pudo mostrar el aviso de que hay alguien conectado, y sin él no deja entrar.</string>
     <string name="problem_closed">Se cortó la conexión.</string>
     <string name="problem_key">No se pudo abrir la clave de este móvil. Cierra la app y vuelve a abrirla; si sigue igual, reinicia el móvil.</string>
+
+    <string name="share_title">Compartir esta pantalla</string>
+    <string name="share_help">Un PC con RemoteDevices podrá ver este móvil mientras compartas la pantalla. Verá todo lo que salga en ella, también las notificaciones y lo que escribas. Solo entran los equipos que emparejes aquí.\n\nAndroid pregunta cada vez, y puedes parar cuando quieras.</string>
+    <string name="share_stop">Dejar de compartir</string>
+    <string name="share_address">Esperando a un equipo emparejado. En RemoteDevices del PC, usa esta dirección:\n\n%s</string>
+    <string name="share_no_network">Se está compartiendo, pero el móvil no está en una red Wi‑Fi. Conéctalo a la misma red que el PC.</string>
+    <string name="share_needs_notice">Mientras alguien vea tu móvil tiene que haber un aviso con el botón para parar. Permite las notificaciones de RemoteDevices para poder compartir.</string>
+    <string name="share_port_busy">No se pudo empezar a compartir, porque otra app usa el mismo puerto. Ciérrala, o reinicia el móvil.</string>
+    <string name="share_failed">Android no dejó capturar la pantalla. Prueba otra vez.</string>
+    <string name="share_channel">Pantalla compartida</string>
+    <string name="share_screen_name">Pantalla del móvil</string>
+    <string name="share_notice">Compartiendo tu pantalla</string>
+    <string name="share_notice_waiting">Nadie la está viendo ahora.</string>
+    <string name="share_notice_watch">«%s» está viendo tu pantalla</string>
+    <string name="share_notice_control">«%s» está viendo y puede manejar tu móvil</string>
+    <string name="share_notice_stop_help">Toca «Dejar de compartir» para cortar.</string>
+    <string name="open_settings">Abrir ajustes</string>
+
+    <string name="pair_open">Emparejar un equipo…</string>
+    <string name="pair_title">Emparejar un equipo</string>
+    <string name="pair_help">En el PC, abre RemoteDevices, pulsa «Agregar un equipo…» y escribe la dirección de este móvil y este código. No se lo des a nadie en quien no confíes.</string>
+    <string name="pair_left">Vence en %1$d s. Intentos: %2$d de %3$d.</string>
+    <string name="pair_done">Emparejado. Ese equipo ya puede conectarse.</string>
+    <string name="pair_over">El código ya no vale. Pide otro si lo necesitas.</string>
+
+    <string name="viewers">Pueden ver este móvil</string>
+    <string name="viewer_forget_question">¿Olvidar %s? Dejará de poder ver este móvil, y si está conectado se corta ahora.</string>
+
+    <string name="control">Permitir que lo manejen</string>
+    <string name="control_help">Es opcional. Sin esto, solo pueden ver la pantalla.</string>
+    <string name="control_meaning">Quien esté conectado podrá tocar y escribir en este móvil como si lo tuviera en la mano, en cualquier app que esté abierta. Solo funciona mientras compartes la pantalla. RemoteDevices no pide leer lo que hay en tus apps.</string>
+    <string name="control_steps">Android lo llama «accesibilidad», y solo se puede encender a mano: en la pantalla que sigue, busca RemoteDevices entre las apps instaladas y enciéndelo. Para quitarlo, apaga este interruptor.</string>
+    <string name="control_restricted">Si Android dice que es un ajuste restringido, abre la información de la app RemoteDevices, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y enciéndelo otra vez.</string>
+    <string name="control_no_typing">En este móvil podrán tocar y deslizar, pero no escribir con el teclado del PC: eso necesita Android 13.</string>
+    <string name="control_description">Deja que un equipo emparejado toque y escriba en este móvil mientras compartes su pantalla con RemoteDevices. No lee lo que hay en la pantalla. Es opcional: sin esto solo pueden verla.</string>
 
     <string name="key_escape" translatable="false">Esc</string>
     <string name="key_tab" translatable="false">Tab</string>

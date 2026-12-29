@@ -26,7 +26,7 @@ public sealed class WindowsInputTests
     [Fact]
     public void Every_key_has_its_own_code()
     {
-        IEnumerable<RemoteKey> keys = Enum.GetValues<RemoteKey>().Where(key => key != RemoteKey.Character);
+        IEnumerable<RemoteKey> keys = Enum.GetValues<RemoteKey>().Where(key => key != RemoteKey.Character && !key.IsPhoneButton());
         var codes = keys.Select(VirtualKey.Of).ToList();
 
         Assert.Equal(codes.Count, codes.Distinct().Count());

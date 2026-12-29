@@ -2,6 +2,7 @@ package remotedevices.mobile.pcs
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +14,7 @@ import remotedevices.link.identity.TrustedPeer
 import remotedevices.mobile.PhoneApp
 import remotedevices.mobile.R
 import remotedevices.mobile.remote.PcActivity
+import remotedevices.mobile.share.ShareActivity
 import remotedevices.mobile.ui.avoidSystemBars
 
 /** Los PC emparejados. Tocar uno lo abre. */
@@ -37,6 +39,7 @@ class PcListActivity : Activity() {
                 PcActivity.open(this, it)
             }.also(AddPcDialog::show)
         }
+        findViewById<View>(R.id.share).setOnClickListener { startActivity(Intent(this, ShareActivity::class.java)) }
     }
 
     override fun onStart() {

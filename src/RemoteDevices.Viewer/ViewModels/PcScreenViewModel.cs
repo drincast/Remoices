@@ -1,7 +1,9 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Link;
 using RemoteDevices.Link.Identity;
+using RemoteDevices.Link.Messages;
 using RemoteDevices.Pc;
 using RemoteDevices.Viewer.Text;
 
@@ -107,14 +109,27 @@ public sealed partial class PcScreenViewModel(IPcConnector connector, PcClipboar
             using PcConnection connection = await connector.ConnectAsync(peer, stop.Token);
             stop.Token.ThrowIfCancellationRequested();
             Status = null;
-            Clipboard.Open(connection.Clipboard, Picture);
+            bool isOver = false;
             Transfers.Open(connection.Files, peer.Name);
+            connection.KindKnown += kind => Dispatcher.UIThread.Post(() =>
+            {
+                // Un móvil no comparte el portapapeles ni recibe archivos, así que no se le manda nada de eso.
+                if (kind == DeviceKind.Phone)
+                {
+                    _ = Transfers.CloseAsync(connection.Files);
+                }
+                else if (!isOver)
+                {
+                    Clipboard.Open(connection.Clipboard, Picture);
+                }
+            });
             try
             {
                 await Picture.RunAsync(connection, stop.Token);
             }
             finally
             {
+                isOver = true;
                 Clipboard.Close(connection.Clipboard);
                 await Transfers.CloseAsync(connection.Files);
             }

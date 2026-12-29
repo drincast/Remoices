@@ -41,6 +41,19 @@ data class Welcome(val name: String) {
     }
 }
 
+/** Qué clase de equipo comparte su pantalla. Lo dice solo un móvil, y es lo primero que manda después de dejar entrar. */
+enum class DeviceKind(val code: Int) {
+    COMPUTER(0),
+    PHONE(1),
+    ;
+
+    fun write(): ByteArray = PayloadWriter().byte(code).written
+
+    companion object {
+        fun read(message: Message): DeviceKind = message.parse { oneOf { code -> entries.find { it.code == code } } }
+    }
+}
+
 /** El otro equipo no deja entrar, o se despide, y por qué. */
 data class Refused(val problem: LinkProblem) {
     fun write(): ByteArray = PayloadWriter().byte(problem.ordinal).written

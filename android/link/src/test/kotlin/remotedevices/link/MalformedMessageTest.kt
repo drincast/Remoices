@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import remotedevices.link.messages.CursorPosition
 import remotedevices.link.messages.CursorShape
+import remotedevices.link.messages.DeviceKind
 import remotedevices.link.messages.Hello
 import remotedevices.link.messages.InputState
 import remotedevices.link.messages.KeyChange
@@ -32,6 +33,7 @@ class MalformedMessageTest {
         "Hello" to Hello::read,
         "Welcome" to Welcome::read,
         "Refused" to Refused::read,
+        "DeviceKind" to DeviceKind::read,
         "ScreenList" to ScreenList::read,
         "StartScreen" to StartScreen::read,
         "ScreenState" to ScreenState::read,
@@ -79,6 +81,7 @@ class MalformedMessageTest {
         "TypedText" to "too long" to TypedText("a".repeat(1025)).write(),
         "InputState" to "unknown" to byteArrayOf(9),
         "Refused" to "unknown" to byteArrayOf(10),
+        "DeviceKind" to "unknown" to byteArrayOf(2),
         "Welcome" to "length that lies" to PayloadWriter().i32(200).byte(1).written,
     ).map { (what, payload) ->
         dynamicTest("${what.first}: ${what.second}") {
