@@ -136,7 +136,11 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
             Fill(_history, view.History);
         }
 
-        Arrange(hasCode: view.Code.Length > 0);
+        if (view.Code.Length > 0 != _hasCode)
+        {
+            _hasCode = !_hasCode;
+            Arrange();
+        }
     });
 
     public bool Show(string peerName)
@@ -276,9 +280,8 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
         User32.PostMessage(_window, WmRun, 0, 0);
     }
 
-    private void Arrange(bool? hasCode = null)
+    private void Arrange()
     {
-        _hasCode = hasCode ?? _hasCode;
         User32.GetClientRect(_window, out Rect client);
         int margin = Scale(14);
         int gap = Scale(8);
@@ -315,10 +318,13 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
         y += history + gap;
         Place(_problem, y, line * 2, width);
 
+        // Al mover unos controles sobre el sitio de otros quedan restos: se pinta todo de nuevo.
+        User32.RedrawWindow(_window, 0, 0, User32.RdwInvalidate | User32.RdwErase | User32.RdwAllChildren);
+
         void Place(nint control, int top, int height, int across) => Move(control, margin, top, across, height);
 
         static void Move(nint control, int x, int top, int across, int height) =>
-            User32.MoveWindow(control, x, top, Math.Max(0, across), height, 1);
+            User32.MoveWindow(control, x, top, Math.Max(0, across), height, 0);
     }
 
     /// <summary>Arriba y al centro de la pantalla, sin quitarle el foco a lo que la persona esté usando.</summary>

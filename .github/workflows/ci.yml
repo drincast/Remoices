@@ -25,3 +25,5 @@ jobs:
       - run: dotnet run eng/fetch-dependencies.cs
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
+      # Native AOT avisa de cosas que la compilación normal no ve.
+      - run: dotnet publish src/RemoteDevices.Agent -c Release --use-current-runtime

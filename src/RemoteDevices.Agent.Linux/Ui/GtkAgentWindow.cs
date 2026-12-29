@@ -82,6 +82,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         Gtk.WindowSetAcceptFocus(_notice, 0);
         Gtk.WindowSetSkipTaskbar(_notice, 1);
         Gtk.WindowSetResizable(_notice, 0);
+        Gtk.WindowSetDecorated(_notice, 0); // sin botones para minimizarla: el aviso no se puede esconder
         Gtk.ContainerSetBorderWidth(_notice, 6);
         nint bar = Gtk.BoxNew(Gtk.OrientationHorizontal, 12);
         Gtk.ContainerAdd(_notice, bar);

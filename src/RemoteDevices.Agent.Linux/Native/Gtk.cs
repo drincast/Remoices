@@ -47,6 +47,9 @@ internal static unsafe partial class Gtk
     [LibraryImport(Library, EntryPoint = "gtk_window_set_skip_taskbar_hint")]
     public static partial void WindowSetSkipTaskbar(nint window, int skip);
 
+    [LibraryImport(Library, EntryPoint = "gtk_window_set_decorated")]
+    public static partial void WindowSetDecorated(nint window, int decorated);
+
     [LibraryImport(Library, EntryPoint = "gtk_window_set_resizable")]
     public static partial void WindowSetResizable(nint window, int resizable);
 

@@ -82,6 +82,10 @@ internal static unsafe partial class User32
     public const uint SwpNoActivate = 0x0010;
     public const uint SwpShowWindow = 0x0040;
 
+    public const uint RdwInvalidate = 0x0001;
+    public const uint RdwErase = 0x0004;
+    public const uint RdwAllChildren = 0x0080;
+
     public const int SwHide = 0;
     public const int SwShow = 5;
     public const int SwShowNoActivate = 4;
@@ -142,6 +146,9 @@ internal static unsafe partial class User32
 
     [LibraryImport("user32")]
     public static partial int MoveWindow(nint window, int x, int y, int width, int height, int repaint);
+
+    [LibraryImport("user32")]
+    public static partial int RedrawWindow(nint window, nint area, nint region, uint flags);
 
     [LibraryImport("user32")]
     public static partial int SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
