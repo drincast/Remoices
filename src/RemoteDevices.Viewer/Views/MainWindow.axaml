@@ -7,8 +7,8 @@
         Title="{Binding Title}"
         Width="1000" Height="700" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen">
-  <Grid ColumnDefinitions="280,*">
-    <Border Classes="side">
+  <Grid ColumnDefinitions="Auto,*">
+    <Border Classes="side" Width="280" IsVisible="{Binding !PcScreen.IsFullScreen}">
       <Grid RowDefinitions="*,Auto">
         <v:DeviceListView DataContext="{Binding Devices}" />
         <v:PcListView Grid.Row="1" DataContext="{Binding Pcs}" />

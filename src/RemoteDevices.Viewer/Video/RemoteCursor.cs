@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -18,6 +19,11 @@ public sealed class RemoteCursor : IDisposable
     private bool _closed;
     private CursorShape? _shape;
     private WriteableBitmap? _picture;
+
+    /// <summary>
+    /// El mismo dibujo como puntero de este PC. Mientras se maneja el otro se usa este, que se mueve sin esperar a la red.
+    /// </summary>
+    public Cursor? Local { get; private set; }
 
     /// <summary>Se movió o cambió de dibujo. Se avisa en el hilo de la ventana, una sola vez aunque haya varios cambios.</summary>
     public event EventHandler? Updated;
@@ -70,8 +76,9 @@ public sealed class RemoteCursor : IDisposable
     public void Dispose()
     {
         _closed = true;
+        Local?.Dispose();
         _picture?.Dispose();
-        _picture = null;
+        (Local, _picture) = (null, null);
     }
 
     private void Announce()
@@ -99,8 +106,13 @@ public sealed class RemoteCursor : IDisposable
 
         if (shape is not null)
         {
-            _picture?.Dispose();
+            (Cursor? oldCursor, WriteableBitmap? oldPicture) = (Local, _picture);
             (_shape, _picture) = (shape, ToBitmap(shape));
+            Local = new Cursor(_picture, new PixelPoint(shape.HotX, shape.HotY));
+            Updated?.Invoke(this, EventArgs.Empty);
+            oldCursor?.Dispose(); // nadie lo usa ya: la ventana acaba de cambiarlo
+            oldPicture?.Dispose();
+            return;
         }
 
         Updated?.Invoke(this, EventArgs.Empty);

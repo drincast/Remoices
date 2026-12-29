@@ -14,9 +14,12 @@ public sealed class PcConnection : IDisposable
         _link = link;
         Name = name;
         Screen = new PcScreen(link);
+        Input = new PcInput(link, () => Screen.Current);
     }
 
     public PcScreen Screen { get; }
+
+    public PcInput Input { get; }
 
     public string Name { get; }
 
@@ -39,7 +42,7 @@ public sealed class PcConnection : IDisposable
 
     private void Receive(Message message)
     {
-        if (!Screen.Handle(message))
+        if (!Screen.Handle(message) && !Input.Handle(message))
         {
             throw new LinkException(LinkProblem.Protocol, $"Mensaje desconocido: {message.Type}.");
         }

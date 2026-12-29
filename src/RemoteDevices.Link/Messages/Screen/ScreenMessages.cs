@@ -6,13 +6,16 @@ namespace RemoteDevices.Link.Messages.Screen;
 /// <param name="Width">Ancho en píxeles, o cero si todavía no se sabe.</param>
 /// <param name="Height">Alto en píxeles, o cero si todavía no se sabe.</param>
 /// <param name="IsPrimary">Es la principal de ese PC.</param>
-public sealed record ScreenInfo(string Id, string Name, int Width, int Height, bool IsPrimary);
+public sealed record ScreenInfo(string Id, string Name, int Width, int Height, bool IsPrimary)
+{
+    /// <summary>En bytes, para el nombre y para el identificador.</summary>
+    internal const int MaximumText = 256;
+}
 
 /// <summary>Las pantallas que hay ahora. Llega al conectar y cada vez que cambian.</summary>
 public sealed record ScreenList(IReadOnlyList<ScreenInfo> Screens)
 {
     private const int MaximumScreens = 32;
-    private const int MaximumText = 256;
     private const int MaximumSide = 32_768;
 
     public ReadOnlyMemory<byte> Write()
@@ -33,8 +36,8 @@ public sealed record ScreenList(IReadOnlyList<ScreenInfo> Screens)
         for (int index = 0; index < screens.Length; index++)
         {
             screens[index] = new ScreenInfo(
-                reader.Text(MaximumText),
-                reader.Text(MaximumText),
+                reader.Text(ScreenInfo.MaximumText),
+                reader.Text(ScreenInfo.MaximumText),
                 reader.I32(0, MaximumSide),
                 reader.I32(0, MaximumSide),
                 reader.Flag());

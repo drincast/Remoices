@@ -14,7 +14,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <!-- El agente de verdad con pantallas inventadas. -->
-    <Compile Include="../RemoteDevices.Agent.Tests/AgentFixture.cs;../RemoteDevices.Agent.Tests/StubScreens.cs;../RemoteDevices.Agent.Tests/TempFolder.cs"
+    <Compile Include="../RemoteDevices.Agent.Tests/AgentFixture.cs;../RemoteDevices.Agent.Tests/StubInput.cs;../RemoteDevices.Agent.Tests/StubScreens.cs;../RemoteDevices.Agent.Tests/TempFolder.cs"
              LinkBase="Agent" />
     <ProjectReference Include="../../src/RemoteDevices.Agent.Core/RemoteDevices.Agent.Core.csproj" />
     <ProjectReference Include="../../src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />

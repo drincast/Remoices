@@ -112,10 +112,33 @@ agente: IScreenSource ─BGRA─> ScreenEncoder ─H.264─> FlowControl ══ 
   bajan las imágenes por segundo en vez de crecer el retraso.
 - **Puntero.** Viaja aparte, con su forma, y el visor lo dibuja encima. Moverlo no obliga a comprimir la pantalla.
 - **«Imagen ligera»** manda la pantalla a la mitad de ancho y de alto.
+- **Pantalla completa** oculta la lista y agranda la ventana. Se sale con la misma casilla.
 
 Límites en Windows: la pantalla de bloqueo, la de inicio de sesión y el aviso que pide permisos de administrador están en un
 escritorio aparte que Windows no deja copiar a un programa normal. El visor lo dice y sigue solo cuando se cierra. El video con
 protección de copia sale en negro. HDR no se ha probado.
+
+## Manejar otro PC
+
+```text
+visor: PcPointerInput ─┐
+       PcKeyboardInput ┴─> PcInput ══ TLS ══> InputFeature ─> IInputDevice (SendInput en Windows)
+```
+
+- **Ratón.** La posición viaja como parte de la pantalla, no en píxeles, así que da igual a qué tamaño se vea. Si se mueve más
+  rápido de lo que hace falta, solo cuenta la última posición. Los botones y la rueda dicen siempre dónde fueron.
+- **Texto.** Llega la letra ya hecha, con su acento, y por eso los dos teclados pueden ser de idiomas distintos. Las letras sin
+  acento y los números se pulsan con su tecla, para los programas que miran la tecla y no el texto.
+- **Combinaciones.** Ctrl y Alt con otra tecla, las flechas y las teclas F viajan como teclas. Las que se queda el PC de este lado,
+  como la de Windows o Alt+Tab, están en botones.
+- **Nada queda apretado.** Cada mensaje dice qué teclas se mantienen, y el agente suelta todo cuando el visor cambia de ventana,
+  se desconecta o se corta la red.
+- **Quien está conectado no puede emparejar otro PC.** El agente no muestra códigos mientras hay alguien dentro.
+- Lo que se pulsa o se escribe no va nunca al registro, en ninguno de los dos lados.
+
+Límites en Windows: un programa normal no puede manejar una ventana que corre como administrador. Windows ignora las teclas sin
+decirlo, así que el agente mira qué ventana está activa y el visor lo explica. Tampoco puede mandar Ctrl+Alt+Supr. Un juego que lea
+las teclas físicas mientras se escribe puede no enterarse de una tecla sostenida, porque las letras llegan como texto.
 
 ## Pantalla en vivo
 
@@ -253,7 +276,8 @@ dotnet run --project src/RemoteDevices.Viewer    # y agregar 127.0.0.1:47999
 
 El agente guarda lo suyo, incluido el historial, en la carpeta `agent` que está al lado de `logs`.
 
-Para ver qué pasa con el agente de Windows sin tener un Windows sirve Wine, con sus límites: allí no existe la copia rápida.
+Para ver qué pasa con el agente de Windows sin tener un Windows sirve Wine, con sus límites: allí no existe la copia rápida, y
+un clic no siempre pone delante la ventana de otro programa.
 
 ## Ramas y versiones
 

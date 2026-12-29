@@ -20,6 +20,9 @@ public static class AgentText
     public const string PairingClosed =
         "Para dejar entrar a un PC por primera vez, muestra un código y escríbelo en la app RemoteDevices de ese PC.";
 
+    public const string PairingBlocked =
+        "Mientras haya alguien conectado no se muestra ningún código, porque también lo vería. Para emparejar otro PC, corta antes.";
+
     public const string Waiting = "Esperando. Los PC emparejados pueden entrar mientras esta ventana esté abierta.";
 
     public const string DamagedPeers =

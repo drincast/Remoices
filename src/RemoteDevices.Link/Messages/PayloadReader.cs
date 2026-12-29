@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
 
 namespace RemoteDevices.Link.Messages;
@@ -40,6 +41,16 @@ public ref struct PayloadReader(ReadOnlySpan<byte> payload)
     {
         var value = (TEnum)System.Enum.ToObject(typeof(TEnum), Byte());
         return System.Enum.IsDefined(value) ? value : throw Malformed();
+    }
+
+    /// <summary>Conjunto de marcas. No puede traer ninguna que no exista.</summary>
+    public TEnum Flags<TEnum>(TEnum all)
+        where TEnum : struct, Enum
+    {
+        byte value = Byte();
+        return (value & ~Convert.ToInt32(all, CultureInfo.InvariantCulture)) == 0
+            ? (TEnum)System.Enum.ToObject(typeof(TEnum), value)
+            : throw Malformed();
     }
 
     public ReadOnlySpan<byte> Bytes(int maximum) => Take(I32(0, maximum));

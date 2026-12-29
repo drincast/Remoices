@@ -1,7 +1,9 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Link;
+using RemoteDevices.Link.Messages.Input;
 using RemoteDevices.Link.Messages.Screen;
 using RemoteDevices.Pc;
 using RemoteDevices.Video;
@@ -16,6 +18,18 @@ public sealed record PcScreenChoice(string Id, string Text)
     public override string ToString() => Text;
 }
 
+/// <summary>Una combinación que se manda con un botón.</summary>
+public sealed record PcShortcut(string Text, RemoteKey Key, HeldKeys Held)
+{
+    public static IReadOnlyList<PcShortcut> All { get; } =
+    [
+        new(UiText.PcWindowsKey, RemoteKey.MetaLeft, HeldKeys.None),
+        new("Alt+Tab", RemoteKey.Tab, HeldKeys.Alt),
+        new("Ctrl+Mayús+Esc", RemoteKey.Escape, HeldKeys.Control | HeldKeys.Shift),
+        new("Alt+F4", RemoteKey.F4, HeldKeys.Alt),
+    ];
+}
+
 /// <summary>Lo que se ve del otro PC mientras hay conexión: qué pantalla, con qué detalle y cómo va.</summary>
 public sealed partial class PcPictureViewModel : ObservableObject
 {
@@ -25,6 +39,7 @@ public sealed partial class PcPictureViewModel : ObservableObject
     private static readonly TimeSpan MeasureEvery = TimeSpan.FromSeconds(1);
 
     private PcScreen? _screen;
+    private PcInput? _input;
 
     /// <summary>Las pantallas del otro PC. Vacía hasta que las dice.</summary>
     [ObservableProperty]
@@ -45,6 +60,15 @@ public sealed partial class PcPictureViewModel : ObservableObject
     [ObservableProperty]
     public partial RemoteCursor? Cursor { get; private set; }
 
+    /// <summary>El ratón y el teclado van al otro PC. Se conserva entre una conexión y otra.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Input))]
+    public partial bool IsControlling { get; set; } = true;
+
+    /// <summary>Por qué el otro PC no hace caso al ratón o al teclado.</summary>
+    [ObservableProperty]
+    public partial string? InputProblem { get; private set; }
+
     /// <summary>Hay algo que mostrar. Con una pantalla protegida no, para que no parezca que lo último sigue ahí.</summary>
     [ObservableProperty]
     public partial bool HasPicture { get; private set; }
@@ -58,6 +82,9 @@ public sealed partial class PcPictureViewModel : ObservableObject
     public partial string? Stats { get; private set; }
 
     public bool CanChoose => Screens.Count > 1;
+
+    /// <summary>A dónde van el ratón y el teclado. Null si no hay conexión o solo se quiere ver.</summary>
+    public PcInput? Input => IsControlling ? _input : null;
 
     /// <summary>Muestra la pantalla hasta que se cancele o se corte la conexión.</summary>
     /// <exception cref="LinkException">Se cortó.</exception>
@@ -73,7 +100,9 @@ public sealed partial class PcPictureViewModel : ObservableObject
         screen.StateChanged += state => Dispatcher.UIThread.Post(() => ShowState(screen, state));
         screen.CursorChanged += cursor.Change;
         screen.CursorMoved += cursor.Move;
+        connection.Input.StateChanged += state => Dispatcher.UIThread.Post(() => ShowInput(connection.Input, state));
         (_screen, Surface, Cursor, Status) = (screen, surface, cursor, UiText.PcWaitingScreen);
+        Take(connection.Input);
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(stop);
         Task measuring = MeasureAsync(connection, meter, ended.Token);
         try
@@ -88,12 +117,39 @@ public sealed partial class PcPictureViewModel : ObservableObject
             if (_screen == screen)
             {
                 _screen = null;
+                Take(null);
                 (Surface, Cursor, HasPicture, Status, Stats) = (null, null, false, null, null);
                 (Screens, Selected) = ([], null);
             }
 
             await ended.CancelAsync();
             await measuring;
+        }
+    }
+
+    partial void OnIsControllingChanged(bool value)
+    {
+        if (!value)
+        {
+            _input?.Release();
+        }
+    }
+
+    /// <summary>Teclas que este PC se queda para sí, y que por eso van en botones.</summary>
+    [RelayCommand]
+    private void SendKeys(PcShortcut shortcut) => Input?.Tap(shortcut.Key, shortcut.Held);
+
+    private void Take(PcInput? input)
+    {
+        (_input, InputProblem) = (input, null);
+        OnPropertyChanged(nameof(Input));
+    }
+
+    private void ShowInput(PcInput from, InputState state)
+    {
+        if (_input == from)
+        {
+            InputProblem = UiText.PcInputState(state);
         }
     }
 

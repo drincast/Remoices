@@ -3,8 +3,10 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Linux.Ui;
+using RemoteDevices.Agent.Windows.Input;
 using RemoteDevices.Agent.Windows.Screen;
 using RemoteDevices.Agent.Windows.Ui;
 using RemoteDevices.Core;
@@ -93,7 +95,8 @@ internal static class Program
         }
 
         var screens = new WindowsScreens(log);
-        return [session => new ScreenFeature(session, screens, log)];
+        var input = new WindowsInput();
+        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, input, log)];
     }
 
     [SupportedOSPlatform("windows")]
