@@ -12,6 +12,7 @@
     <!-- Prefiere devolver memoria al sistema antes que ir un poco más rápido: es un invitado en ese PC. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
+  <Import Project="../../eng/encoder.targets" />
   <ItemGroup>
     <ProjectReference Include="../RemoteDevices.Agent.Core/RemoteDevices.Agent.Core.csproj" />
     <ProjectReference Include="../RemoteDevices.Agent.Linux/RemoteDevices.Agent.Linux.csproj" />

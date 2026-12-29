@@ -18,6 +18,7 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.1 | Apache 2.0 | Captura y comprime la pantalla dentro del móvil |
 | [FFmpeg](https://ffmpeg.org) (avcodec, avutil, swresample) | 9.1 | LGPL 2.1 o posterior en Windows; LGPL 3 en Linux | Decodifica el video y el sonido |
 | [dav1d](https://code.videolan.org/videolan/dav1d) (dentro de avcodec) | 1.5.5 en Windows | BSD de 2 cláusulas | Decodifica video AV1 |
+| [OpenH264](https://github.com/cisco/openh264) | 2.6.0 | BSD de 2 cláusulas | El agente comprime la pantalla |
 | [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) | 9.0.1.1 | MIT | Llamadas a FFmpeg desde C# |
 | [SDL](https://github.com/libsdl-org/SDL) | 3.5.0 (b733aef) | zlib | Reproduce el sonido |
 | [SDL3-CS](https://github.com/ppy/SDL3-CS) (paquete ppy.SDL3-CS, trae SDL compilada) | 2026.1217.0 | MIT | Llamadas a SDL desde C# |
@@ -35,6 +36,14 @@ carpeta `native/`: se pueden cambiar por otra compilación compatible de FFmpeg 
 
 La compilación para Linux trae dentro otras librerías libres que la app no usa. Sus versiones y licencias están en los
 scripts de BtbN. El plan prevé cambiarla por una propia, más pequeña, en la feature de optimización.
+
+## OpenH264
+
+El agente comprime la pantalla en H.264 con OpenH264, de Cisco, sin modificar. Se compila de su código con
+[eng/build-openh264.sh](eng/build-openh264.sh). No es el binario que Cisco publica, que tiene condiciones propias.
+
+La licencia es la del código. H.264 tiene además patentes, según el país, y la licencia que paga Cisco cubre solo su propio
+binario. Quien distribuya este programa a gran escala o lo venda debe revisar eso por su cuenta.
 
 ## Lo que no viene con la app
 

@@ -57,6 +57,35 @@ A 60 imágenes por segundo hay 16,7 ms para cada una.
 | 864×1920 | 4,2 ms | 1,3 ms |
 | 720×1600 | 3,5 ms | 1,0 ms |
 
+## El agente
+
+### Comprimir la pantalla (F13, versión 0.13.0)
+
+En el mismo servidor, con 4 hilos y una pantalla de 1920×1080. Es el tiempo de una imagen y lo que ocupa.
+
+| Qué cambia en la pantalla | Tiempo | Tamaño |
+| --- | --- | --- |
+| Se escribe texto | 3,0 ms | 0,3 KB |
+| Se desplaza una página | 5,9 ms | 42 KB |
+| Cambia la página entera | 12,8 ms | 484 KB |
+| Un video que ocupa parte de la pantalla | 5,4 ms | según el video |
+
+A eso se suma pasar los colores a los del video: 1,6 ms. Una pantalla quieta no comprime ni envía nada.
+
+### El agente de Windows dentro de Wine
+
+**No es un Windows real.** Wine imita Windows en Linux, no tiene la copia rápida y suma lo suyo a la memoria. Sirve para
+saber que funciona, no para saber cuánto gasta. Pantalla de 1280×800, con el visor en el mismo equipo.
+
+| Pantalla | Imágenes por segundo | Mbps | Retraso de cada imagen | Procesador, de un núcleo |
+| --- | --- | --- | --- | --- |
+| Quieta | 0 | 0 | | 9 %, contando los primeros segundos, en los que copia más seguido |
+| Una terminal con texto que corre | 24 a 26 | 9 a 13 | 10 ms | sin medir |
+
+### El agente en Linux, sin nadie conectado
+
+88 MB de memoria, la mayoría de GTK, que se comparte con otros programas.
+
 ## Medidas con un móvil real
 
 Todavía no hay.

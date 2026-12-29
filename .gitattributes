@@ -2,3 +2,5 @@
 *.png binary
 *.h264 binary
 *.ico binary
+*.dll binary
+*.so.* binary

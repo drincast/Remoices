@@ -105,6 +105,15 @@ OTRO PC
    c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
    d. Pulsa "Conectar".
 
+   VER. Al conectar aparece la pantalla del otro PC. Por ahora solo si el otro es Windows.
+   Pantalla:       si el otro PC tiene varias, elige cuál ver.
+   Imagen ligera:  manda la imagen a la mitad de tamaño. Sirve si la red va lenta.
+   Si allí sale la pantalla de bloqueo o el aviso que pide permisos de administrador, Windows no
+   deja copiarla. RemoteDevices lo dice, y la imagen vuelve sola cuando alguien la cierra allí.
+   Una película protegida sale en negro.
+
+   El agente de Linux necesita Ubuntu 22.04, Debian 12, Fedora 35 o más nuevos.
+
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
    EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.

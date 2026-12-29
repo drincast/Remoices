@@ -1,7 +1,9 @@
 using System.Globalization;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Wireless;
+using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Link;
+using RemoteDevices.Link.Messages.Screen;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -75,7 +77,15 @@ public static class UiText
         + "mientras el agente esté abierto allí. Allí se ve un aviso con un botón para cortar, y también se puede olvidar este PC.";
     public const string PcHint = "Abre el agente en ese PC y pulsa «Conectar».";
     public const string PcConnect = "Conectar";
-    public const string PcConnected = "Conectado";
+    public const string PcWaitingScreen = "Conectado. Esperando la pantalla del otro PC…";
+    public const string PcScreenLabel = "Pantalla del otro PC";
+    public const string PcLight = "Imagen ligera";
+    public const string PcLightHelp =
+        "A la mitad de tamaño: menos detalle, pero gasta menos en los dos PC y en la red. Sirve si el otro PC es lento o la imagen llega tarde.";
+    public const string PcStatsHelp =
+        "Imagen: tamaño, imágenes por segundo y datos recibidos. Con la pantalla quieta el otro PC no envía nada.\n"
+        + "Retraso: desde que el otro PC captura la imagen hasta que esta app la dibuja. Es una estimación.\n"
+        + "Red: lo que tarda un mensaje en ir y volver. Este PC: lo que gasta esta app aquí.";
     public const string PcForget = "Olvidar este PC";
     public const string PcForgetHelp =
         "Quita ese PC de la lista. Para que él tampoco deje entrar a este, olvídalo también en su agente.";
@@ -149,13 +159,7 @@ public static class UiText
     public static string Reading(LiveReading reading)
     {
         PlaybackStats video = reading.Video;
-        List<string> parts = [$"{video.Width}×{video.Height}", $"{video.FramesPerSecond:F0} fps", $"{video.MegabitsPerSecond:F1} Mbps"];
-        double skipped = video.ReceivedPerSecond - video.FramesPerSecond;
-        if (skipped >= 2)
-        {
-            parts.Add($"{skipped:F0} por segundo sin dibujar");
-        }
-
+        List<string> parts = VideoParts(video);
         if (video.PcDelay is { } pc)
         {
             parts.Add(reading.Delay is { } total
@@ -176,6 +180,39 @@ public static class UiText
 
         return string.Join("  ·  ", parts);
     }
+
+    /// <param name="video">Lo medido en este PC. La hora de cada imagen ya viene en el reloj de aquí.</param>
+    /// <param name="roundTrip">Lo que tarda un mensaje en ir al otro PC y volver, si ya se sabe.</param>
+    /// <param name="load">Lo que gasta esta app.</param>
+    public static string PcReading(PlaybackStats video, TimeSpan? roundTrip, ProcessLoad load)
+    {
+        List<string> parts = VideoParts(video);
+        if (video.Age is { } age)
+        {
+            parts.Add($"retraso {Math.Max(0, age.TotalMilliseconds):F0} ms");
+        }
+
+        if (roundTrip is { } network)
+        {
+            parts.Add($"red {network.TotalMilliseconds:F0} ms");
+        }
+
+        parts.Add($"este PC {load.CpuPercent:F0} % y {load.MemoryMegabytes:F0} MB");
+        return string.Join("  ·  ", parts);
+    }
+
+    public static string PcScreenName(string name, int width, int height) => width > 0 ? $"{name} ({width}×{height})" : name;
+
+    public static string? PcScreenState(ScreenState state) => state switch
+    {
+        ScreenState.Showing => null,
+        ScreenState.AskingPermission => "El otro PC está preguntando si deja ver su pantalla. Acéptalo allí.",
+        ScreenState.Protected =>
+            "El otro PC muestra una pantalla protegida: el bloqueo de Windows o un permiso de administrador. Ningún programa normal la "
+            + "puede ver, así que hay que atenderla allí. La imagen vuelve sola.",
+        ScreenState.Denied => "En el otro PC se dijo que no a compartir la pantalla. Para que pregunte otra vez, desconecta y vuelve a conectar.",
+        _ => "El otro PC no puede mostrar su pantalla. El motivo queda en el registro del agente.",
+    };
 
     public static string LiveEnded(string? problem) => $"El móvil dejó de enviar la pantalla. {problem}".TrimEnd();
 
@@ -298,4 +335,16 @@ public static class UiText
             "Linux no deja usar este USB. En Ubuntu o Debian instala el paquete android-sdk-platform-tools-common y vuelve a conectar el cable.",
         _ => "Reinicia el móvil de forma normal y vuelve a conectarlo.",
     };
+
+    private static List<string> VideoParts(PlaybackStats video)
+    {
+        List<string> parts = [$"{video.Width}×{video.Height}", $"{video.FramesPerSecond:F0} fps", $"{video.MegabitsPerSecond:F1} Mbps"];
+        double skipped = video.ReceivedPerSecond - video.FramesPerSecond;
+        if (skipped >= 2)
+        {
+            parts.Add($"{skipped:F0} por segundo sin dibujar");
+        }
+
+        return parts;
+    }
 }

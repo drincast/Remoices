@@ -1,0 +1,9 @@
+<Project>
+  <!-- El sistema para el que se compila: el de RuntimeIdentifier o, si no se dijo, este mismo. -->
+  <PropertyGroup>
+    <NativeSystem Condition="$(RuntimeIdentifier.StartsWith('win'))">windows</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == '' and $(RuntimeIdentifier.StartsWith('linux'))">linux</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">windows</NativeSystem>
+    <NativeSystem Condition="'$(NativeSystem)' == ''">linux</NativeSystem>
+  </PropertyGroup>
+</Project>

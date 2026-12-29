@@ -15,4 +15,14 @@ public enum MessageType : byte
     Ping = 16,
     Pong = 17,
     Goodbye = 18,
+
+    // Pantalla.
+    ScreenList = 32,
+    ScreenStart = 33,
+    ScreenStop = 34,
+    ScreenState = 35,
+    ScreenFrame = 36,
+    ScreenFrameShown = 37,
+    CursorShape = 38,
+    CursorPosition = 39,
 }

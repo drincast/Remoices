@@ -10,6 +10,7 @@
     <Project Path="src/RemoteDevices.Link/RemoteDevices.Link.csproj" />
     <Project Path="src/RemoteDevices.Pc/RemoteDevices.Pc.csproj" />
     <Project Path="src/RemoteDevices.Scrcpy/RemoteDevices.Scrcpy.csproj" />
+    <Project Path="src/RemoteDevices.ScreenEncoding/RemoteDevices.ScreenEncoding.csproj" />
     <Project Path="src/RemoteDevices.Video/RemoteDevices.Video.csproj" />
     <Project Path="src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />
   </Folder>
@@ -18,6 +19,7 @@
     <Project Path="tests/RemoteDevices.Agent.Tests/RemoteDevices.Agent.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Android.Tests/RemoteDevices.Android.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Link.Tests/RemoteDevices.Link.Tests.csproj" />
+    <Project Path="tests/RemoteDevices.ScreenEncoding.Tests/RemoteDevices.ScreenEncoding.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Scrcpy.Tests/RemoteDevices.Scrcpy.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Simulation/RemoteDevices.Simulation.csproj" />
     <Project Path="tests/RemoteDevices.Core.Tests/RemoteDevices.Core.Tests.csproj" />

@@ -120,6 +120,7 @@ public sealed class AgentHostTests : IDisposable
     {
         TrustedPeer agent = await _agent.PairAsync();
         using PcConnection connection = await _agent.Viewer.ConnectAsync(agent, None);
+        connection.Start();
         Assert.True(PeerId.TryParse(_agent.Peers.All[0].Id, out PeerId viewer));
 
         _agent.Host.Revoke(viewer);
@@ -147,8 +148,10 @@ public sealed class AgentHostTests : IDisposable
     {
         TrustedPeer peer = await _agent.PairAsync();
         using PcConnection lost = await _agent.Viewer.ConnectAsync(peer, None);
+        lost.Start();
 
         using PcConnection back = await _agent.Viewer.ConnectAsync(peer, None);
+        back.Start();
 
         await lost.Ended.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(back.Ended.IsCompleted);

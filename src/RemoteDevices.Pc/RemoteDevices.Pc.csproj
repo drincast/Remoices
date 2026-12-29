@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="RemoteDevices.Agent.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../RemoteDevices.Core/RemoteDevices.Core.csproj" />
     <ProjectReference Include="../RemoteDevices.Link/RemoteDevices.Link.csproj" />
   </ItemGroup>
