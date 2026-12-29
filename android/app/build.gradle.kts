@@ -69,4 +69,5 @@ kotlin.compilerOptions {
 
 dependencies {
     implementation(project(":pc"))
+    implementation(project(":phone"))
 }

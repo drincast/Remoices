@@ -2,7 +2,8 @@
 
 Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
 No instala ninguna app en el móvil. También se conecta a otro PC de la misma red, donde hay que abrir un programa pequeño:
-el agente. A ese agente también se conecta una app Android, para manejar el PC desde el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
+el agente. A ese agente también se conecta una app Android, para manejar el PC desde el móvil. La misma app comparte la pantalla del móvil
+con el visor sin depuración USB. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
 
@@ -33,7 +34,8 @@ dotnet run --project src/RemoteDevices.Agent    # en el PC que se va a manejar
 | `src/RemoteDevices.Agent` | El programa del agente. Solo une las partes. |
 | `src/RemoteDevices.Viewer` | La ventana del visor (Avalonia, MVVM). |
 | `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
-| `android/app` | La app Android: pantallas, decodificador y clave protegida. |
+| `android/phone` | El lado del móvil que comparte su pantalla: a quién deja entrar, el ritmo de la imagen y cómo el ratón se vuelve un dedo. Tampoco usa nada de Android. |
+| `android/app` | La app Android: pantallas, video, captura, avisos y clave protegida. |
 | `docs/` | [El protocolo](docs/protocolo.md) y las [mediciones](docs/mediciones.md). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
@@ -219,8 +221,33 @@ teclado ─> RemoteText ────┴─> PcInput ══ TLS ══ agente ═
 - **La clave** del móvil se guarda cifrada con otra que no sale del almacén de claves de Android, y no entra en las copias de seguridad.
 - **El teclado** no recibe permiso para aprender lo que se escribe, pero es otra app: usa uno en el que confíes.
 - **La conexión** dura mientras la pantalla del PC esté a la vista. Al salir de la app se corta.
-- Pide un solo permiso, el de usar la red, que Android da sin preguntar.
+- Para manejar un PC pide un solo permiso, el de usar la red, que Android da sin preguntar.
 - No comparte el portapapeles ni recibe archivos.
+
+### Compartir la pantalla del móvil
+
+El móvil hace de agente, sin cable, sin depuración USB y sin opciones para desarrolladores.
+
+```text
+MediaProjection ─> ProjectedScreen ─GL─> MediaCodec ─> ScreenFeature ══ TLS ══ visor ══ InputFeature ─> Finger ─> HandsService
+```
+
+| Permiso | Para qué | Cuándo |
+| --- | --- | --- |
+| Capturar la pantalla | Ver el móvil | Android lo pregunta cada vez, y no se puede guardar |
+| Notificaciones | El aviso con «Dejar de compartir» | Una vez. Sin él no se comparte |
+| Accesibilidad | Tocar y escribir desde el PC | Opcional. Se enciende a mano en los ajustes de Android |
+
+- **Accesibilidad** es un permiso fuerte: quien esté conectado puede tocar en cualquier app como si tuviera el móvil en la mano. La app
+  no pide leer la pantalla ni recibir eventos (`canRetrieveWindowContent` está apagado), y fuera de una conexión no lo usa.
+- **La captura** pasa por la tarjeta gráfica al codificador del móvil solo cuando toca mandar una imagen. Con la pantalla quieta no
+  comprime ni envía nada, y sin nadie conectado ni siquiera copia.
+- **La red.** Escucha solo mientras se comparte, y no atiende lo que llegue por la red de datos.
+- **El código** sale en una ventana que Android no deja capturar. Mientras alguien mira no se puede emparejar a otro.
+
+Límites: las ventanas protegidas, como las de los bancos, salen en negro. Escribir desde el PC necesita Android 13. Los Android más
+nuevos dejan de compartir al bloquear el móvil. En los que dejan elegir una sola app, RemoteDevices pide la pantalla entera: con
+una sola, los toques no caerían en su sitio.
 
 ### Compilarla
 
@@ -230,7 +257,7 @@ compila. Sin el SDK, `./gradlew test` compila y prueba todo menos la app.
 ```bash
 dotnet build -c Release                      # el agente con el que hablan las pruebas
 cd android
-./gradlew test                               # protocolo, gestos y teclado
+./gradlew test                               # protocolo, gestos, teclado y el móvil como agente
 ANDROID_HOME=~/Android/Sdk ./gradlew :app:lintRelease :app:assembleRelease
 ```
 

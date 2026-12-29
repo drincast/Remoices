@@ -5,7 +5,8 @@ Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, con su sonido, 
 y grabarlo desde el PC. No instala ninguna app en el móvil.
 
 También se conecta a otro PC de la misma red. Eso está en "OTRO PC", más abajo. Y con la app para
-Android, el móvil maneja un PC: está en "MANEJAR EL PC DESDE EL MÓVIL".
+Android, el móvil maneja un PC: está en "MANEJAR EL PC DESDE EL MÓVIL". Esa app también deja ver
+el móvil sin cable: "VER EL MÓVIL EN EL PC SIN CABLE NI DEPURACIÓN USB".
 
 
 1. PREPARAR EL MÓVIL (una sola vez, Android 13)
@@ -226,6 +227,45 @@ MANEJAR EL PC DESDE EL MÓVIL (app para Android 8 o más nuevo)
    una red lenta. Al salir de la app se corta la conexión.
    La app no comparte el portapapeles ni recibe archivos. Lo que dice "OTRO PC" sobre Windows, Linux,
    el cortafuegos y la seguridad vale igual aquí.
+
+
+VER EL MÓVIL EN EL PC SIN CABLE NI DEPURACIÓN USB
+
+   Con la misma app. Es otra forma de ver el móvil: no hay que tocar las opciones para
+   desarrolladores, pero no trae el sonido, no graba y no envía archivos.
+
+   LA PRIMERA VEZ
+   a. En el móvil abre RemoteDevices y toca "Compartir esta pantalla". La primera vez pide permiso
+      para las notificaciones: sin ese aviso no se comparte.
+   b. Android pregunta si dejas ver la pantalla. Acéptalo si quieres compartirla.
+   c. Toca "Emparejar un equipo...". Muestra un código, que dura 2 minutos.
+   d. En RemoteDevices del PC pulsa "Agregar un equipo..." y escribe la dirección y el código.
+   Después basta con compartir en el móvil y pulsar "Conectar" en el PC. Android pregunta cada vez.
+
+   PARAR. Baja las notificaciones y toca "Dejar de compartir", o hazlo en la app.
+
+   MANEJARLO DESDE EL PC (opcional). Sin esto solo se puede mirar.
+   a. En la app activa "Permitir que lo manejen". Lee lo que dice y toca "Abrir ajustes".
+   b. En Accesibilidad busca RemoteDevices, entre las apps instaladas, y enciéndelo.
+   c. Si Android dice que es un ajuste restringido: Ajustes > Aplicaciones > RemoteDevices, toca los
+      tres puntos de arriba, "Permitir ajustes restringidos", y repite el paso b. Pasa con las apps
+      que no vienen de una tienda.
+   QUÉ DA ESE PERMISO: mientras compartes, quien esté conectado puede tocar y escribir en cualquier
+   app del móvil, como si lo tuviera en la mano. RemoteDevices no pide leer lo que hay en tus apps.
+   Enciéndelo solo si lo vas a usar, y apágalo en la app con el mismo interruptor.
+
+   Clic:             un toque. Mantén y mueve para arrastrar.
+   Clic derecho:     Atrás. También Esc.
+   Botón central:    Inicio.
+   Rueda:            desliza la pantalla.
+   Teclado:          toca antes un cuadro de texto. Necesita Android 13 o más nuevo.
+
+   TEN EN CUENTA
+   - El PC ve todo lo que salga en la pantalla, también las notificaciones y lo que escribas.
+   - Las apps de banco y algunas de películas salen en negro.
+   - Si el móvil se bloquea, algunos Android dejan de compartir. Hay que empezar otra vez allí.
+   - No funciona con los datos móviles: el móvil y el PC tienen que estar en la misma red Wi-Fi.
+   - Para que un PC no vuelva a entrar, tócale "Olvidar" en esa misma pantalla del móvil.
 
 
 SI EL MÓVIL NO APARECE

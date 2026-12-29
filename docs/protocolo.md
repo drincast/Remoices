@@ -3,7 +3,8 @@
 Cómo se hablan el visor, el agente y la app Android. Hay dos programas que lo implementan, `RemoteDevices.Link` en C# y
 `android/link` en Kotlin, y las pruebas los ponen a hablar entre ellos. Si algo de aquí cambia, cambian los dos.
 
-Quien recibe la conexión y muestra su pantalla es **el agente**. Quien se conecta y la ve es **el visor**, aunque sea un móvil.
+Quien recibe la conexión y muestra su pantalla es **el agente**. Quien se conecta y la ve es **el visor**. Un móvil puede ser
+cualquiera de los dos: visor cuando maneja un PC, y agente mientras comparte su pantalla.
 
 ## Capas
 
@@ -49,8 +50,8 @@ mensaje no puede pasar de 4096 bytes. Con la sesión abierta el límite es 16 MB
 | Texto | Longitud en 4 bytes y UTF-8 válido |
 | Hora | Pasos de 100 ns del reloj de quien la manda |
 
-Un mensaje al que le falte o le sobre algo, o con un valor fuera de su rango, cierra la conexión. Uno de un tipo desconocido se
-ignora, para poder agregar mensajes sin romper lo anterior.
+Un mensaje al que le falte o le sobre algo, con un valor fuera de su rango o de un tipo desconocido, cierra la conexión. Por eso
+los dos programas tienen que ser de la misma versión.
 
 ## Emparejar
 
@@ -99,6 +100,7 @@ Los avisos, el ratón y el teclado salen antes que la imagen, y la imagen antes 
 | 1 a 3 | Hello, Welcome, Refused | los dos | El saludo |
 | 4 a 6 | Pasos del emparejamiento | los dos | Números de J-PAKE |
 | 16 a 18 | Ping, Pong, Goodbye | los dos | Hora, dos horas, motivo |
+| 19 | Qué clase de equipo es | agente | Un byte: 1 es un móvil. Un PC no lo manda |
 | 32 | Lista de pantallas | agente | Nombre, tamaño y cuál es la principal |
 | 33, 34 | Empezar a ver, dejar de ver | visor | Pantalla, si va a la mitad, imágenes por segundo |
 | 35 | Estado de la pantalla | agente | Se ve, pregunta, protegida, dijo que no, falló |
@@ -116,6 +118,24 @@ Los avisos, el ratón y el teclado salen antes que la imagen, y la imagen antes 
 - **Lugar del ratón.** De 0 a 65535 de lado a lado de la pantalla: 65535 es el último píxel.
 - **Teclas que se mantienen.** Van en cada mensaje (Mayús 1, Ctrl 2, Alt 4, Windows 8), así que ninguna se queda pegada.
 
+## Un móvil que comparte su pantalla
+
+Es un agente con las mismas reglas: mismo emparejamiento, mismo cifrado, uno a la vez y un aviso a la vista. Cambia esto:
+
+- Solo escucha mientras la persona comparte, y nunca en la dirección de la red de datos.
+- Lo primero que manda después de `Welcome` es el mensaje 19. El visor muestra entonces los botones del móvil.
+- Tiene una sola pantalla. Al girar manda otra vez la lista, y la imagen siguiente es completa y del tamaño nuevo.
+- El ratón se vuelve un dedo. Las teclas 50, 51 y 52 son Atrás, Inicio y Recientes; un PC no les hace caso.
+- No hay portapapeles ni archivos: esos mensajes cierran la conexión.
+- «Si se puede manejar» dice *solo ver* hasta que la persona lo permite en el móvil, y cambia en el momento si lo quita.
+
+| En el visor | En el móvil |
+| --- | --- |
+| Botón izquierdo | El dedo: tocar, mantener y arrastrar |
+| Botón derecho, botón de volver, Esc | Atrás |
+| Botón central | Inicio |
+| Un paso de la rueda | Desliza un octavo de la pantalla |
+
 ## Lo que nunca se registra
 
 Códigos, claves, texto escrito, portapapeles y nombres de archivo. En ninguno de los tres programas.
@@ -124,4 +144,5 @@ Códigos, claves, texto escrito, portapapeles y nombres de archivo. En ninguno d
 
 `tests/protocol/vectors.txt` tiene cada mensaje en bytes. C# y Kotlin tienen que producirlo igual y leerlo igual. Además, las pruebas
 de Kotlin arrancan el agente de verdad (`tests/RemoteDevices.Interop`) y lo emparejan, lo manejan y lo atacan: códigos malos, alguien
-en medio, registros alterados, repetidos o perdidos, versiones viejas de TLS y mensajes rotos.
+en medio, registros alterados, repetidos o perdidos, versiones viejas de TLS y mensajes rotos. Al revés también: el visor de
+verdad se conecta con el lado del móvil, con una pantalla y unas manos de mentira.
