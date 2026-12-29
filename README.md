@@ -164,6 +164,32 @@ Límites en Windows: un programa normal no puede manejar una ventana que corre c
 decirlo, así que el agente mira qué ventana está activa y el visor lo explica. Tampoco puede mandar Ctrl+Alt+Supr. Un juego que lea
 las teclas físicas mientras se escribe puede no enterarse de una tecla sostenida, porque las letras llegan como texto.
 
+## Compartir portapapeles y archivos con otro PC
+
+```text
+visor: PcClipboardViewModel ─> PcSharedClipboard ══ TLS ══> ClipboardFeature ─> IClipboardDevice
+       PcTransferViewModel ──> PcFiles ───────────══ TLS ══> FileFeature ─────> ReceivedFolder
+```
+
+**Portapapeles.** Pasa en los dos sentidos, solo texto y hasta 1 MB, mientras el visor maneja el otro PC. En modo de solo mirar, o
+sin la marca «Compartir portapapeles», no se lee ninguno de los dos. Lo de este PC se manda al volver a la ventana del visor. Puede
+llevar contraseñas: por eso se puede apagar, y no va nunca al registro.
+
+- En X11 el agente es el dueño de lo que se pega, así que al cerrarlo se pierde si el escritorio no tiene un gestor que lo guarde.
+- En Wayland va por el portal y hace falta que la persona marque ese permiso. Uno guardado de antes no lo incluye: hay que cerrar
+  el agente, borrar su archivo `permission` y volver a conectar.
+
+**Archivos.** Del visor al agente se sueltan sobre la imagen. Del agente al visor se eligen allí, en el aviso, y este PC pregunta antes
+de guardar. Los dos lados guardan en `RemoteDevices`, dentro de Descargas.
+
+- **El nombre que llega no se cree.** `SafeFileName` quita rutas, signos que un disco no admite y nombres reservados de Windows, y
+  nada sale de esa carpeta.
+- **Nunca se reemplaza nada.** Si ya existe queda como `foto (1).jpg`. Mientras llega tiene otro nombre, y si se corta se borra.
+- **No llena el disco**: se rechaza lo que no deje 64 MB libres. Lo recibido no se abre ni se marca como ejecutable.
+- **No frena la pantalla.** Va en trozos de 64 KB, con 512 KB sin confirmar como mucho.
+- El historial dice que hubo archivos, sin sus nombres. Un archivo que ya se aceptó solo se detiene cortando la conexión.
+- No se envían carpetas ni imágenes copiadas.
+
 ## Pantalla en vivo
 
 La app copia al móvil el programa de [scrcpy](https://github.com/Genymobile/scrcpy) (sin instalarlo), lo arranca por adb
