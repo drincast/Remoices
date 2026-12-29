@@ -31,18 +31,18 @@ import java.util.concurrent.TimeUnit
  */
 internal class ProjectedScreen(context: Context, projection: MediaProjection) : ScreenSource, Closeable {
     private val name = context.getString(R.string.share_screen_name)
-    private val displays = context.getSystemService(DisplayManager::class.java)
-    private val display = displays.getDisplay(Display.DEFAULT_DISPLAY)
+    private val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
     private val thread = HandlerThread("Screen").apply { start() }
     private val handler = Handler(thread.looper)
 
-    /** Sube cada vez que hay algo que mirar: otra imagen u otro tamaño. */
+    /** Sube con cada imagen nueva. */
     private val news = Semaphore(0)
 
-    /** Tamaño real de la pantalla, girada como esté ahora. */
-    @Volatile
-    var size: Size = measure()
-        private set
+    /**
+     * Tamaño real de la pantalla, girada como esté ahora. Se mira cada vez y no al recibir el aviso de giro, porque ese aviso
+     * puede llegar cuando Android todavía da la medida de antes.
+     */
+    val size: Size get() = metrics().let { Size(it.widthPixels, it.heightPixels) }
 
     // Cada conexión la usa desde su propio hilo, y por eso nace sin ninguno.
     private val texture = SurfaceTexture(false).apply { setOnFrameAvailableListener({ news.release() }, handler) }
@@ -61,24 +61,6 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
         ),
     )
 
-    private val turned = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = Unit
-
-        override fun onDisplayRemoved(displayId: Int) = Unit
-
-        override fun onDisplayChanged(displayId: Int) {
-            val now = measure()
-            if (displayId == Display.DEFAULT_DISPLAY && now != size) {
-                size = now
-                news.release()
-            }
-        }
-    }
-
-    init {
-        displays.registerDisplayListener(turned, handler)
-    }
-
     override val screen get() = size.let { ScreenInfo("phone", name, it.width, it.height, true) }
 
     override fun open(halfSize: Boolean): ScreenCapture = try {
@@ -88,7 +70,6 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
     }
 
     override fun close() {
-        displays.unregisterDisplayListener(turned)
         virtual.release()
         surface.release()
         texture.release()
@@ -97,8 +78,6 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
 
     @Suppress("DEPRECATION") // Lo que lo reemplaza necesita una ventana, y un servicio no tiene.
     private fun metrics() = DisplayMetrics().also(display::getRealMetrics)
-
-    private fun measure() = metrics().let { Size(it.widthPixels, it.heightPixels) }
 
     private fun density() = metrics().densityDpi
 
@@ -115,17 +94,27 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
         private var late = 0
         private var pushes = 0
 
+        /** Última vez que entró o salió una imagen del codificador. */
+        private var movedAt = System.nanoTime()
+
+        /** Un codificador lento no recibe más: se vería la pantalla cada vez con más retraso. Pero si no se mueve, sí. */
+        private val isFull get() = late >= MOST_LATE && System.nanoTime() - movedAt < STUCK_AFTER
+
         override val width = encoder.width
         override val height = encoder.height
 
         init {
+            // Lo que dejó pintado la conexión anterior se tira. Si se quedara, Android no tendría dónde pintar lo siguiente.
             news.drainPermits()
+            painter.update()
             texture.setDefaultBufferSize(width, height)
             virtual.resize(width, height, density())
             virtual.surface = surface
         }
 
         override fun next(qp: Int, limit: Long): EncodedPicture? {
+            if (size != opened) throw ScreenChangedException()
+            if (isFull) return read(limit)
             val isLate = late > 0 && pushes < MOST_PUSHES
             val isNew = news.tryAcquire(if (isLate) PUSH_AFTER else limit, TimeUnit.MILLISECONDS)
             if (size != opened) throw ScreenChangedException()
@@ -142,7 +131,7 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
             return paint(qp)
         }
 
-        override fun again(qp: Int): EncodedPicture? = paint(qp)
+        override fun again(qp: Int): EncodedPicture? = if (isFull) read(0) else paint(qp)
 
         override fun close() {
             virtual.surface = null
@@ -154,10 +143,14 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
             encoder.setQuality(qp)
             painter.paint(LinkClock.ticks * NANOSECONDS_PER_TICK)
             late++
+            movedAt = System.nanoTime()
             return read(ENCODING_TIME)
         }
 
-        private fun read(limit: Long): EncodedPicture? = encoder.read(limit)?.also { late-- }
+        private fun read(limit: Long): EncodedPicture? = encoder.read(limit)?.also {
+            late--
+            movedAt = System.nanoTime()
+        }
     }
 
     private companion object {
@@ -168,5 +161,9 @@ internal class ProjectedScreen(context: Context, projection: MediaProjection) : 
         const val PUSH_AFTER = 20L
 
         const val MOST_PUSHES = 2
+
+        /** Imágenes que puede haber dentro del codificador: la de ahora y las que se le dan para que la suelte. */
+        const val MOST_LATE = MOST_PUSHES + 1
+        const val STUCK_AFTER = 1_000_000_000L
     }
 }

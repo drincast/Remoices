@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="App.Base" parent="android:Theme.DeviceDefault.DayNight" />
+    <!-- Con fondo claro, la hora y la batería van en oscuro. -->
+    <bool name="has_light_bars">true</bool>
+
+    <style name="App.Base" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowLightStatusBar">@bool/has_light_bars</item>
+    </style>
 </resources>

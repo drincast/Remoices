@@ -125,6 +125,23 @@ en vez de 70, medido después de varias conexiones seguidas.
 
 El archivo de 300 MB tarda unos 2 segundos en el mismo equipo. Entre dos PC lo decide la red.
 
+## La app para Android (F18 y F19, versión 0.19.0)
+
+**Tampoco es un móvil real.** Es un Android 13 emulado en un servidor, sin aceleración y muchas veces más lento que un móvil, contra
+el agente y el visor de Linux en una pantalla virtual. Sirve para saber que funciona, no para saber lo rápido que irá.
+
+| Qué | Medida |
+| --- | --- |
+| Lo que ocupa el APK | 0,55 MB |
+| Memoria de la app mientras comparte la pantalla | 32 MB |
+| Memoria del visor mientras muestra ese móvil | 266 a 295 MB |
+| Lo que se envía con la pantalla del móvil quieta | nada |
+
+El emulador sirvió para encontrar fallos que las pruebas no ven. Un codificador lento acumulaba imágenes y el retraso crecía
+hasta 21 segundos: ahora se le da la siguiente cuando devuelve las anteriores, y ahí se queda por debajo de 3. Al girar el móvil la
+imagen podía quedarse de lado o parada. Ctrl y Alt de la barra no valían para un teclado físico. Y los iconos de la barra de estado
+no se veían sobre el fondo claro.
+
 ## Medidas con un móvil real
 
 Todavía no hay.

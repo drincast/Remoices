@@ -201,6 +201,8 @@ MANEJAR EL PC DESDE EL MÓVIL (app para Android 8 o más nuevo)
    b. Android pregunta si dejas que esa app (Archivos, o el navegador) instale otras. Acéptalo solo
       para esta vez: después puedes volver a quitar ese permiso.
    También puedes soltar el .apk sobre la ventana de Remoices, que la instala por el cable.
+   Si al actualizarla Android dice que no se puede instalar, puede ser que el APK esté firmado con otra
+   clave. Desinstala la que tienes, instala la nueva y vuelve a emparejar los equipos.
 
    LA PRIMERA VEZ
    a. En el PC abre el agente, como en "OTRO PC", y pulsa "Emparejar un equipo...".
