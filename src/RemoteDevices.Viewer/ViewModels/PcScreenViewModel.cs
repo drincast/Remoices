@@ -30,6 +30,10 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
     [ObservableProperty]
     public partial string? Question { get; private set; }
 
+    /// <summary>La ventana solo muestra el otro PC, a todo lo que da la pantalla.</summary>
+    [ObservableProperty]
+    public partial bool IsFullScreen { get; set; }
+
     /// <summary>Su pantalla, mientras hay conexión.</summary>
     public PcPictureViewModel Picture { get; } = new();
 
@@ -84,6 +88,7 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
         _stop?.Cancel();
         _stop = null;
         IsOn = false;
+        IsFullScreen = false;
         Status = status;
     }
 

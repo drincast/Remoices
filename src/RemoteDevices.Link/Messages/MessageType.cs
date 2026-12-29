@@ -25,4 +25,13 @@ public enum MessageType : byte
     ScreenFrameShown = 37,
     CursorShape = 38,
     CursorPosition = 39,
+
+    // Ratón y teclado.
+    PointerMove = 48,
+    PointerButton = 49,
+    PointerWheel = 50,
+    Key = 51,
+    Text = 52,
+    InputRelease = 53,
+    InputState = 54,
 }

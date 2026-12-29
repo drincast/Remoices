@@ -44,6 +44,12 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
 
     public void TogglePairing()
     {
+        // El visor también puede pulsar este botón, y no debe poder emparejar otro PC.
+        if (_host.ActivePeer is not null)
+        {
+            return;
+        }
+
         if (_options.Pairing.Current is null)
         {
             _problem = string.Empty;
@@ -105,13 +111,15 @@ public sealed class AgentPresenter : IAgentActions, IDisposable
 
     private AgentView Compose()
     {
-        PairingOffer? offer = _options.Pairing.Current;
+        string? peer = _host.ActivePeer;
+        PairingOffer? offer = peer is null ? _options.Pairing.Current : null;
         return new AgentView
         {
             Machine = AgentText.Machine(_options.Name, _addresses(), _host.Port),
-            Status = _host.ActivePeer is { } peer ? AgentText.Connected(peer) : AgentText.Waiting,
+            Status = peer is null ? AgentText.Waiting : AgentText.Connected(peer),
             Code = offer is null ? string.Empty : PairingCode.Display(offer.Code),
-            PairingHelp = offer is null ? AgentText.PairingClosed : AgentText.PairingOpen(offer, _options.Time.GetUtcNow()),
+            PairingHelp = offer is not null ? AgentText.PairingOpen(offer, _options.Time.GetUtcNow())
+                : peer is null ? AgentText.PairingClosed : AgentText.PairingBlocked,
             PairingButton = offer is null ? AgentText.ShowCode : AgentText.HideCode,
             Peers = [.. _options.Peers.All.Select(p => new PeerRow(p.Id, AgentText.Peer(p)))],
             History = [.. _options.History.Latest(HistoryShown).Select(AgentText.History)],

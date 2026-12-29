@@ -50,6 +50,26 @@ public sealed class AgentPresenterTests : IDisposable
     }
 
     [Fact]
+    public async Task Whoever_is_connected_cannot_get_a_code_to_pair_another_pc()
+    {
+        TrustedPeer peer = await _agent.PairAsync();
+        _presenter.TogglePairing();
+        Assert.NotNull(_agent.Pairing.Current);
+
+        using PcConnection connection = await _agent.Viewer.ConnectAsync(peer, TestContext.Current.CancellationToken);
+        connection.Start();
+        await AgentFixture.EventuallyAsync(() => _window.View?.PairingHelp == AgentText.PairingBlocked);
+        _presenter.TogglePairing();
+
+        Assert.Null(_agent.Pairing.Current);
+        Assert.Empty(_window.View!.Code);
+        _presenter.Cut();
+        await AgentFixture.EventuallyAsync(() => _window.View.PairingHelp == AgentText.PairingClosed);
+        _presenter.TogglePairing();
+        Assert.NotNull(_agent.Pairing.Current);
+    }
+
+    [Fact]
     public async Task Cut_ends_the_connection()
     {
         using PcConnection connection = await _agent.ConnectAsync();

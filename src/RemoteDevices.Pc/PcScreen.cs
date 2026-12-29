@@ -39,10 +39,14 @@ public sealed class PcScreen : IVideoSource
     /// <summary>Imágenes que llegaron y nadie ha pedido.</summary>
     internal int Waiting => _frames.Reader.Count;
 
+    /// <summary>La que se pidió, o vacío si todavía ninguna.</summary>
+    internal string Current { get; private set; } = "";
+
     /// <summary>Pide ver una pantalla, o cambia la que se ve.</summary>
     public void Show(StartScreen request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        Current = request.ScreenId;
         _link.Post(MessageType.ScreenStart, request.Write());
     }
 

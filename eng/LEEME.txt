@@ -111,6 +111,18 @@ OTRO PC
    Si allí sale la pantalla de bloqueo o el aviso que pide permisos de administrador, Windows no
    deja copiarla. RemoteDevices lo dice, y la imagen vuelve sola cuando alguien la cierra allí.
    Una película protegida sale en negro.
+   Pantalla completa: agranda la imagen. Para salir, vuelve a tocar la misma casilla.
+
+   MANEJAR. El ratón actúa sobre la imagen como si estuvieras allí. Para escribir, haz clic en ella.
+   - Las letras llegan como las escribes, con acentos y ñ, aunque el teclado de allí sea otro.
+   - La tecla Windows, Alt+Tab, Ctrl+Mayús+Esc y Alt+F4 se las queda este PC. Usa los botones
+     "Enviar", encima de la imagen.
+   - Si solo quieres mirar, quita la marca de "Manejar con ratón y teclado".
+   - Ctrl+Alt+Supr no se puede enviar: Windows lo reserva para quien está sentado allí.
+   - Las ventanas que corren como administrador (el instalador de un programa, por ejemplo) se ven
+     pero no responden, y la app lo avisa. Es una protección de Windows. Si de verdad lo necesitas,
+     puedes abrir tú el agente allí con clic derecho > "Ejecutar como administrador". Quien se
+     conecte manejaría entonces todo ese PC, así que hazlo solo mientras te haga falta.
 
    El agente de Linux necesita Ubuntu 22.04, Debian 12, Fedora 35 o más nuevos.
 
@@ -131,6 +143,8 @@ OTRO PC
    - Mientras alguien está conectado, el otro PC muestra un aviso arriba con un botón "Cortar".
    - Para que un PC no vuelva a entrar, elígelo en la ventana del agente y pulsa "Olvidar el elegido".
    - Esa ventana tiene también el historial de quién se conectó y cuándo.
+   - Mientras alguien está conectado, el agente no muestra códigos para emparejar otro PC: también
+     los vería quien está conectado.
    - No le des el código a nadie que te lo pida por teléfono o por mensaje.
    - No abras ese puerto hacia internet en el router. Solo es para la misma red.
 

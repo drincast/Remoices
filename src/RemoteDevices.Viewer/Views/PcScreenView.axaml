@@ -5,8 +5,15 @@
              xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
              x:Class="RemoteDevices.Viewer.Views.PcScreenView"
              x:DataType="vm:PcScreenViewModel">
-  <DockPanel Margin="16,12" IsVisible="{Binding Pc, Converter={x:Static ObjectConverters.IsNotNull}}">
-    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+  <UserControl.Styles>
+    <Style Selector="DockPanel#PcRoot"><Setter Property="Margin" Value="16,12" /></Style>
+    <Style Selector="DockPanel#PcRoot.full"><Setter Property="Margin" Value="0" /></Style>
+    <Style Selector="DockPanel#PcRoot.full WrapPanel#PcOptions"><Setter Property="Margin" Value="12,4" /></Style>
+    <Style Selector="Panel#PcPlace"><Setter Property="Margin" Value="0,12,0,0" /></Style>
+    <Style Selector="DockPanel#PcRoot.full Panel#PcPlace"><Setter Property="Margin" Value="0" /></Style>
+  </UserControl.Styles>
+  <DockPanel x:Name="PcRoot" Classes.full="{Binding IsFullScreen}" IsVisible="{Binding Pc, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" IsVisible="{Binding !IsFullScreen}">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
         <Button x:Name="PcToggle" Classes="accent" Command="{Binding ToggleCommand}" Content="{Binding ToggleText}" />
         <Button x:Name="PcForget" Command="{Binding AskForgetCommand}" Content="{x:Static t:UiText.PcForget}"
@@ -22,17 +29,37 @@
         <Button Command="{Binding KeepPcCommand}" Content="{x:Static t:UiText.Cancel}" />
       </WrapPanel>
     </StackPanel>
-    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" ItemSpacing="16" LineSpacing="8" IsVisible="{Binding Picture.Screens.Count}">
+    <!-- Los botones no toman el foco: después de usarlos, el teclado sigue yendo al otro PC. -->
+    <WrapPanel x:Name="PcOptions" DockPanel.Dock="Top" ItemSpacing="16" LineSpacing="8" IsVisible="{Binding Picture.Screens.Count}">
       <ComboBox x:Name="PcScreens" IsVisible="{Binding Picture.CanChoose}" ItemsSource="{Binding Picture.Screens}"
                 SelectedItem="{Binding Picture.Selected}" ToolTip.Tip="{x:Static t:UiText.PcScreenLabel}" />
-      <CheckBox x:Name="PcLight" IsChecked="{Binding Picture.IsLight}" Content="{x:Static t:UiText.PcLight}"
+      <CheckBox x:Name="PcControl" Focusable="False" IsChecked="{Binding Picture.IsControlling}" Content="{x:Static t:UiText.PcControl}"
+                ToolTip.Tip="{x:Static t:UiText.PcControlHelp}" />
+      <CheckBox x:Name="PcLight" Focusable="False" IsChecked="{Binding Picture.IsLight}" Content="{x:Static t:UiText.PcLight}"
                 ToolTip.Tip="{x:Static t:UiText.PcLightHelp}" />
+      <CheckBox x:Name="PcFullScreen" Focusable="False" IsChecked="{Binding IsFullScreen}" Content="{x:Static t:UiText.PcFullScreen}" />
+      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Picture.IsControlling}" ToolTip.Tip="{x:Static t:UiText.PcSendKeysHelp}">
+        <TextBlock VerticalAlignment="Center" Text="{x:Static t:UiText.PcSendKeys}" />
+        <ItemsControl x:Name="PcShortcuts" ItemsSource="{x:Static vm:PcShortcut.All}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PcShortcut">
+              <Button Focusable="False" Padding="8,4" FontSize="12" Content="{Binding Text}" CommandParameter="{Binding}"
+                      Command="{Binding $parent[UserControl].((vm:PcScreenViewModel)DataContext).Picture.SendKeysCommand}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
     </WrapPanel>
+    <TextBlock x:Name="PcInputProblem" DockPanel.Dock="Top" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+               IsVisible="{Binding Picture.InputProblem, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Picture.InputProblem}" />
     <SelectableTextBlock x:Name="PcStats" DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
-                         IsVisible="{Binding IsOn}" Text="{Binding Picture.Stats}" ToolTip.Tip="{x:Static t:UiText.PcStatsHelp}" />
-    <Panel>
+                         IsVisible="{Binding !IsFullScreen}" Text="{Binding Picture.Stats}" ToolTip.Tip="{x:Static t:UiText.PcStatsHelp}" />
+    <Panel x:Name="PcPlace">
       <video:PcView x:Name="PcPicture" IsVisible="{Binding Picture.HasPicture}" Surface="{Binding Picture.Surface}"
-                    RemoteCursor="{Binding Picture.Cursor}" />
+                    RemoteCursor="{Binding Picture.Cursor}" Input="{Binding Picture.Input}" />
       <TextBlock x:Name="PcPictureStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"
                  TextAlignment="Center" Text="{Binding Picture.Status}" />
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75"

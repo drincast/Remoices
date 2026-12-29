@@ -311,6 +311,9 @@ public sealed class AgentHost : IDisposable
             throw new LinkException(LinkProblem.NoNotice, "No se pudo mostrar el aviso.");
         }
 
+        // Quien está conectado ve esta pantalla: con el código a la vista podría emparejar otro PC sin permiso.
+        _options.Pairing.Close();
+
         visit.Pipe.Write(MessageType.Welcome, new Welcome(_options.Name).Write().Span);
         _options.History.Add(HistoryEvent.Connected, visit.Peer.Name, visit.Address);
         visit.Connected = true;

@@ -3,6 +3,7 @@ using RemoteDevices.Adb;
 using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Link;
+using RemoteDevices.Link.Messages.Input;
 using RemoteDevices.Link.Messages.Screen;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.ViewModels;
@@ -82,6 +83,14 @@ public static class UiText
     public const string PcLight = "Imagen ligera";
     public const string PcLightHelp =
         "A la mitad de tamaño: menos detalle, pero gasta menos en los dos PC y en la red. Sirve si el otro PC es lento o la imagen llega tarde.";
+    public const string PcControl = "Manejar con ratón y teclado";
+    public const string PcControlHelp =
+        "Haz clic en la imagen y escribe: lo que pulses va al otro PC. Sin esto solo se ve, sin riesgo de tocar nada.";
+    public const string PcFullScreen = "Pantalla completa";
+    public const string PcSendKeys = "Enviar:";
+    public const string PcSendKeysHelp =
+        "Este PC se queda con estas teclas antes de que lleguen a la app, y por eso hay botones. Ctrl+Alt+Supr solo se puede pulsar allí.";
+    public const string PcWindowsKey = "Tecla Windows";
     public const string PcStatsHelp =
         "Imagen: tamaño, imágenes por segundo y datos recibidos. Con la pantalla quieta el otro PC no envía nada.\n"
         + "Retraso: desde que el otro PC captura la imagen hasta que esta app la dibuja. Es una estimación.\n"
@@ -212,6 +221,15 @@ public static class UiText
             + "puede ver, así que hay que atenderla allí. La imagen vuelve sola.",
         ScreenState.Denied => "En el otro PC se dijo que no a compartir la pantalla. Para que pregunte otra vez, desconecta y vuelve a conectar.",
         _ => "El otro PC no puede mostrar su pantalla. El motivo queda en el registro del agente.",
+    };
+
+    public static string? PcInputState(InputState state) => state switch
+    {
+        InputState.Elevated =>
+            "La ventana activa del otro PC corre como administrador, y Windows no deja que el agente la maneje. Elige otra ventana allí, o ciérrala.",
+        InputState.Refused => "El otro PC no aceptó el ratón o el teclado. Puede tener delante una pantalla protegida.",
+        InputState.ViewOnly => "Ese PC solo deja ver su pantalla, no manejarla.",
+        _ => null,
     };
 
     public static string LiveEnded(string? problem) => $"El móvil dejó de enviar la pantalla. {problem}".TrimEnd();
