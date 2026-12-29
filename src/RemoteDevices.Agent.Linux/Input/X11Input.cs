@@ -22,8 +22,8 @@ public sealed class X11Input : IInputDevice
     private readonly Dictionary<char, byte> _characters = [];
     private IReadOnlyList<X11Monitor> _monitors = [];
     private long _listed = -MonitorsLast;
-    private int _turnedUp;
-    private int _turnedRight;
+    private WheelSteps _up;
+    private WheelSteps _right;
 
     /// <param name="display">Servidor X, o null para el de esta sesión.</param>
     /// <exception cref="InvalidOperationException">Este servidor X no deja simular el ratón ni el teclado.</exception>
@@ -81,8 +81,8 @@ public sealed class X11Input : IInputDevice
     public void Turn(int right, int up)
     {
         // En X11 la rueda son botones, y solo hay pasos enteros. Lo que sobra espera a completar uno.
-        Click(ref _turnedUp, up, WheelUp, WheelDown);
-        Click(ref _turnedRight, right, WheelRight, WheelLeft);
+        Click(_up.Add(up), WheelUp, WheelDown);
+        Click(_right.Add(right), WheelRight, WheelLeft);
         X11.Flush(_x.Display);
     }
 
@@ -147,11 +147,8 @@ public sealed class X11Input : IInputDevice
         _x.Dispose();
     }
 
-    private void Click(ref int turned, int more, uint forward, uint back)
+    private void Click(int steps, uint forward, uint back)
     {
-        turned += more;
-        int steps = turned / PointerWheel.Step;
-        turned -= steps * PointerWheel.Step;
         for (int step = Math.Abs(steps); step > 0; step--)
         {
             uint button = steps > 0 ? forward : back;

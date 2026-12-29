@@ -121,14 +121,26 @@ protección de copia sale en negro. HDR no se ha probado.
 ### En Linux
 
 Con X11 la copia va por memoria compartida (XShm) y solo cuando el servidor avisa de un cambio (XDamage). El puntero se lee
-aparte, igual que en Windows. Con Wayland el agente todavía no enseña nada: allí también suele haber un X, pero solo con los
-programas viejos y el resto en negro.
+aparte, igual que en Windows.
+
+Con Wayland un programa no puede mirar la pantalla por su cuenta: se le pide al portal del escritorio (`xdg-desktop-portal`), que
+pregunta a la persona. La imagen llega por PipeWire y el ratón y el teclado vuelven por el mismo permiso.
+
+- **El permiso.** Se pide cuando alguien quiere ver, y se comparte entre la imagen y el manejo. Si la persona deja que se
+  recuerde, el escritorio da una clave de un solo uso, que se guarda en un archivo que solo ella puede leer. Parar desde el
+  escritorio borra esa clave. Un permiso solo para ver no se recuerda, para que la próxima vez se pueda elegir manejar.
+- **Las pantallas.** El portal no dice cuáles hay hasta que hay permiso. Hasta entonces la lista tiene una.
+- **Pantalla ampliada en GNOME.** Con ampliación por fracciones, GNOME no acepta posiciones del ratón más allá del tamaño
+  ampliado y además las divide. `ScaledPointer` llega al lugar con una posición y un avance.
+- **La memoria** de PipeWire se copia, no se comparte con la tarjeta gráfica. Es lo que más gasta, y queda para la optimización.
+
+Se probó en GNOME 46 con pantallas virtuales. KDE y Sway usan el mismo portal, pero no se han probado; Sway solo deja ver.
 
 ## Manejar otro PC
 
 ```text
 visor: PcPointerInput ─┐
-       PcKeyboardInput ┴─> PcInput ══ TLS ══> InputFeature ─> IInputDevice (SendInput en Windows, XTEST en X11)
+       PcKeyboardInput ┴─> PcInput ══ TLS ══> InputFeature ─> IInputDevice (SendInput en Windows, XTEST en X11, portal en Wayland)
 ```
 
 - **Ratón.** La posición viaja como parte de la pantalla, no en píxeles, así que da igual a qué tamaño se vea. Si se mueve más
@@ -144,6 +156,9 @@ visor: PcPointerInput ─┐
 
 En X11, lo que el teclado del otro PC no puede escribir se pone un momento en una tecla que no exista, y se quita al terminar. Una
 tecla sostenida la repite el sistema de allí, así que el agente la suelta si el visor calla segundo y medio.
+
+En Wayland no se puede prestar una tecla: solo se escribe lo que tenga el teclado del otro PC, también con acentos en dos pasos.
+Un teclado inglés sin teclas de acento deja fuera `á` o `¿`, y esas letras se saltan.
 
 Límites en Windows: un programa normal no puede manejar una ventana que corre como administrador. Windows ignora las teclas sin
 decirlo, así que el agente mira qué ventana está activa y el visor lo explica. Tampoco puede mandar Ctrl+Alt+Supr. Un juego que lea

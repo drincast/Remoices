@@ -105,9 +105,7 @@ OTRO PC
    c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
    d. Pulsa "Conectar".
 
-   VER. Al conectar aparece la pantalla del otro PC. Si el otro es Linux, por ahora solo con una
-   sesión X11. Muchos Linux abren una sesión Wayland: al entrar con tu usuario, el engranaje de la
-   pantalla de inicio deja elegir otra, que suele llamarse "Xorg" o "X11".
+   VER. Al conectar aparece la pantalla del otro PC.
    Pantalla:       si el otro PC tiene varias, elige cuál ver.
    Imagen ligera:  manda la imagen a la mitad de tamaño. Sirve si la red va lenta.
    Si allí sale la pantalla de bloqueo o el aviso que pide permisos de administrador, Windows no
@@ -127,9 +125,24 @@ OTRO PC
      puedes abrir tú el agente allí con clic derecho > "Ejecutar como administrador". Quien se
      conecte manejaría entonces todo ese PC, así que hazlo solo mientras te haga falta.
 
+   SI EL OTRO PC ES UN LINUX CON WAYLAND, que es lo normal en los Ubuntu y Fedora de hoy:
+   - Al conectar, el escritorio de allí pregunta si compartes la pantalla. Alguien tiene que
+     contestar allí, así que la primera vez hazlo con ese PC al lado.
+   - En esa ventana elige la pantalla y activa "Permitir la interacción remota" (Allow Remote
+     Interaction). Sin eso solo se puede mirar, y la próxima vez vuelve a preguntar.
+   - Si activas también que lo recuerde, no vuelve a preguntar. Para que lo olvide, pulsa el botón
+     de dejar de compartir, arriba en la barra de ese escritorio, mientras estés conectado.
+   - Al escribir solo salen las letras que tenga el teclado de allí. Con un teclado inglés de
+     Estados Unidos no salen los acentos, la ñ ni el signo ¿.
+   - Se probó en GNOME, el escritorio de Ubuntu y Fedora, pero no en KDE ni en otros. En Sway solo
+     se puede mirar.
+   Si algo de esto falla, entra con una sesión X11: al poner tu usuario, el engranaje de la pantalla
+   de inicio deja elegirla, si ese Linux todavía la trae. Suele llamarse "Xorg" o "X11".
+
    El agente de Linux necesita Ubuntu 22.04, Debian 12, Fedora 35 o más nuevos. Usa bibliotecas que
    casi todos los escritorios ya traen. Si dice que falta alguna, en Ubuntu o Debian son:
-   sudo apt install libgtk-3-0 libxtst6 libxrandr2 libxdamage1
+   sudo apt install libgtk-3-0 libxtst6 libxrandr2 libxdamage1 libpipewire-0.3-0
+   En Ubuntu 24.04 o más nuevo la primera y la última se llaman libgtk-3-0t64 y libpipewire-0.3-0t64.
 
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 

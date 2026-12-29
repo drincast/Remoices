@@ -70,7 +70,7 @@ internal static class Program
             Notice = window,
             Log = log,
             Port = arguments.Port,
-            Features = Features(log),
+            Features = Features(paths, log),
         };
         using var host = new AgentHost(options);
         host.Start();
@@ -88,11 +88,11 @@ internal static class Program
 
     [SupportedOSPlatform("windows")]
     [SupportedOSPlatform("linux")]
-    private static IReadOnlyList<AgentFeatureFactory> Features(ILogger log)
+    private static IReadOnlyList<AgentFeatureFactory> Features(AgentPaths paths, ILogger log)
     {
         if (!OperatingSystem.IsWindows())
         {
-            return LinuxDesktop.Features(log);
+            return LinuxDesktop.Features(paths, log);
         }
 
         var screens = new WindowsScreens(log);
