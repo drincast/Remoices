@@ -10,7 +10,7 @@
     <string name="cancel">Cancelar</string>
 
     <string name="add_help">Escribe lo que muestra Remoices.Agent en el PC. El móvil y el PC tienen que estar en la misma red.</string>
-    <string name="add_address">Dirección del PC, como 192.168.1.20</string>
+    <string name="add_address">Dirección, como 192.168.1.20</string>
     <string name="add_code">Código de 8 cifras</string>
     <string name="add_pair">Emparejar</string>
     <string name="add_working">Emparejando…</string>

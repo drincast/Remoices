@@ -4,11 +4,10 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import remoices.link.messages.HeldKeys
 import remoices.link.messages.RemoteKey
-import remoices.pc.PcInput
 import remoices.pc.keyboard.RemoteText
 
 /** Las teclas de un teclado conectado al móvil, y las que el de la pantalla manda como teclas y no como texto. */
-class PcKeys(private val input: PcInput, val text: RemoteText) {
+class PcKeys(val text: RemoteText) {
     // El acento que se pulsó y espera a su letra.
     private var accent = 0
 
@@ -40,7 +39,7 @@ class PcKeys(private val input: PcInput, val text: RemoteText) {
         val joined = if (accent != 0) KeyCharacterMap.getDeadChar(accent, sign) else sign
         accent = 0
         text.finish()
-        input.type(String(Character.toChars(if (joined != 0) joined else sign)))
+        text.commit(String(Character.toChars(if (joined != 0) joined else sign)))
     }
 
     private val KeyEvent.isAltGr get() = metaState and KeyEvent.META_ALT_RIGHT_ON != 0 && !isCtrlPressed && unicodeChar != 0

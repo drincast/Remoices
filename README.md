@@ -381,7 +381,8 @@ dotnet run eng/package.cs
 ```
 
 Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, las instrucciones de uso y el
-repositorio completo en `remoices.bundle`. El agente va dentro, en la carpeta `agente`.
+repositorio completo en `remoices.bundle`. El agente va dentro, en la carpeta `agente`. Si están puestas `ANDROID_HOME` y las
+variables para [firmar la app](#firmarla), deja también el APK.
 
 El agente se compila con Native AOT, que da un programa más ligero, pero .NET solo sabe hacerlo para el sistema en el que
 se compila. El del otro sistema sale como un solo archivo con .NET dentro: hace lo mismo, y pesa y gasta algo más. Para tener

@@ -44,6 +44,8 @@ class PcPictureView(context: Context, attributes: AttributeSet) : FrameLayout(co
         addView(cursor)
         isFocusable = true
         isFocusableInTouchMode = true
+        // Con un teclado de verdad, Android pondría un velo gris encima de la pantalla del PC.
+        defaultFocusHighlightEnabled = false
         keepScreenOn = true
         video.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) = surfaceReady(Surface(texture))
@@ -62,7 +64,7 @@ class PcPictureView(context: Context, attributes: AttributeSet) : FrameLayout(co
     /** Los dedos y el teclado van a este PC. */
     fun control(input: PcInput): RemoteText {
         val text = RemoteText(input, modifiers) { inputMethods.restartInput(this) }
-        keys = PcKeys(input, text)
+        keys = PcKeys(text)
         gestures = TouchGestures(
             input,
             viewport,

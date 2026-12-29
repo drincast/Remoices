@@ -43,8 +43,13 @@ internal class KeyBar(private val bar: ViewGroup, private val modifiers: Modifie
     fun refresh() {
         for ((key, button) in marked) {
             val isOn = modifiers.held and key != 0
-            val color = if (modifiers.isLocked(key)) R.color.key_locked else R.color.key_once
-            button.backgroundTintList = if (isOn) ColorStateList.valueOf(bar.context.getColor(color)) else null
+            // Sin ningún color la tecla quedaría blanca, con las letras también blancas.
+            val color = when {
+                !isOn -> R.color.key_plain
+                modifiers.isLocked(key) -> R.color.key_locked
+                else -> R.color.key_once
+            }
+            button.backgroundTintList = ColorStateList.valueOf(bar.context.getColor(color))
             button.isSelected = isOn
         }
     }

@@ -3,6 +3,7 @@
     <color name="icon_back">#1F5FBF</color>
     <color name="bar_back">#CC202020</color>
     <color name="bar_text">#FFFFFF</color>
+    <color name="key_plain">#5A595B</color>
     <color name="key_once">#1F5FBF</color>
     <color name="key_locked">#C2571A</color>
 </resources>
