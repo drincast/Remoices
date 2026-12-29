@@ -54,6 +54,9 @@ internal static unsafe partial class XExtensions
     [LibraryImport(Fixes, EntryPoint = "XFixesGetCursorImage")]
     public static partial CursorImage* FixesGetCursorImage(nint display);
 
+    [LibraryImport(Fixes, EntryPoint = "XFixesSelectSelectionInput")]
+    public static partial void FixesSelectSelectionInput(nint display, nuint window, nuint selection, nuint mask);
+
     [LibraryImport(RandR, EntryPoint = "XRRQueryExtension")]
     public static partial int RandRQueryExtension(nint display, out int firstEvent, out int firstError);
 

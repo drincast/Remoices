@@ -1,6 +1,8 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Clipboard;
+using RemoteDevices.Agent.Tests;
 using RemoteDevices.Link;
 using RemoteDevices.Link.Identity;
 using RemoteDevices.Link.Pairing;
@@ -92,7 +94,7 @@ public sealed class PcViewModelTests : IDisposable
     public async Task Forgets_only_after_asking()
     {
         _pcs.Known.Trust(StubPcs.Peer("Portátil"));
-        using var screen = new PcScreenViewModel(_pcs) { Pc = _list.Items[0] };
+        using var screen = PcSharing.Screen(_pcs, _list.Items[0]);
 
         screen.AskForgetCommand.Execute(null);
         Assert.Equal(UiText.PcForgetQuestion("Portátil"), screen.Question);
@@ -122,13 +124,14 @@ public sealed class PcViewModelTests : IDisposable
             Notice = new AlwaysShown(),
             Log = NullLogger.Instance,
             Port = 0,
+            Features = [session => new ClipboardFeature(session, new StubClipboardDevice(), NullLogger.Instance)],
         });
         host.Start();
         var connector = new PcConnector(() => viewerKey, new PeerStore(Path.Combine(folder, "pcs.json")), "Visor", TimeProvider.System);
         pairing.Open();
         TrustedPeer torre = await connector.PairAsync(
             new PcAddress(IPAddress.Loopback.ToString(), host.Port), pairing.Current!.Code, CancellationToken.None);
-        using var screen = new PcScreenViewModel(connector) { Pc = new PcViewModel(torre) };
+        using var screen = PcSharing.Screen(connector, new PcViewModel(torre));
 
         screen.ToggleCommand.Execute(null);
         await Eventually.TrueAsync(() => screen.Picture.Status == UiText.PcWaitingScreen);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using RemoteDevices.Link.Identity;
+using RemoteDevices.Link.Messages.Files;
 using RemoteDevices.Link.Pairing;
 using RemoteDevices.Link.Transport;
 
@@ -13,6 +14,10 @@ public static class AgentText
     public const string HistoryTitle = "Historial de conexiones";
     public const string Forget = "Olvidar el elegido";
     public const string Cut = "Cortar";
+    public const string SendFile = "Enviar un archivo…";
+    public const string PickFile = "Elige el archivo que quieres enviar";
+    public const string PickFileAccept = "Enviar";
+    public const string PickFileCancel = "Cancelar";
     public const string NoticeTitle = "RemoteDevices: conexión abierta";
 
     public const string ShowCode = "Emparejar un PC…";
@@ -36,6 +41,33 @@ public static class AgentText
     public static string Notice(string peer) => $"{peer} está viendo y manejando este PC";
 
     public static string Connected(string peer) => $"Conectado ahora: {peer}";
+
+    public static string Receiving(string name, long bytes, long size, string peer) => $"Llega {name} de {peer}: {Percent(bytes, size)} %";
+
+    public static string Received(string name, string folder) => $"Llegó {name}. Está en {folder}";
+
+    public static string NotReceived(string name, FileProblem? problem) => problem switch
+    {
+        null => $"No llegó {name}: se canceló o se cortó la conexión.",
+        FileProblem.NoSpace => $"No llegó {name}: no queda sitio en el disco.",
+        _ => $"No llegó {name}: no se pudo escribir en la carpeta.",
+    };
+
+    public static string WaitingFor(string name, string peer) => $"Esperando a que {peer} acepte {name}";
+
+    public static string Sending(string name, long bytes, long size, string peer) => $"Enviando {name} a {peer}: {Percent(bytes, size)} %";
+
+    public static string Sent(string name, string peer) => $"{peer} ya tiene {name}";
+
+    public static string NotSent(string name, string peer, FileProblem? problem) => problem switch
+    {
+        null => $"No se envió {name}: se cortó la conexión.",
+        FileProblem.Declined => $"{peer} no quiso {name}.",
+        FileProblem.NoSpace => $"No se envió {name}: a {peer} no le queda sitio en el disco.",
+        _ => $"No se envió {name}: {peer} no lo pudo guardar.",
+    };
+
+    public static string Unreadable(string name) => $"No se envió {name}: no se pudo leer.";
 
     public static string Machine(string name, IReadOnlyList<string> addresses, int port)
     {
@@ -72,11 +104,15 @@ public static class AgentText
             HistoryEvent.Paired => $"Se emparejó {entry.Name}",
             HistoryEvent.PairingFailed => $"No se pudo emparejar {entry.Name}",
             HistoryEvent.Refused => $"No se dejó entrar a {entry.Name}",
+            HistoryEvent.ReceivedFiles => $"{entry.Name} dejó archivos en este PC",
+            HistoryEvent.SentFiles => $"Se enviaron archivos a {entry.Name}",
             _ => $"Se olvidó {entry.Name}",
         };
         string from = entry.Address is null ? string.Empty : $"  [{entry.Address}]";
         return $"{entry.At:dd/MM HH:mm}  {what}{from}";
     }
+
+    private static long Percent(long bytes, long size) => size == 0 ? 100 : (long)(100.0 * bytes / size);
 
     private static string Lasted(TimeSpan? duration) => duration switch
     {

@@ -21,6 +21,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
     private readonly nint _machine;
     private readonly nint _status;
     private readonly nint _cutMain;
+    private readonly nint _files;
     private readonly nint _code;
     private readonly nint _pairingHelp;
     private readonly nint _pairing;
@@ -29,6 +30,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
     private readonly nint _problem;
     private readonly nint _notice;
     private readonly nint _noticeText;
+    private readonly nint _sendFile;
     private IAgentActions? _actions;
     private IReadOnlyList<PeerRow> _peerRows = [];
     private IReadOnlyList<string> _historyRows = [];
@@ -63,6 +65,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         _status = Label(row, expand: true);
         _cutMain = Button(row, AgentText.Cut, &OnCut);
         Gtk.WidgetSetSensitive(_cutMain, 0);
+        _files = Label(page);
         _pairingHelp = Label(page);
         _code = Label(page);
         _pairing = Button(page, AgentText.ShowCode, &OnPairing);
@@ -86,6 +89,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         nint bar = Gtk.BoxNew(Gtk.OrientationHorizontal, 12);
         Gtk.ContainerAdd(_notice, bar);
         _noticeText = Label(bar, expand: true);
+        _sendFile = Button(bar, AgentText.SendFile, &OnSendFile);
         Button(bar, AgentText.Cut, &OnCut);
         Gtk.SignalConnect(_notice, "delete-event", (delegate* unmanaged<nint, nint, nint, int>)&OnNoticeClosing, 0, 0, 0);
         Gtk.SignalConnect(_notice, "map-event", (delegate* unmanaged<nint, nint, nint, int>)&OnNoticeMapped, 0, 0, 0);
@@ -108,6 +112,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         _actions = actions;
         Gtk.WidgetShowAll(_window);
         Gtk.WidgetHide(_code);
+        Gtk.WidgetHide(_files);
         Gtk.WidgetHide(_problem);
         Gtk.Main();
     }
@@ -119,6 +124,8 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         ArgumentNullException.ThrowIfNull(view);
         Bold(_machine, view.Machine);
         Gtk.LabelSetText(_status, view.Status);
+        Gtk.LabelSetText(_files, view.Files);
+        Gtk.WidgetSetVisible(_files, view.Files.Length > 0 ? 1 : 0);
         Gtk.LabelSetMarkup(_code, $"<span size=\"xx-large\" weight=\"bold\">{view.Code}</span>");
         Gtk.WidgetSetVisible(_code, view.Code.Length > 0 ? 1 : 0);
         Gtk.LabelSetText(_pairingHelp, view.PairingHelp);
@@ -172,6 +179,9 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
 
     [UnmanagedCallersOnly]
     private static void OnCut(nint widget, nint data) => Guard(static w => w._actions?.Cut());
+
+    [UnmanagedCallersOnly]
+    private static void OnSendFile(nint widget, nint data) => Guard(static w => w.AskFile());
 
     [UnmanagedCallersOnly]
     private static void OnForget(nint widget, nint data) => Guard(static w => w.ForgetSelected());
@@ -272,13 +282,30 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         }
     }
 
+    private void AskFile()
+    {
+        // Una sola pregunta a la vez.
+        Gtk.WidgetSetSensitive(_sendFile, 0);
+        try
+        {
+            if (FilePicker.Ask() is { } path)
+            {
+                _actions?.SendFile(path);
+            }
+        }
+        finally
+        {
+            Gtk.WidgetSetSensitive(_sendFile, 1);
+        }
+    }
+
     private void PlaceNotice()
     {
         // En Wayland es el escritorio quien coloca las ventanas; allí él pone además su propia señal.
         nint display = Gdk.DisplayGetDefault();
         nint monitor = Gdk.DisplayGetPrimaryMonitor(display);
         Gdk.MonitorGetWorkArea(monitor == 0 ? Gdk.DisplayGetMonitor(display, 0) : monitor, out Gdk.Rectangle area);
-        const int width = 460;
+        const int width = 560;
         Gtk.WidgetSetSizeRequest(_notice, Math.Min(width, area.Width), -1);
         Gtk.WindowMove(_notice, area.X + Math.Max(0, (area.Width - width) / 2), area.Y);
     }

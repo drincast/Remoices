@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Clipboard;
 using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
+using RemoteDevices.Agent.Linux.Clipboard;
 using RemoteDevices.Agent.Linux.Input;
 using RemoteDevices.Agent.Linux.Portal;
 using RemoteDevices.Agent.Linux.Screen;
@@ -27,7 +29,13 @@ public static class LinuxDesktop
             var desktop = new WaylandDesktop(paths.Permission, log);
             var wayland = new WaylandScreens(desktop);
             var keyboard = new WaylandKeyboard(GtkKeyboard.Find);
-            return [session => new InputFeature(session, new WaylandInput(desktop, keyboard, IsGnome), log), session => new ScreenFeature(session, wayland, log)];
+            var shared = new WaylandClipboard(desktop);
+            return
+            [
+                session => new InputFeature(session, new WaylandInput(desktop, keyboard, IsGnome), log),
+                session => new ScreenFeature(session, wayland, log),
+                session => new ClipboardFeature(session, shared, log),
+            ];
         }
 
         var screens = new X11Screens();
@@ -38,10 +46,16 @@ public static class LinuxDesktop
         catch (Exception error) when (error is InvalidOperationException or DllNotFoundException)
         {
             log.LogWarning(error, "No se puede ver este escritorio");
-            return [];
+            return [session => new ClipboardFeature(session, new NoClipboard(), log)];
         }
 
-        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, OpenInput(log), log)];
+        var clipboard = new X11Clipboard();
+        return
+        [
+            session => new ScreenFeature(session, screens, log),
+            session => new InputFeature(session, OpenInput(log), log),
+            session => new ClipboardFeature(session, clipboard, log),
+        ];
     }
 
     /// <summary>Si no se puede manejar, al menos que se vea.</summary>

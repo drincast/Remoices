@@ -8,6 +8,9 @@ public interface IAgentActions
     void Forget(string peerId);
 
     void Cut();
+
+    /// <summary>Ofrece un archivo de este PC a quien está conectado.</summary>
+    void SendFile(string path);
 }
 
 /// <summary>

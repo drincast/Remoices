@@ -3,7 +3,7 @@ using RemoteDevices.Viewer.Services;
 
 namespace RemoteDevices.Viewer.ViewModels;
 
-/// <summary>Lo que se comparte entre el móvil y el PC. Cada cambio se guarda.</summary>
+/// <summary>Lo que se comparte entre este PC y el móvil u otro PC. Cada cambio se guarda.</summary>
 public sealed partial class PreferencesViewModel : ObservableObject
 {
     private readonly ISettingsStore<Preferences> _store;

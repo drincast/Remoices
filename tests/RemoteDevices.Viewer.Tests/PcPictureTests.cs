@@ -8,6 +8,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
+using RemoteDevices.Agent.Core.Clipboard;
 using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Tests;
 using RemoteDevices.Link.Identity;
@@ -25,7 +26,9 @@ public sealed class PcPictureTests : IDisposable
     private readonly StubScreens _screens = new();
     private readonly AgentFixture _agent;
 
-    public PcPictureTests() => _agent = new AgentFixture(session => new ScreenFeature(session, _screens, NullLogger.Instance));
+    public PcPictureTests() => _agent = new AgentFixture(
+        session => new ScreenFeature(session, _screens, NullLogger.Instance),
+        session => new ClipboardFeature(session, new StubClipboardDevice(), NullLogger.Instance));
 
     public void Dispose() => _agent.Dispose();
 
@@ -112,7 +115,7 @@ public sealed class PcPictureTests : IDisposable
     private async Task<(Window Window, PcScreenViewModel View)> OpenAsync()
     {
         TrustedPeer peer = await _agent.PairAsync();
-        var view = new PcScreenViewModel(_agent.Viewer) { Pc = new PcViewModel(peer) };
+        var view = PcSharing.Screen(_agent.Viewer, new PcViewModel(peer));
         var window = new Window { Width = 800, Height = 700, Content = new PcScreenView { DataContext = view } };
         window.Show();
         view.ToggleCommand.Execute(null);

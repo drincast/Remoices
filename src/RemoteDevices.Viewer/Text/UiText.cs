@@ -3,6 +3,8 @@ using RemoteDevices.Adb;
 using RemoteDevices.Adb.Wireless;
 using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Link;
+using RemoteDevices.Link.Messages.Clipboard;
+using RemoteDevices.Link.Messages.Files;
 using RemoteDevices.Link.Messages.Input;
 using RemoteDevices.Link.Messages.Screen;
 using RemoteDevices.Video;
@@ -95,6 +97,15 @@ public static class UiText
         "Imagen: tamaño, imágenes por segundo y datos recibidos. Con la pantalla quieta el otro PC no envía nada.\n"
         + "Retraso: desde que el otro PC captura la imagen hasta que esta app la dibuja. Es una estimación.\n"
         + "Red: lo que tarda un mensaje en ir y volver. Este PC: lo que gasta esta app aquí.";
+    public const string PcShareClipboardHelp =
+        "Lo que copies en un PC queda copiado también en el otro, mientras estés conectado y puedas manejarlo.\n"
+        + "Eso incluye contraseñas, si las copias. Apagado, nada copiado pasa de uno a otro. Solo texto.";
+    public const string PcClipboardTooLong = "El texto que copiaste es demasiado largo para enviarlo al otro PC. No se envió nada.";
+    public const string PcSendHelp = "También puedes arrastrarlos hasta esta ventana. Quedan en la carpeta Descargas/RemoteDevices del otro PC.";
+    public const string PcSendTitle = "Elige los archivos para el otro PC";
+    public const string PcSendDrop = "Suelta para enviar al otro PC";
+    public const string PcSave = "Guardar";
+    public const string PcDecline = "No guardar";
     public const string PcForget = "Olvidar este PC";
     public const string PcForgetHelp =
         "Quita ese PC de la lista. Para que él tampoco deje entrar a este, olvídalo también en su agente.";
@@ -221,6 +232,48 @@ public static class UiText
             + "puede ver, así que hay que atenderla allí. La imagen vuelve sola.",
         ScreenState.Denied => "En el otro PC se dijo que no a compartir la pantalla. Para que pregunte otra vez, desconecta y vuelve a conectar.",
         _ => "El otro PC no puede mostrar su pantalla. El motivo queda en el registro del agente.",
+    };
+
+    public static string? PcClipboardState(ClipboardState state) => state switch
+    {
+        ClipboardState.Unavailable => "El otro PC no deja compartir el portapapeles.",
+        ClipboardState.TooLong => "El texto que copiaste en el otro PC es demasiado largo, y no llegó aquí.",
+        _ => null,
+    };
+
+    public static string PcSending(string name, int waiting) =>
+        $"Enviando {name}…" + (waiting > 0 ? $" Faltan {waiting} más." : string.Empty);
+
+    public static string PcSent(string name, string final) =>
+        name == final ? $"{name} ya está en el otro PC." : $"{name} ya está en el otro PC como «{final}».";
+
+    public static string PcNotSent(string name, FileProblem problem) => $"No se pudo enviar {name}. " + problem switch
+    {
+        FileProblem.Declined => "El otro PC no lo quiso.",
+        FileProblem.NoSpace => "Al otro PC no le queda sitio en el disco.",
+        _ => "El otro PC no lo pudo guardar.",
+    };
+
+    public static string PcSaveQuestion(string peer, string name, long size, string folder) =>
+        $"{peer} quiere enviarte {name} ({Size(size)}). ¿Guardarlo en {folder}?";
+
+    public static string PcArriving(string name) => $"Llega {name}…";
+
+    public static string PcArrived(string name, string folder) => $"Llegó {name}. Está en {folder}";
+
+    public static string PcNotArrived(string name, FileProblem? problem) => problem switch
+    {
+        null => $"No llegó {name}: lo cancelaron o se cortó la conexión.",
+        FileProblem.NoSpace => $"No llegó {name}: no queda sitio en el disco.",
+        _ => $"No llegó {name}: no se pudo escribir en la carpeta.",
+    };
+
+    public static string Size(long bytes) => bytes switch
+    {
+        < 1000 => $"{bytes} bytes",
+        < 1_000_000 => $"{bytes / 1e3:F0} kB",
+        < 1_000_000_000 => $"{bytes / 1e6:F1} MB",
+        _ => $"{bytes / 1e9:F1} GB",
     };
 
     public static string? PcInputState(InputState state) => state switch

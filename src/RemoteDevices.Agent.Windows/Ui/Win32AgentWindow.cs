@@ -17,6 +17,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
     private const int ForgetId = 102;
     private const int CutId = 103;
     private const int CutMainId = 104;
+    private const int SendFileId = 105;
 
     private const string MainClass = "RemoteDevicesAgent";
     private const string NoticeClass = "RemoteDevicesNotice";
@@ -31,6 +32,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
     private readonly nint _machine;
     private readonly nint _status;
     private readonly nint _cutMain;
+    private readonly nint _files;
     private readonly nint _code;
     private readonly nint _pairingHelp;
     private readonly nint _pairing;
@@ -43,6 +45,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
     private readonly nint _notice;
     private readonly nint _noticeText;
     private readonly nint _noticeCut;
+    private readonly nint _sendFile;
     private Fonts _fonts;
     private uint _dpi;
     private IAgentActions? _actions;
@@ -67,10 +70,11 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
 
         _window = User32.CreateWindowEx(
             0, MainClass, AgentText.WindowTitle, User32.WsOverlappedWindow,
-            unchecked((int)0x80000000), 0, Scale(560), Scale(620), 0, 0, Kernel32.GetModuleHandle(0), 0);
+            unchecked((int)0x80000000), 0, Scale(560), Scale(670), 0, 0, Kernel32.GetModuleHandle(0), 0);
         _machine = Child("STATIC", 0, 0);
         _status = Child("STATIC", 0, 0);
         _cutMain = Child("BUTTON", CutMainId, User32.WsTabStop, AgentText.Cut);
+        _files = Child("STATIC", 0, 0);
         _code = Child("STATIC", 0, 0);
         _pairingHelp = Child("STATIC", 0, 0);
         _pairing = Child("BUTTON", PairingId, User32.WsTabStop, AgentText.ShowCode);
@@ -85,6 +89,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
             User32.WsExTopmost | User32.WsExToolWindow | User32.WsExNoActivate, NoticeClass, AgentText.NoticeTitle,
             User32.WsPopup | User32.WsBorder, 0, 0, 10, 10, 0, 0, Kernel32.GetModuleHandle(0), 0);
         _noticeText = Child("STATIC", 0, 0, parent: _notice);
+        _sendFile = Child("BUTTON", SendFileId, 0, AgentText.SendFile, _notice);
         _noticeCut = Child("BUTTON", CutId, 0, AgentText.Cut, _notice);
         if (_window == 0 || _notice == 0 || _noticeCut == 0)
         {
@@ -120,6 +125,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
         ArgumentNullException.ThrowIfNull(view);
         User32.SetWindowText(_machine, view.Machine);
         User32.SetWindowText(_status, view.Status);
+        User32.SetWindowText(_files, view.Files);
         User32.SetWindowText(_code, view.Code);
         User32.SetWindowText(_pairingHelp, view.PairingHelp);
         User32.SetWindowText(_pairing, view.PairingButton);
@@ -271,6 +277,21 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
             case CutId or CutMainId:
                 _actions?.Cut();
                 break;
+            case SendFileId:
+                AskFile();
+                break;
+        }
+    }
+
+    private void AskFile()
+    {
+        // Una sola pregunta a la vez.
+        User32.EnableWindow(_sendFile, 0);
+        string? path = FilePicker.Ask();
+        User32.EnableWindow(_sendFile, 1);
+        if (path is not null)
+        {
+            _actions?.SendFile(path);
         }
     }
 
@@ -294,6 +315,8 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
         y += line + gap;
         Move(_status, margin, y + Scale(4), width - cut - gap, line * 2);
         Move(_cutMain, margin + width - cut, y, cut, button);
+        y += (line * 2) + gap;
+        Place(_files, y, line * 2, width);
         y += (line * 2) + gap;
         Place(_pairingHelp, y, line * 3, width);
         y += (line * 3) + gap;
@@ -332,11 +355,13 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
     {
         Rect area;
         User32.SystemParametersInfo(0x0030, 0, &area, 0);
-        int width = Math.Min(Scale(460), area.Width);
+        int width = Math.Min(Scale(560), area.Width);
         int height = Scale(44);
         int cut = Scale(90);
+        int send = Scale(140);
         int margin = Scale(8);
-        User32.MoveWindow(_noticeText, margin, Scale(12), width - cut - (3 * margin), Scale(22), 1);
+        User32.MoveWindow(_noticeText, margin, Scale(12), width - cut - send - (4 * margin), Scale(22), 1);
+        User32.MoveWindow(_sendFile, width - cut - send - (2 * margin), Scale(7), send, Scale(28), 1);
         User32.MoveWindow(_noticeCut, width - cut - margin, Scale(7), cut, Scale(28), 1);
         User32.SetWindowPos(
             _notice, User32.HwndTopmost, area.Left + ((area.Width - width) / 2), area.Top, width, height,
@@ -345,7 +370,7 @@ public sealed unsafe class Win32AgentWindow : IAgentWindow
 
     private void ApplyFonts()
     {
-        foreach (nint control in (ReadOnlySpan<nint>)[_status, _pairingHelp, _pairing, _cutMain, _peers, _forget, _history, _noticeCut])
+        foreach (nint control in (ReadOnlySpan<nint>)[_status, _files, _pairingHelp, _pairing, _cutMain, _peers, _forget, _history, _sendFile, _noticeCut])
         {
             User32.SendMessage(control, User32.WmSetFont, _fonts.Normal, 1);
         }

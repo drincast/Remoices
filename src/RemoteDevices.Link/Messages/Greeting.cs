@@ -11,8 +11,8 @@ public enum HelloIntent : byte
 /// <summary>Primer mensaje del visor.</summary>
 public sealed record Hello(HelloIntent Intent, string Name)
 {
-    /// <summary>Cambia cuando dos versiones ya no se entienden.</summary>
-    public const ushort ProtocolVersion = 1;
+    /// <summary>Cambia cuando dos versiones ya no se entienden. La 2 agregó el portapapeles y los archivos.</summary>
+    public const ushort ProtocolVersion = 2;
 
     public ReadOnlyMemory<byte> Write() =>
         new PayloadWriter().U16(ProtocolVersion).Byte((byte)Intent).Text(Name).Written;

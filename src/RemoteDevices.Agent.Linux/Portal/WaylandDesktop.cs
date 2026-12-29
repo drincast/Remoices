@@ -24,6 +24,9 @@ internal sealed class WaylandDesktop(string permissionFile, ILogger log, string?
     private CancellationTokenSource _stop = new();
     private int _users;
 
+    /// <summary>Acaba de haber permiso.</summary>
+    public event Action<PortalSession>? Opened;
+
     /// <summary>La sesión, si ya hay permiso.</summary>
     public PortalSession? Session
     {
@@ -86,7 +89,12 @@ internal sealed class WaylandDesktop(string permissionFile, ILogger log, string?
 
         // Quien para esto desde su escritorio espera que la próxima vez se le pregunte.
         session.Closed.Register(() => WritePermission(null));
-        log.LogInformation("El escritorio dejó ver {Count} pantallas. Se puede manejar: {CanControl}", session.Screens.Count, session.CanControl);
+        log.LogInformation(
+            "El escritorio dejó ver {Count} pantallas. Se puede manejar: {CanControl}. Portapapeles: {HasClipboard}",
+            session.Screens.Count,
+            session.CanControl,
+            session.Clipboard is not null);
+        Opened?.Invoke(session);
         return session;
     }
 

@@ -1,10 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using RemoteDevices.Viewer.Text;
 
 namespace RemoteDevices.Viewer.Services;
 
-/// <summary>Un archivo del PC que el usuario quiere llevar al móvil.</summary>
+/// <summary>Un archivo del PC que el usuario quiere enviar.</summary>
 public sealed record OutgoingFile(string Name, Func<Task<Stream>> OpenAsync)
 {
     public bool IsApp => Name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
@@ -23,7 +22,7 @@ public interface IFilePicker
 }
 
 /// <summary>Usa el diálogo del sistema.</summary>
-public sealed class FilePicker(Func<TopLevel?> window) : IFilePicker
+public sealed class FilePicker(Func<TopLevel?> window, string title) : IFilePicker
 {
     public async Task<IReadOnlyList<OutgoingFile>> PickAsync()
     {
@@ -33,7 +32,7 @@ public sealed class FilePicker(Func<TopLevel?> window) : IFilePicker
         }
 
         IReadOnlyList<IStorageFile> files = await storage.OpenFilePickerAsync(
-            new FilePickerOpenOptions { Title = UiText.SendTitle, AllowMultiple = true });
+            new FilePickerOpenOptions { Title = title, AllowMultiple = true });
         return [.. files.Select(OutgoingFile.From)];
     }
 }
