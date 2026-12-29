@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">RemoteDevices</string>
+
+    <string name="pcs_title">Mis PC</string>
+    <string name="pcs_empty">Todavía no hay ningún PC.\n\nEn el PC, abre RemoteDevices.Agent y pulsa «Emparejar un equipo…». Después toca aquí «Agregar un PC».</string>
+    <string name="pcs_add">Agregar un PC</string>
+    <string name="pc_forget">Olvidar</string>
+    <string name="pc_forget_question">¿Olvidar %s? Para volver a conectarte tendrás que emparejarlo otra vez.</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back">Volver</string>
+
+    <string name="add_help">Escribe lo que muestra RemoteDevices.Agent en el PC. El móvil y el PC tienen que estar en la misma red.</string>
+    <string name="add_address">Dirección del PC, como 192.168.1.20</string>
+    <string name="add_code">Código de 8 cifras</string>
+    <string name="add_pair">Emparejar</string>
+    <string name="add_working">Emparejando…</string>
+    <string name="add_bad_address">Esa dirección no es válida. Cópiala como la muestra el PC.</string>
+    <string name="add_bad_code">El código tiene 8 cifras.</string>
+
+    <string name="remote_connecting">Conectando con %s…</string>
+    <string name="remote_waiting">Esperando la pantalla del PC…</string>
+    <string name="remote_again">Volver a conectar</string>
+    <string name="remote_keyboard">Teclado</string>
+    <string name="remote_screen">Pantalla</string>
+    <string name="remote_light">Imagen ligera</string>
+    <string name="remote_exit">Salir</string>
+    <string name="remote_menu">Más</string>
+    <string name="remote_screen_choice">%1$s (%2$d×%3$d)</string>
+    <string name="remote_picture">Pantalla de %s. Un toque es un clic; dejar el dedo quieto, el clic derecho.</string>
+    <string name="remote_video_failed">Este móvil no pudo mostrar el video del PC.</string>
+
+    <string name="screen_asking">El PC está preguntando si deja ver su pantalla. Acéptalo allí.</string>
+    <string name="screen_protected">El PC muestra una pantalla protegida: el bloqueo de Windows o un permiso de administrador. Ningún programa normal la puede ver, así que hay que atenderla allí. La imagen vuelve sola.</string>
+    <string name="screen_denied">En el PC se dijo que no a compartir la pantalla. Para que pregunte otra vez, sal y vuelve a conectar.</string>
+    <string name="screen_failed">El PC no puede mostrar su pantalla. El motivo queda en el registro del agente.</string>
+
+    <string name="input_elevated">La ventana activa del PC corre como administrador, y Windows no deja que el agente la maneje. Elige otra ventana allí, o ciérrala.</string>
+    <string name="input_refused">El PC no aceptó el ratón o el teclado. Puede tener delante una pantalla protegida.</string>
+    <string name="input_view_only">Ese PC solo deja ver su pantalla, no manejarla.</string>
+
+    <string name="problem_unreachable">No responde nadie en esa dirección. Revisa que el PC esté encendido, con RemoteDevices.Agent abierto y en la misma red. Si es un Windows, su cortafuegos tiene que permitirlo.</string>
+    <string name="problem_protocol">Lo que responde en esa dirección no es RemoteDevices, o mandó algo que no se entiende.</string>
+    <string name="problem_version">El PC y el móvil tienen versiones distintas de RemoteDevices. Actualiza los dos.</string>
+    <string name="problem_not_paired">Ese PC ya no reconoce a este móvil. Olvídalo y agrégalo otra vez.</string>
+    <string name="problem_wrong_machine">En esa dirección responde un PC distinto del que emparejaste, y no se le mandó nada. Si cambió de dirección, agrégalo otra vez.</string>
+    <string name="problem_pairing_closed">El PC no está mostrando un código. Pulsa allí «Emparejar un equipo…».</string>
+    <string name="problem_wrong_code">El código no coincide. Revísalo en el PC: al tercer fallo hay que pedir otro.</string>
+    <string name="problem_busy">Ese PC ya está atendiendo a otro equipo.</string>
+    <string name="problem_no_notice">El PC no pudo mostrar el aviso de que hay alguien conectado, y sin él no deja entrar.</string>
+    <string name="problem_closed">Se cortó la conexión.</string>
+    <string name="problem_key">No se pudo abrir la clave de este móvil. Cierra la app y vuelve a abrirla; si sigue igual, reinicia el móvil.</string>
+
+    <string name="key_escape" translatable="false">Esc</string>
+    <string name="key_tab" translatable="false">Tab</string>
+    <string name="key_control" translatable="false">Ctrl</string>
+    <string name="key_alt" translatable="false">Alt</string>
+    <string name="key_shift">Mayús</string>
+    <string name="key_windows" translatable="false">Win</string>
+    <string name="key_delete">Supr</string>
+    <string name="key_home">Inicio</string>
+    <string name="key_end">Fin</string>
+    <string name="key_page_up">Re Pág</string>
+    <string name="key_page_down">Av Pág</string>
+    <string name="key_left" translatable="false">←</string>
+    <string name="key_up" translatable="false">↑</string>
+    <string name="key_down" translatable="false">↓</string>
+    <string name="key_right" translatable="false">→</string>
+</resources>

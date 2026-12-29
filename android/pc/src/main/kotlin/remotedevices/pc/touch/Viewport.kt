@@ -27,9 +27,14 @@ class Viewport {
     val scale: Double
         get() = if (isReady) min(viewWidth / pictureWidth, viewHeight / pictureHeight) * zoom else 0.0
 
-    val left: Double get() = viewWidth / 2 - centerX * pictureWidth * scale
+    /** Tamaño y sitio de la pantalla del PC entera, en píxeles de la vista. Puede salirse de ella. */
+    val width: Double get() = pictureWidth * scale
 
-    val top: Double get() = viewHeight / 2 - centerY * pictureHeight * scale
+    val height: Double get() = pictureHeight * scale
+
+    val left: Double get() = viewWidth / 2 - centerX * width
+
+    val top: Double get() = viewHeight / 2 - centerY * height
 
     val isZoomed: Boolean get() = zoom > 1.0
 
@@ -59,8 +64,8 @@ class Viewport {
 
     fun pan(x: Double, y: Double) {
         if (!isReady) return
-        centerX -= x / (pictureWidth * scale)
-        centerY -= y / (pictureHeight * scale)
+        centerX -= x / width
+        centerY -= y / height
         keepInside()
     }
 
@@ -77,17 +82,17 @@ class Viewport {
 
     /** Dónde cae en la pantalla del PC un punto de la vista. Entre 0 y 1 si está dentro. */
     fun locate(x: Double, y: Double): Point =
-        if (isReady) Point((x - left) / (pictureWidth * scale), (y - top) / (pictureHeight * scale)) else Point(0.0, 0.0)
+        if (isReady) Point((x - left) / width, (y - top) / height) else Point(0.0, 0.0)
 
     /** Si se tocó la imagen. Un poco fuera también vale: los bordes son difíciles de acertar con el dedo. */
     fun contains(x: Double, y: Double, margin: Double): Boolean =
-        isReady && x >= left - margin && x <= left + pictureWidth * scale + margin &&
-            y >= top - margin && y <= top + pictureHeight * scale + margin
+        isReady && x >= left - margin && x <= left + width + margin &&
+            y >= top - margin && y <= top + height + margin
 
     private fun keepInside() {
         if (!isReady) return
-        centerX = keepInside(centerX, viewWidth / (pictureWidth * scale))
-        centerY = keepInside(centerY, viewHeight / (pictureHeight * scale))
+        centerX = keepInside(centerX, viewWidth / width)
+        centerY = keepInside(centerY, viewHeight / height)
     }
 
     /** @param visible Parte de la pantalla que cabe a lo ancho o a lo alto. */

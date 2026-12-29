@@ -42,20 +42,25 @@ class RemoteText(private val input: PcInput, private val modifiers: ModifierKeys
         repeat(after.coerceIn(0, MOST_DELETED)) { input.tap(RemoteKey.DELETE) }
     }
 
-    /** Una tecla que no escribe, con las que estén puestas. */
-    fun press(key: RemoteKey) {
+    /** Una tecla que no escribe, con las que estén puestas y las que se mantengan en un teclado de verdad. */
+    fun press(key: RemoteKey, held: Int = HeldKeys.NONE) {
         finish()
-        input.tap(key, modifiers.use())
+        input.tap(key, held or modifiers.use())
+    }
+
+    /** Una orden como Ctrl+C. */
+    fun press(sign: Char, held: Int) {
+        finish()
+        input.tap(sign.lowercaseChar(), held or modifiers.use())
+        restart()
     }
 
     /** Con Ctrl, Alt o Windows puestos, una letra es una orden como Ctrl+C. */
     private fun command(wanted: String): Boolean {
         if (modifiers.held and HeldKeys.SHIFT.inv() == HeldKeys.NONE) return false
         val sign = wanted.getOrNull(composing.commonPrefixWith(wanted).length) ?: return false
-        composing = ""
         if (sign.isSurrogate() || sign.isISOControl()) return false
-        input.tap(sign.lowercaseChar(), modifiers.use())
-        restart()
+        press(sign, HeldKeys.NONE)
         return true
     }
 
