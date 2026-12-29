@@ -1,0 +1,33 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Remoices.Viewer.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SideBackground" Color="#F3F4F6" />
+          <SolidColorBrush x:Key="ReadyText" Color="#17703A" />
+          <SolidColorBrush x:Key="AttentionText" Color="#9A4B00" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SideBackground" Color="#1B1D21" />
+          <SolidColorBrush x:Key="ReadyText" Color="#6FD79A" />
+          <SolidColorBrush x:Key="AttentionText" Color="#FFB870" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Border.side">
+      <Setter Property="Background" Value="{DynamicResource SideBackground}" />
+    </Style>
+    <Style Selector="TextBlock.state">
+      <Setter Property="Foreground" Value="{DynamicResource AttentionText}" />
+    </Style>
+    <Style Selector="TextBlock.state.ready">
+      <Setter Property="Foreground" Value="{DynamicResource ReadyText}" />
+    </Style>
+  </Application.Styles>
+</Application>

@@ -125,6 +125,23 @@ en vez de 70, medido después de varias conexiones seguidas.
 
 El archivo de 300 MB tarda unos 2 segundos en el mismo equipo. Entre dos PC lo decide la red.
 
+## La app para Android (F18 y F19, versión 0.19.0)
+
+**Tampoco es un móvil real.** Es un Android 13 emulado en un servidor, sin aceleración y muchas veces más lento que un móvil, contra
+el agente y el visor de Linux en una pantalla virtual. Sirve para saber que funciona, no para saber lo rápido que irá.
+
+| Qué | Medida |
+| --- | --- |
+| Lo que ocupa el APK | 0,55 MB |
+| Memoria de la app mientras comparte la pantalla | 32 MB |
+| Memoria del visor mientras muestra ese móvil | 266 a 295 MB |
+| Lo que se envía con la pantalla del móvil quieta | nada |
+
+El emulador sirvió para encontrar fallos que las pruebas no ven. Un codificador lento acumulaba imágenes y el retraso crecía
+hasta 21 segundos: ahora se le da la siguiente cuando devuelve las anteriores, y ahí se queda por debajo de 3. Al girar el móvil la
+imagen podía quedarse de lado o parada. Ctrl y Alt de la barra no valían para un teclado físico. Y los iconos de la barra de estado
+no se veían sobre el fondo claro.
+
 ## Medidas con un móvil real
 
 Todavía no hay.
@@ -140,9 +157,9 @@ Con el móvil simulado, y un video hecho con `ffmpeg`:
 ffmpeg -f lavfi -i testsrc2=size=864x1920:rate=60:duration=4 -c:v libx264 -preset veryfast -tune zerolatency \
   -profile:v baseline -pix_fmt yuv420p -b:v 8M -g 600 \
   -x264-params sliced-threads=0 -f h264 prueba.h264
-dotnet run -c Release --project tests/RemoteDevices.Benchmarks -- 864 1920 prueba.h264
-dotnet run -c Release --project tests/RemoteDevices.Simulation -- server 5999 prueba.h264 864 1920
-ANDROID_ADB_SERVER_PORT=5999 dotnet run -c Release --project src/RemoteDevices.Viewer
+dotnet run -c Release --project tests/Remoices.Benchmarks -- 864 1920 prueba.h264
+dotnet run -c Release --project tests/Remoices.Simulation -- server 5999 prueba.h264 864 1920
+ANDROID_ADB_SERVER_PORT=5999 dotnet run -c Release --project src/Remoices.Viewer
 ```
 
 ## Cómo se calcula el retraso

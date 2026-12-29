@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Remoices.Adb/Remoices.Adb.csproj" />
+    <Project Path="src/Remoices.Agent/Remoices.Agent.csproj" />
+    <Project Path="src/Remoices.Agent.Core/Remoices.Agent.Core.csproj" />
+    <Project Path="src/Remoices.Agent.Linux/Remoices.Agent.Linux.csproj" />
+    <Project Path="src/Remoices.Agent.Windows/Remoices.Agent.Windows.csproj" />
+    <Project Path="src/Remoices.Android/Remoices.Android.csproj" />
+    <Project Path="src/Remoices.Core/Remoices.Core.csproj" />
+    <Project Path="src/Remoices.Link/Remoices.Link.csproj" />
+    <Project Path="src/Remoices.Pc/Remoices.Pc.csproj" />
+    <Project Path="src/Remoices.Scrcpy/Remoices.Scrcpy.csproj" />
+    <Project Path="src/Remoices.ScreenEncoding/Remoices.ScreenEncoding.csproj" />
+    <Project Path="src/Remoices.Video/Remoices.Video.csproj" />
+    <Project Path="src/Remoices.Viewer/Remoices.Viewer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Remoices.Adb.Tests/Remoices.Adb.Tests.csproj" />
+    <Project Path="tests/Remoices.Agent.Tests/Remoices.Agent.Tests.csproj" />
+    <Project Path="tests/Remoices.Android.Tests/Remoices.Android.Tests.csproj" />
+    <Project Path="tests/Remoices.Interop/Remoices.Interop.csproj" />
+    <Project Path="tests/Remoices.Link.Tests/Remoices.Link.Tests.csproj" />
+    <Project Path="tests/Remoices.ScreenEncoding.Tests/Remoices.ScreenEncoding.Tests.csproj" />
+    <Project Path="tests/Remoices.Scrcpy.Tests/Remoices.Scrcpy.Tests.csproj" />
+    <Project Path="tests/Remoices.Simulation/Remoices.Simulation.csproj" />
+    <Project Path="tests/Remoices.Core.Tests/Remoices.Core.Tests.csproj" />
+    <Project Path="tests/Remoices.Video.Tests/Remoices.Video.Tests.csproj" />
+    <Project Path="tests/Remoices.Viewer.Tests/Remoices.Viewer.Tests.csproj" />
+  </Folder>
+</Solution>

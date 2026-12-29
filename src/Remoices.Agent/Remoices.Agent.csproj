@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Remoices.Agent</AssemblyName>
+    <RootNamespace>Remoices.Agent</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Solo se usa lo que hace falta para medir y diagnosticar en el equipo de quien lo usa. -->
+    <StackTraceSupport>true</StackTraceSupport>
+    <!-- Prefiere devolver memoria al sistema antes que ir un poco más rápido: es un invitado en ese PC. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Sin este tope, .NET espera a juntar decenas de MB de basura antes de limpiar, según el procesador. 4 MB bastan. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
+  </ItemGroup>
+  <Import Project="../../eng/encoder.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../Remoices.Agent.Core/Remoices.Agent.Core.csproj" />
+    <ProjectReference Include="../Remoices.Agent.Linux/Remoices.Agent.Linux.csproj" />
+    <ProjectReference Include="../Remoices.Agent.Windows/Remoices.Agent.Windows.csproj" />
+  </ItemGroup>
+</Project>

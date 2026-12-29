@@ -1,4 +1,5 @@
 // Crea los paquetes para Windows y Linux en artifacts/: dotnet run eng/package.cs
+// Con el SDK de Android y una clave para firmar (ver el README) crea también el APK.
 // No hace falta tener .NET instalado en el PC donde se usen.
 using System.Diagnostics;
 using System.IO.Compression;
@@ -14,7 +15,7 @@ if (Directory.Exists(output))
 }
 
 Directory.CreateDirectory(output);
-string bundle = Path.Combine(output, "remote-devices.bundle");
+string bundle = Path.Combine(output, "remoices.bundle");
 Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
 string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
@@ -22,15 +23,15 @@ string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
 
 foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("linux-x64", "linux") })
 {
-    string name = $"RemoteDevices-{version}-{system}";
+    string name = $"Remoices-{version}-{system}";
     string folder = Path.Combine(output, name);
-    Publish("RemoteDevices.Viewer", runtime, folder, "-p:PublishSingleFile=true");
+    Publish("Remoices.Viewer", runtime, folder, "-p:PublishSingleFile=true");
 
     // El agente va en su carpeta, para copiarla entera al PC que se va a manejar. Native AOT solo compila para el sistema
     // en el que corre; para el otro sale un solo archivo con .NET dentro, que funciona igual y pesa más.
     bool native = system == "windows" ? OperatingSystem.IsWindows() : OperatingSystem.IsLinux();
     string agent = Path.Combine(folder, "agente");
-    Publish("RemoteDevices.Agent", runtime, agent, native
+    Publish("Remoices.Agent", runtime, agent, native
         ? ["-p:PublishAot=true"]
         : ["-p:PublishAot=false", "-p:PublishTrimmed=true", "-p:PublishSingleFile=true", "-p:EnableCompressionInSingleFile=true"]);
 
@@ -40,6 +41,19 @@ foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("li
     string zip = folder + ".zip";
     ZipFile.CreateFromDirectory(folder, zip, CompressionLevel.SmallestSize, includeBaseDirectory: true);
     Console.WriteLine($"{zip}: {new FileInfo(zip).Length / 1048576.0:F1} MB");
+}
+
+if (Environment.GetEnvironmentVariable("ANDROID_HOME") is null || Environment.GetEnvironmentVariable("REMOICES_KEYSTORE") is null)
+{
+    Console.WriteLine("Sin APK: faltan ANDROID_HOME o REMOICES_KEYSTORE.");
+}
+else
+{
+    string android = Path.Combine(root, "android");
+    Run(Path.Combine(android, OperatingSystem.IsWindows() ? "gradlew.bat" : "gradlew"), "-p", android, ":app:lintRelease", ":app:assembleRelease");
+    string apk = Path.Combine(output, $"Remoices-{version}.apk");
+    File.Copy(Path.Combine(android, "app", "build", "outputs", "apk", "release", "app-release.apk"), apk);
+    Console.WriteLine($"{apk}: {new FileInfo(apk).Length / 1048576.0:F1} MB");
 }
 
 void Publish(string project, string runtime, string folder, params string[] options)

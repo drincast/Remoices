@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Remoices.Agent.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Remoices.Core/Remoices.Core.csproj" />
+    <ProjectReference Include="../Remoices.Link/Remoices.Link.csproj" />
+  </ItemGroup>
+</Project>

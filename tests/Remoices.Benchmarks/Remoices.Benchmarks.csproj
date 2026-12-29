@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <Import Project="../../eng/native.targets" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/Remoices.Video/Remoices.Video.csproj" />
+    <ProjectReference Include="../Remoices.Simulation/Remoices.Simulation.csproj" />
+  </ItemGroup>
+</Project>

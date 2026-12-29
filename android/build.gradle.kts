@@ -2,6 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
+    // Los dos aquí para que Gradle los cargue juntos: el de Android usa las clases del de Kotlin.
+    alias(libs.plugins.android.app) apply false
     alias(libs.plugins.kotlin.jvm) apply false
 }
 
@@ -26,9 +28,9 @@ subprojects {
             systemProperty("junit.jupiter.execution.timeout.default", "60 s")
             // Las pruebas contra el agente en C# usan el programa ya compilado, y se omiten si no está.
             val tests = rootDir.resolve("../tests")
-            systemProperty("remotedevices.tests", tests.path)
+            systemProperty("remoices.tests", tests.path)
             inputs.dir(tests.resolve("protocol"))
-            inputs.files(fileTree(tests.resolve("RemoteDevices.Interop/bin")) { include("**/RemoteDevices.*.dll") })
+            inputs.files(fileTree(tests.resolve("Remoices.Interop/bin")) { include("**/Remoices.*.dll") })
         }
     }
 }

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Remoices.Adb/Remoices.Adb.csproj" />
+    <ProjectReference Include="../Remoices.Core/Remoices.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Remoices.Scrcpy.Tests" />
+  </ItemGroup>
+</Project>

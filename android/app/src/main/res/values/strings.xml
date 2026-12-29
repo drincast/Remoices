@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">RemoteDevices</string>
+    <string name="app_name" translatable="false">Remoices</string>
 
     <string name="pcs_title">Mis PC</string>
-    <string name="pcs_empty">Todavía no hay ningún PC.\n\nEn el PC, abre RemoteDevices.Agent y pulsa «Emparejar un equipo…». Después toca aquí «Agregar un PC».</string>
+    <string name="pcs_empty">Todavía no hay ningún PC.\n\nEn el PC, abre Remoices.Agent y pulsa «Emparejar un equipo…». Después toca aquí «Agregar un PC».</string>
     <string name="pcs_add">Agregar un PC</string>
     <string name="pc_forget">Olvidar</string>
     <string name="pc_forget_question">¿Olvidar %s? Para volver a conectarte tendrás que emparejarlo otra vez.</string>
     <string name="cancel">Cancelar</string>
 
-    <string name="add_help">Escribe lo que muestra RemoteDevices.Agent en el PC. El móvil y el PC tienen que estar en la misma red.</string>
-    <string name="add_address">Dirección del PC, como 192.168.1.20</string>
+    <string name="add_help">Escribe lo que muestra Remoices.Agent en el PC. El móvil y el PC tienen que estar en la misma red.</string>
+    <string name="add_address">Dirección, como 192.168.1.20</string>
     <string name="add_code">Código de 8 cifras</string>
     <string name="add_pair">Emparejar</string>
     <string name="add_working">Emparejando…</string>
@@ -37,9 +37,9 @@
     <string name="input_refused">El PC no aceptó el ratón o el teclado. Puede tener delante una pantalla protegida.</string>
     <string name="input_view_only">Ese PC solo deja ver su pantalla, no manejarla.</string>
 
-    <string name="problem_unreachable">No responde nadie en esa dirección. Revisa que el PC esté encendido, con RemoteDevices.Agent abierto y en la misma red. Si es un Windows, su cortafuegos tiene que permitirlo.</string>
-    <string name="problem_protocol">Lo que responde en esa dirección no es RemoteDevices, o mandó algo que no se entiende.</string>
-    <string name="problem_version">El PC y el móvil tienen versiones distintas de RemoteDevices. Actualiza los dos.</string>
+    <string name="problem_unreachable">No responde nadie en esa dirección. Revisa que el PC esté encendido, con Remoices.Agent abierto y en la misma red. Si es un Windows, su cortafuegos tiene que permitirlo.</string>
+    <string name="problem_protocol">Lo que responde en esa dirección no es Remoices, o mandó algo que no se entiende.</string>
+    <string name="problem_version">El PC y el móvil tienen versiones distintas de Remoices. Actualiza los dos.</string>
     <string name="problem_not_paired">Ese PC ya no reconoce a este móvil. Olvídalo y agrégalo otra vez.</string>
     <string name="problem_wrong_machine">En esa dirección responde un PC distinto del que emparejaste, y no se le mandó nada. Si cambió de dirección, agrégalo otra vez.</string>
     <string name="problem_pairing_closed">El PC no está mostrando un código. Pulsa allí «Emparejar un equipo…».</string>
@@ -50,11 +50,11 @@
     <string name="problem_key">No se pudo abrir la clave de este móvil. Cierra la app y vuelve a abrirla; si sigue igual, reinicia el móvil.</string>
 
     <string name="share_title">Compartir esta pantalla</string>
-    <string name="share_help">Un PC con RemoteDevices podrá ver este móvil mientras compartas la pantalla. Verá todo lo que salga en ella, también las notificaciones y lo que escribas. Solo entran los equipos que emparejes aquí.\n\nAndroid pregunta cada vez, y puedes parar cuando quieras.</string>
+    <string name="share_help">Un PC con Remoices podrá ver este móvil mientras compartas la pantalla. Verá todo lo que salga en ella, también las notificaciones y lo que escribas. Solo entran los equipos que emparejes aquí.\n\nAndroid pregunta cada vez, y puedes parar cuando quieras.</string>
     <string name="share_stop">Dejar de compartir</string>
-    <string name="share_address">Esperando a un equipo emparejado. En RemoteDevices del PC, usa esta dirección:\n\n%s</string>
+    <string name="share_address">Esperando a un equipo emparejado. En Remoices del PC, usa esta dirección:\n\n%s</string>
     <string name="share_no_network">Se está compartiendo, pero el móvil no está en una red Wi‑Fi. Conéctalo a la misma red que el PC.</string>
-    <string name="share_needs_notice">Mientras alguien vea tu móvil tiene que haber un aviso con el botón para parar. Permite las notificaciones de RemoteDevices para poder compartir.</string>
+    <string name="share_needs_notice">Mientras alguien vea tu móvil tiene que haber un aviso con el botón para parar. Permite las notificaciones de Remoices para poder compartir.</string>
     <string name="share_port_busy">No se pudo empezar a compartir, porque otra app usa el mismo puerto. Ciérrala, o reinicia el móvil.</string>
     <string name="share_failed">Android no dejó capturar la pantalla. Prueba otra vez.</string>
     <string name="share_channel">Pantalla compartida</string>
@@ -68,7 +68,7 @@
 
     <string name="pair_open">Emparejar un equipo…</string>
     <string name="pair_title">Emparejar un equipo</string>
-    <string name="pair_help">En el PC, abre RemoteDevices, pulsa «Agregar un equipo…» y escribe la dirección de este móvil y este código. No se lo des a nadie en quien no confíes.</string>
+    <string name="pair_help">En el PC, abre Remoices, pulsa «Agregar un equipo…» y escribe la dirección de este móvil y este código. No se lo des a nadie en quien no confíes.</string>
     <string name="pair_left">Vence en %1$d s. Intentos: %2$d de %3$d.</string>
     <string name="pair_done">Emparejado. Ese equipo ya puede conectarse.</string>
     <string name="pair_over">El código ya no vale. Pide otro si lo necesitas.</string>
@@ -78,11 +78,11 @@
 
     <string name="control">Permitir que lo manejen</string>
     <string name="control_help">Es opcional. Sin esto, solo pueden ver la pantalla.</string>
-    <string name="control_meaning">Quien esté conectado podrá tocar y escribir en este móvil como si lo tuviera en la mano, en cualquier app que esté abierta. Solo funciona mientras compartes la pantalla. RemoteDevices no pide leer lo que hay en tus apps.</string>
-    <string name="control_steps">Android lo llama «accesibilidad», y solo se puede encender a mano: en la pantalla que sigue, busca RemoteDevices entre las apps instaladas y enciéndelo. Para quitarlo, apaga este interruptor.</string>
-    <string name="control_restricted">Si Android dice que es un ajuste restringido, abre la información de la app RemoteDevices, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y enciéndelo otra vez.</string>
+    <string name="control_meaning">Quien esté conectado podrá tocar y escribir en este móvil como si lo tuviera en la mano, en cualquier app que esté abierta. Solo funciona mientras compartes la pantalla. Remoices no pide leer lo que hay en tus apps.</string>
+    <string name="control_steps">Android lo llama «accesibilidad», y solo se puede encender a mano: en la pantalla que sigue, busca Remoices entre las apps instaladas y enciéndelo. Para quitarlo, apaga este interruptor.</string>
+    <string name="control_restricted">Si Android dice que es un ajuste restringido, abre la información de la app Remoices, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y enciéndelo otra vez.</string>
     <string name="control_no_typing">En este móvil podrán tocar y deslizar, pero no escribir con el teclado del PC: eso necesita Android 13.</string>
-    <string name="control_description">Deja que un equipo emparejado toque y escriba en este móvil mientras compartes su pantalla con RemoteDevices. No lee lo que hay en la pantalla. Es opcional: sin esto solo pueden verla.</string>
+    <string name="control_description">Deja que un equipo emparejado toque y escriba en este móvil mientras compartes su pantalla con Remoices. No lee lo que hay en la pantalla. Es opcional: sin esto solo pueden verla.</string>
 
     <string name="key_escape" translatable="false">Esc</string>
     <string name="key_tab" translatable="false">Tab</string>

@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../RemoteDevices.Adb/RemoteDevices.Adb.csproj" />
-    <ProjectReference Include="../RemoteDevices.Core/RemoteDevices.Core.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="RemoteDevices.Android.Tests" />
-  </ItemGroup>
-</Project>

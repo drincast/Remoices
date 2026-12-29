@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <Import Project="../../eng/native.targets" />
+  <Import Project="../../eng/encoder.targets" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <!-- El agente de verdad con pantallas inventadas. -->
+    <Compile Include="../Remoices.Agent.Tests/AgentFixture.cs;../Remoices.Agent.Tests/StubClipboard.cs;../Remoices.Agent.Tests/StubInput.cs;../Remoices.Agent.Tests/StubScreens.cs;../Remoices.Agent.Tests/TempFolder.cs"
+             LinkBase="Agent" />
+    <ProjectReference Include="../../src/Remoices.Agent.Core/Remoices.Agent.Core.csproj" />
+    <ProjectReference Include="../../src/Remoices.Viewer/Remoices.Viewer.csproj" />
+    <ProjectReference Include="../Remoices.Simulation/Remoices.Simulation.csproj" />
+  </ItemGroup>
+</Project>

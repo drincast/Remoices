@@ -1,6 +1,6 @@
 # El protocolo entre equipos
 
-Cómo se hablan el visor, el agente y la app Android. Hay dos programas que lo implementan, `RemoteDevices.Link` en C# y
+Cómo se hablan el visor, el agente y la app Android. Hay dos programas que lo implementan, `Remoices.Link` en C# y
 `android/link` en Kotlin, y las pruebas los ponen a hablar entre ellos. Si algo de aquí cambia, cambian los dos.
 
 Quien recibe la conexión y muestra su pantalla es **el agente**. Quien se conecta y la ve es **el visor**. Un móvil puede ser
@@ -65,7 +65,7 @@ visor <───── Welcome(nombre) ──────── agente     los d
 El agente muestra 8 cifras durante 2 minutos y con 3 intentos. El acuerdo es J-PAKE (RFC 8236) con el grupo NIST de 3072 bits y
 SHA-256. El código no viaja, y lo que se ve en la red no sirve para probar códigos por fuera.
 
-Cada lado firma su parte con un nombre hecho del valor `EXPORTER-RemoteDevices-pairing-v1` de esa conexión TLS y de las dos
+Cada lado firma su parte con un nombre hecho del valor `EXPORTER-Remoices-pairing-v1` de esa conexión TLS y de las dos
 huellas. Quien se ponga en medio tiene dos conexiones con dos valores distintos, así que reenviar el código correcto no le sirve.
 
 ## Conectar
@@ -86,7 +86,7 @@ el agente contesta `Welcome` o `Refused` con el motivo.
 | 8 | No pudo mostrar su aviso |
 | 9 | Se cerró |
 
-`Hello` lleva la versión del protocolo, que hoy es la 2. Cambia solo cuando dos programas ya no se entienden.
+`Hello` lleva la versión del protocolo, que hoy es la 3. Cambia solo cuando dos programas ya no se entienden.
 
 ## Sesión
 
@@ -143,6 +143,6 @@ Códigos, claves, texto escrito, portapapeles y nombres de archivo. En ninguno d
 ## Cómo se prueba
 
 `tests/protocol/vectors.txt` tiene cada mensaje en bytes. C# y Kotlin tienen que producirlo igual y leerlo igual. Además, las pruebas
-de Kotlin arrancan el agente de verdad (`tests/RemoteDevices.Interop`) y lo emparejan, lo manejan y lo atacan: códigos malos, alguien
+de Kotlin arrancan el agente de verdad (`tests/Remoices.Interop`) y lo emparejan, lo manejan y lo atacan: códigos malos, alguien
 en medio, registros alterados, repetidos o perdidos, versiones viejas de TLS y mensajes rotos. Al revés también: el visor de
 verdad se conecta con el lado del móvil, con una pantalla y unas manos de mentira.

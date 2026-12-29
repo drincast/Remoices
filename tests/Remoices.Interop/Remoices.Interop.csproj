@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <Import Project="../../eng/encoder.targets" />
+  <ItemGroup>
+    <Compile Include="../Remoices.Agent.Tests/StubInput.cs;../Remoices.Agent.Tests/StubScreens.cs" Link="%(Filename).cs" />
+    <ProjectReference Include="../../src/Remoices.Agent.Core/Remoices.Agent.Core.csproj" />
+    <ProjectReference Include="../../src/Remoices.Agent.Linux/Remoices.Agent.Linux.csproj" />
+    <ProjectReference Include="../../src/Remoices.Pc/Remoices.Pc.csproj" />
+  </ItemGroup>
+</Project>
