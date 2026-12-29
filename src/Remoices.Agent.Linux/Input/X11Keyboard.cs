@@ -14,13 +14,14 @@ internal sealed unsafe class X11Keyboard : IDisposable
 {
     private const int MostSpares = 12;
 
-    // Los programas leen el teclado nuevo cuando les llega el aviso. Cambiar otra vez la tecla antes daría otra letra.
-    private static readonly TimeSpan ReuseAfter = TimeSpan.FromMilliseconds(150);
+    // Un programa busca la letra cuando atiende la tecla, no cuando se pulsa. Cambiar el teclado antes le daría otra, o ninguna.
+    private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(150);
 
     private readonly XConnection _x;
     private readonly Dictionary<(Rune Character, byte Group, byte Locked), X11Key?> _known = [];
     private readonly List<Spare> _spares = [];
     private bool _hasSpares;
+    private long _pressed = -(long)SettleTime.TotalMilliseconds;
 
     public X11Keyboard(XConnection x) => _x = x;
 
@@ -46,20 +47,56 @@ internal sealed unsafe class X11Keyboard : IDisposable
         return null;
     }
 
-    /// <summary>Cómo escribir un signo ahora mismo. Null si no se puede.</summary>
-    public X11Key? FindForText(Rune character)
+    /// <summary>
+    /// Con qué teclas se escribe un texto, por tandas. Lo que no se pueda escribir se salta. Una tanda llega con todas sus teclas
+    /// prestadas ya puestas: un programa que apenas empieza a leer el teclado no se entera de lo que cambie mientras lo lee, y esa
+    /// letra le llegaría vacía. Hay que pulsar cada tanda, y avisar con <see cref="Pressed"/>, antes de pedir la siguiente.
+    /// </summary>
+    public IEnumerable<IReadOnlyList<X11Key>> FindForText(string text)
     {
-        Refresh();
-        X11.GetKeyboardState(_x.Display, X11.CoreKeyboard, out X11.KeyboardState state);
-        var place = (character, state.Group, state.Locked);
-        if (!_known.TryGetValue(place, out X11Key? found))
+        var batch = new List<X11Key>();
+        var borrowed = new HashSet<byte>();
+        foreach (Rune character in text.EnumerateRunes())
         {
-            found = Search(character, state.Group, state.Locked);
-            _known[place] = found;
+            if (batch.Count == 0)
+            {
+                Refresh();
+            }
+
+            if (FindOwn(character) is { } own)
+            {
+                batch.Add(own);
+                continue;
+            }
+
+            if (FindSpare(character, borrowed) is not { } spare)
+            {
+                if (borrowed.Count == 0)
+                {
+                    continue;
+                }
+
+                // No caben más signos distintos: primero hay que pulsar los que ya están.
+                yield return batch;
+                batch = [];
+                borrowed.Clear();
+                Refresh();
+                spare = FindSpare(character, borrowed)!;
+            }
+
+            Lend(spare, character);
+            borrowed.Add(spare.Code);
+            batch.Add(new X11Key(spare.Code, false, false));
         }
 
-        return found ?? Borrow(character);
+        if (batch.Count > 0)
+        {
+            yield return batch;
+        }
     }
+
+    /// <summary>Se acaba de pulsar una tecla, sea cual sea.</summary>
+    public void Pressed() => _pressed = Environment.TickCount64;
 
     public void Dispose()
     {
@@ -67,8 +104,6 @@ internal sealed unsafe class X11Keyboard : IDisposable
         {
             Assign(spare.Code, 0);
         }
-
-        X11.Sync(_x.Display, 0);
     }
 
     /// <summary>Si la persona cambió de teclado, lo que se sabía ya no vale.</summary>
@@ -84,6 +119,20 @@ internal sealed unsafe class X11Keyboard : IDisposable
                 _known.Clear();
             }
         }
+    }
+
+    /// <summary>La tecla que ya lo escribe en el teclado que hay puesto, o null.</summary>
+    private X11Key? FindOwn(Rune character)
+    {
+        X11.GetKeyboardState(_x.Display, X11.CoreKeyboard, out X11.KeyboardState state);
+        var place = (character, state.Group, state.Locked);
+        if (!_known.TryGetValue(place, out X11Key? found))
+        {
+            found = Search(character, state.Group, state.Locked);
+            _known[place] = found;
+        }
+
+        return found;
     }
 
     private X11Key? Search(Rune character, byte group, byte locked)
@@ -112,38 +161,32 @@ internal sealed unsafe class X11Keyboard : IDisposable
         return null;
     }
 
-    /// <summary>Pone el signo en una tecla que no existe en el teclado de verdad.</summary>
-    private X11Key? Borrow(Rune character)
+    /// <summary>La que ya tenga ese signo o, si ninguna lo tiene, la usada hace más tiempo. Null si no queda ninguna libre.</summary>
+    private Spare? FindSpare(Rune character, HashSet<byte> taken)
     {
         if (!_hasSpares)
         {
             FindSpares();
         }
 
-        if (_spares.Count == 0)
-        {
-            return null;
-        }
+        return _spares.Find(spare => spare.Character == character) ?? _spares.Find(spare => !taken.Contains(spare.Code));
+    }
 
-        int index = _spares.FindIndex(spare => spare.Character == character);
-        Spare spare = _spares[index < 0 ? 0 : index];
-        if (index < 0)
+    /// <summary>Pone el signo en esa tecla, que no existe en el teclado de verdad.</summary>
+    private void Lend(Spare spare, Rune character)
+    {
+        if (!Has(spare.Code, character))
         {
-            TimeSpan early = ReuseAfter - TimeSpan.FromMilliseconds(Environment.TickCount64 - spare.UsedAt);
-            if (spare.Character is not null && early > TimeSpan.Zero)
-            {
-                Thread.Sleep(early);
-            }
-
             Assign(spare.Code, Keysyms.Of(character));
-            X11.Sync(_x.Display, 0);
         }
 
         // La usada hace más tiempo queda siempre la primera.
         _spares.Remove(spare);
-        _spares.Add(new Spare(spare.Code, character, Environment.TickCount64));
-        return new X11Key(spare.Code, false, false);
+        _spares.Add(new Spare(spare.Code, character));
     }
+
+    /// <summary>Si la persona cambió de teclado, lo prestado se borró sin avisar.</summary>
+    private bool Has(byte code, Rune character) => X11.KeycodeToKeysym(_x.Display, code, 0, 0) == Keysyms.Of(character);
 
     private void FindSpares()
     {
@@ -159,17 +202,24 @@ internal sealed unsafe class X11Keyboard : IDisposable
 
             if (empty)
             {
-                _spares.Add(new Spare((byte)code, null, 0));
+                _spares.Add(new Spare((byte)code, null));
             }
         }
     }
 
     private void Assign(byte code, uint keysym)
     {
+        TimeSpan early = SettleTime - TimeSpan.FromMilliseconds(Environment.TickCount64 - _pressed);
+        if (early > TimeSpan.Zero)
+        {
+            Thread.Sleep(early);
+        }
+
         // Lo mismo con y sin mayúsculas, para que Bloq Mayús no lo cambie.
         nuint* keysyms = stackalloc nuint[2] { keysym, keysym };
         X11.ChangeKeyboardMapping(_x.Display, code, 2, keysyms, 1);
+        X11.Sync(_x.Display, 0);
     }
 
-    private sealed record Spare(byte Code, Rune? Character, long UsedAt);
+    private sealed record Spare(byte Code, Rune? Character);
 }

@@ -36,7 +36,25 @@ internal sealed unsafe partial class XWindow : IDisposable
         Native.Sync(_x.Display, 0);
     }
 
-    /// <summary>Lo que recibió hasta ahora. «+» es abajo y «-» es arriba. Las teclas salen como lo que escriben con lo que se mantiene.</summary>
+    /// <summary>Lee el teclado ya, como casi todos los programas al abrirse. Sin esto lo lee al recibir la primera tecla.</summary>
+    public void ReadKeyboard() => Native.LookupKeysym(_x.Display, 0, 0, out _, out _);
+
+    /// <summary>Lo que recibió hasta ahora, en orden: «K» es una tecla abajo y «M» un cambio del teclado.</summary>
+    public string TakeOrder()
+    {
+        var order = new StringBuilder();
+        Native.Sync(_x.Display, 0);
+        while (Native.Pending(_x.Display) > 0)
+        {
+            Native.Event found;
+            Native.NextEvent(_x.Display, &found);
+            order.Append(found.Type switch { 2 => "K", Native.MappingNotify => "M", _ => "" });
+        }
+
+        return order.ToString();
+    }
+
+    /// <summary>Lo que recibió hasta ahora. «+» es abajo y «-» es arriba. Las teclas salen como lo que escriben con lo que se mantiene, y una sin letra como «0».</summary>
     public string Take()
     {
         var seen = new List<string>();

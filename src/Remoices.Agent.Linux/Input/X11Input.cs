@@ -1,4 +1,3 @@
-using System.Text;
 using Remoices.Agent.Core.Input;
 using Remoices.Agent.Linux.Native;
 using Remoices.Agent.Linux.Screen;
@@ -121,24 +120,22 @@ public sealed class X11Input : IInputDevice
         ArgumentNullException.ThrowIfNull(text);
         byte? shift = _keyboard.Find(Keysyms.Shift);
         byte? level3 = _keyboard.Find(Keysyms.Level3);
-        foreach (Rune character in text.EnumerateRunes())
+        foreach (IReadOnlyList<X11Key> batch in _keyboard.FindForText(text))
         {
-            if (_keyboard.FindForText(character) is not { } key)
+            foreach (X11Key key in batch)
             {
-                continue;
+                byte? first = key.NeedsShift ? shift : null;
+                byte? second = key.NeedsLevel3 ? level3 : null;
+                Press(first, isDown: true);
+                Press(second, isDown: true);
+                Press(key.Code, isDown: true);
+                Press(key.Code, isDown: false);
+                Press(second, isDown: false);
+                Press(first, isDown: false);
             }
 
-            byte? first = key.NeedsShift ? shift : null;
-            byte? second = key.NeedsLevel3 ? level3 : null;
-            Press(first, isDown: true);
-            Press(second, isDown: true);
-            Press(key.Code, isDown: true);
-            Press(key.Code, isDown: false);
-            Press(second, isDown: false);
-            Press(first, isDown: false);
+            X11.Flush(_x.Display);
         }
-
-        X11.Flush(_x.Display);
     }
 
     public void Dispose()
@@ -166,6 +163,7 @@ public sealed class X11Input : IInputDevice
         if (code is { } key && (isDown ? _down.Add(key) : _down.Remove(key)))
         {
             XExtensions.TestFakeKey(_x.Display, key, isDown ? 1 : 0, 0);
+            _keyboard.Pressed();
         }
     }
 }
