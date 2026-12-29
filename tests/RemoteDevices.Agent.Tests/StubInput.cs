@@ -46,6 +46,10 @@ internal sealed class StubInput : IInputDevice
 
     public void Type(string text) => Add($"«{text}»");
 
+    public bool IsClosed { get; private set; }
+
+    public void Dispose() => IsClosed = true;
+
     private void Add(string what)
     {
         if (Refuses)

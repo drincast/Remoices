@@ -62,6 +62,21 @@ public sealed class InputFeatureTests : IDisposable
     }
 
     [Fact]
+    public async Task Lets_go_of_a_key_when_the_viewer_goes_quiet()
+    {
+        using var agent = new AgentFixture(session =>
+            new InputFeature(session, _device, NullLogger.Instance, silenceLimit: TimeSpan.FromMilliseconds(200)));
+        using PcConnection connection = await agent.ConnectAsync();
+
+        connection.Input.Press(RemoteKey.Delete, isDown: true, HeldKeys.Control);
+        await DoneAsync("+ControlLeft +Delete -Delete");
+
+        // Si el visor seguía ahí, la siguiente repetición la vuelve a apretar.
+        connection.Input.Press(RemoteKey.Delete, isDown: true, HeldKeys.Control);
+        await AgentFixture.EventuallyAsync(() => _device.Done.EndsWith("+Delete -Delete +Delete -Delete", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Holds_and_lets_go_of_the_keys_that_come_with_each_message()
     {
         using PcConnection connection = await ConnectAsync();

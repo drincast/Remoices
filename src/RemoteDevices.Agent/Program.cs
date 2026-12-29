@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using RemoteDevices.Agent.Core;
 using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
+using RemoteDevices.Agent.Linux;
 using RemoteDevices.Agent.Linux.Ui;
 using RemoteDevices.Agent.Windows.Input;
 using RemoteDevices.Agent.Windows.Screen;
@@ -91,12 +92,11 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows())
         {
-            return [];
+            return LinuxDesktop.Features(log);
         }
 
         var screens = new WindowsScreens(log);
-        var input = new WindowsInput();
-        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, input, log)];
+        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, new WindowsInput(), log)];
     }
 
     [SupportedOSPlatform("windows")]

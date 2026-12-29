@@ -13,6 +13,7 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.DisableRuntimeMarshallingAttribute" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="RemoteDevices.Agent.Tests" />
     <ProjectReference Include="../RemoteDevices.Agent.Core/RemoteDevices.Agent.Core.csproj" />
   </ItemGroup>
 </Project>

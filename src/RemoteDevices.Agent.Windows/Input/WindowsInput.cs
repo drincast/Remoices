@@ -121,6 +121,11 @@ public sealed unsafe class WindowsInput : IInputDevice
         Send([.. events]);
     }
 
+    public void Dispose()
+    {
+        // SendInput no guarda nada.
+    }
+
     /// <summary>
     /// Coordenada absoluta de Windows, que reparte el escritorio entero en 65536 partes. Se redondea hacia arriba para que
     /// al volver a píxeles dé justo el pedido.
