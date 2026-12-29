@@ -25,10 +25,15 @@ public interface IScreenCapture : IDisposable
 
     /// <summary>Espera a que cambie algo.</summary>
     /// <param name="wait">Cuánto esperar como mucho.</param>
-    /// <param name="pixels">La pantalla entera. Solo vale hasta la siguiente llamada.</param>
+    /// <param name="pixels">La pantalla entera. Solo vale hasta <see cref="Release"/> o la siguiente llamada.</param>
     /// <returns>Falso si no cambió nada.</returns>
     /// <exception cref="ScreenUnavailableException">Dejó de verse, o cambió de tamaño: hay que volver a abrirla.</exception>
     bool TryCapture(TimeSpan wait, out ScreenPixels pixels);
+
+    /// <summary>Los píxeles ya se leyeron. Quien los comparte con el sistema puede devolverlos antes de que se compriman.</summary>
+    void Release()
+    {
+    }
 
     /// <summary>El puntero, o null si este sistema lo dibuja dentro de la imagen. Se puede llamar desde otro hilo.</summary>
     ICursorReader? Cursor { get; }

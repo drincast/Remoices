@@ -162,12 +162,15 @@ internal static unsafe partial class Gtk
     [LibraryImport(GLib, EntryPoint = "g_idle_add")]
     public static partial uint IdleAdd(delegate* unmanaged<nint, int> work, nint data);
 
+    [LibraryImport(GLib, EntryPoint = "g_free")]
+    public static partial void Free(nint memory);
+
     [LibraryImport(GLib, EntryPoint = "g_set_prgname", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void SetProgramName(string name);
 }
 
-/// <summary>Medidas de la pantalla, de la capa de dibujo de GTK.</summary>
-internal static partial class Gdk
+/// <summary>Pantalla y teclado, de la capa de dibujo de GTK.</summary>
+internal static unsafe partial class Gdk
 {
     private const string Library = "libgdk-3.so.0";
 
@@ -178,6 +181,14 @@ internal static partial class Gdk
         public int Y;
         public int Width;
         public int Height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KeymapKey
+    {
+        public uint Code;
+        public int Group;
+        public int Level;
     }
 
     [LibraryImport(Library, EntryPoint = "gdk_display_get_default")]
@@ -191,4 +202,10 @@ internal static partial class Gdk
 
     [LibraryImport(Library, EntryPoint = "gdk_monitor_get_workarea")]
     public static partial void MonitorGetWorkArea(nint monitor, out Rectangle area);
+
+    [LibraryImport(Library, EntryPoint = "gdk_keymap_get_for_display")]
+    public static partial nint KeymapGet(nint display);
+
+    [LibraryImport(Library, EntryPoint = "gdk_keymap_get_entries_for_keyval")]
+    public static partial int KeymapGetEntries(nint keymap, uint keysym, KeymapKey** keys, out int count);
 }

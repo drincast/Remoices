@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using RemoteDevices.Agent.Core;
 using RemoteDevices.Agent.Linux.Native;
@@ -18,7 +17,6 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
     // GTK llama a funciones sin objeto; solo hay una ventana por programa.
     private static GtkAgentWindow? s_current;
 
-    private readonly ConcurrentQueue<Action> _work = new();
     private readonly nint _window;
     private readonly nint _machine;
     private readonly nint _status;
@@ -114,9 +112,9 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         Gtk.Main();
     }
 
-    public void Close() => Post(() => Gtk.WidgetDestroy(_window));
+    public void Close() => GtkThread.Post(() => Gtk.WidgetDestroy(_window));
 
-    public void Update(AgentView view) => Post(() =>
+    public void Update(AgentView view) => GtkThread.Post(() =>
     {
         ArgumentNullException.ThrowIfNull(view);
         Bold(_machine, view.Machine);
@@ -143,7 +141,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
     public bool Show(string peerName)
     {
         using var mapped = new ManualResetEventSlim();
-        Post(() =>
+        GtkThread.Post(() =>
         {
             _noticeMapped = mapped;
             Bold(_noticeText, AgentText.Notice(peerName));
@@ -157,30 +155,17 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
             }
         });
         bool visible = mapped.Wait(NoticeTimeout);
-        Post(() => _noticeMapped = null);
+        GtkThread.Post(() => _noticeMapped = null);
         return visible;
     }
 
-    public void Hide() => Post(() =>
+    public void Hide() => GtkThread.Post(() =>
     {
         Gtk.WidgetHide(_notice);
         Gtk.WidgetSetSensitive(_cutMain, 0);
     });
 
     public void Dispose() => s_current = null;
-
-    [UnmanagedCallersOnly]
-    private static int Work(nint data)
-    {
-        Guard(static window =>
-        {
-            while (window._work.TryDequeue(out Action? work))
-            {
-                work();
-            }
-        });
-        return 0;
-    }
 
     [UnmanagedCallersOnly]
     private static void OnPairing(nint widget, nint data) => Guard(static w => w._actions?.TogglePairing());
@@ -296,11 +281,5 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
         const int width = 460;
         Gtk.WidgetSetSizeRequest(_notice, Math.Min(width, area.Width), -1);
         Gtk.WindowMove(_notice, area.X + Math.Max(0, (area.Width - width) / 2), area.Y);
-    }
-
-    private void Post(Action work)
-    {
-        _work.Enqueue(work);
-        Gtk.IdleAdd(&Work, 0);
     }
 }

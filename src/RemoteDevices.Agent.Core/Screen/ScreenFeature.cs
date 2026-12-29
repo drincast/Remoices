@@ -149,6 +149,9 @@ public sealed class ScreenFeature : IAgentFeature
     private void Show(StartScreen request, CancellationToken changed)
     {
         using IScreenCapture capture = _source.Open(request.ScreenId, state => Report(state, null), changed);
+
+        // Con Wayland no se sabe qué pantallas hay hasta que la persona da permiso.
+        AnnounceScreens();
         bool half = request.HalfSize || !ScreenEncoder.Fits(capture.Width, capture.Height);
         int divide = half ? 2 : 1;
         using var picture = new I420Buffer((capture.Width / divide) & ~1, (capture.Height / divide) & ~1);
@@ -177,6 +180,7 @@ public sealed class ScreenFeature : IAgentFeature
             {
                 time = PcClock.Now;
                 Convert(pixels, picture, half);
+                capture.Release();
                 pending = true;
             }
             else if (!pending && sentQp > FlowControl.BestQp)

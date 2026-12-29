@@ -1,7 +1,7 @@
 namespace RemoteDevices.Link.Identity;
 
 /// <summary>Archivos que solo debe leer la persona que usa el PC.</summary>
-internal static class PrivateFile
+public static class PrivateFile
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 

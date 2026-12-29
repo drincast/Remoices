@@ -3,6 +3,7 @@ using RemoteDevices.Agent.Core;
 using RemoteDevices.Agent.Core.Input;
 using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Linux.Input;
+using RemoteDevices.Agent.Linux.Portal;
 using RemoteDevices.Agent.Linux.Screen;
 using RemoteDevices.Link.Transport;
 
@@ -16,11 +17,17 @@ public static class LinuxDesktop
         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
         || Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") == "wayland";
 
-    public static IReadOnlyList<AgentFeatureFactory> Features(ILogger log)
+    private static bool IsGnome =>
+        (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Split(':').Contains("GNOME", StringComparer.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<AgentFeatureFactory> Features(AgentPaths paths, ILogger log)
     {
         if (IsWayland)
         {
-            return [];
+            var desktop = new WaylandDesktop(paths.Permission, log);
+            var wayland = new WaylandScreens(desktop);
+            var keyboard = new WaylandKeyboard(GtkKeyboard.Find);
+            return [session => new InputFeature(session, new WaylandInput(desktop, keyboard, IsGnome), log), session => new ScreenFeature(session, wayland, log)];
         }
 
         var screens = new X11Screens();

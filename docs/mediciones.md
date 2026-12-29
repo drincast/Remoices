@@ -95,6 +95,17 @@ copia de la pantalla puede tardar distinto, porque aquí no hay tarjeta gráfica
 
 El resto de la memoria es sobre todo GTK, que se comparte con otros programas.
 
+### El agente en Linux con Wayland (F16, versión 0.16.0)
+
+El programa tal como se entrega, en GNOME 46 con una pantalla virtual de 1920×1080 y el visor en el mismo equipo. Tampoco hay
+tarjeta gráfica. No incluye lo que gasten de más el escritorio y PipeWire por compartir la pantalla.
+
+| Estado | Imágenes por segundo | Mbps | Retraso de cada imagen | Procesador, de un núcleo | Memoria |
+| --- | --- | --- | --- | --- | --- |
+| Sin nadie conectado | | | | 0 % | 44 MB, y 10 son solo suyos |
+| Conectado, pantalla quieta | 0 | 0 | | 0,7 % | 129 MB, y 55 son solo suyos |
+| Una terminal con texto que corre | 23 a 26 | 7 a 10,5 | 15 a 17 ms | 35 % | 141 MB, y 67 son solo suyos |
+
 ## Medidas con un móvil real
 
 Todavía no hay.

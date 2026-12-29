@@ -41,7 +41,12 @@ internal static class Keysyms
         _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No es una tecla con nombre propio."),
     };
 
-    public static uint Of(Rune character) => Gtk.UnicodeToKeyval((uint)character.Value);
+    public static uint Of(Rune character) => character.Value switch
+    {
+        '\n' or '\r' => Of(RemoteKey.Enter),
+        '\t' => Of(RemoteKey.Tab),
+        _ => Gtk.UnicodeToKeyval((uint)character.Value),
+    };
 
     /// <summary>El signo que escribe, o 0 si no escribe ninguno. Un acento suelto espera a otra letra, así que no cuenta.</summary>
     public static uint ToUnicode(nuint keysym) =>

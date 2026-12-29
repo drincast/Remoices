@@ -14,7 +14,7 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [SkiaSharp](https://github.com/mono/SkiaSharp) y Skia | 3.119.4 | MIT y BSD | Dibujo de la interfaz |
 | [HarfBuzzSharp](https://github.com/mono/SkiaSharp) y HarfBuzz | 8.3.1.3 | MIT | Texto de la interfaz |
 | [ANGLE](https://chromium.googlesource.com/angle/angle) | 2.1.27548 | BSD | Gráficos en Windows |
-| [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | 0.94.1 | MIT | Escritorio en Linux |
+| [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | 0.94.1 | MIT | Escritorio en Linux, y el permiso de Wayland en el agente |
 | [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.1 | Apache 2.0 | Captura y comprime la pantalla dentro del móvil |
 | [FFmpeg](https://ffmpeg.org) (avcodec, avutil, swresample) | 9.1 | LGPL 2.1 o posterior en Windows; LGPL 3 en Linux | Decodifica el video y el sonido |
 | [dav1d](https://code.videolan.org/videolan/dav1d) (dentro de avcodec) | 1.5.5 en Windows | BSD de 2 cláusulas | Decodifica video AV1 |
@@ -47,7 +47,8 @@ binario. Quien distribuya este programa a gran escala o lo venda debe revisar es
 
 ## Lo que no viene con la app
 
-El agente para Linux usa GTK 3 (LGPL 2.1 o posterior), que ya traen casi todos los escritorios. No se redistribuye.
+El agente para Linux usa GTK 3 (LGPL 2.1 o posterior) y PipeWire (MIT), que ya traen casi todos los escritorios. No se
+redistribuyen.
 
 Lo baja el usuario si lo necesita: [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
 (adb) 37.0.4, de Google, bajo los términos del SDK de Android. Esos términos no permiten redistribuirla.
