@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Remoices.Agent.Core.Screen;
 using Remoices.Agent.Linux.Input;
@@ -163,6 +164,55 @@ public sealed class X11Tests : IDisposable
     }
 
     [Fact]
+    public async Task Every_borrowed_key_is_ready_before_the_first_one_is_pressed()
+    {
+        // Un programa que apenas empieza a leer el teclado se pierde los cambios de ese momento, y la letra le llega vacía.
+        await _server.UseLayoutAsync("us");
+        using var window = new XWindow(_display);
+        window.ReadKeyboard();
+        window.TakeOrder();
+        using var input = new X11Input(_display);
+
+        input.Type("añ日b😀");
+
+        Assert.Matches("^M+KKKKK$", window.TakeOrder());
+    }
+
+    [Fact]
+    public async Task The_keyboard_stays_the_same_for_a_while_after_a_key()
+    {
+        await _server.UseLayoutAsync("us");
+        var input = new X11Input(_display);
+        TimeSpan lending = Elapsed(() =>
+        {
+            input.Type("a");
+            input.Type("日");
+        });
+        TimeSpan closing = Elapsed(() =>
+        {
+            input.Type("日"); // ya está puesta, así que no espera
+            input.Dispose();
+        });
+
+        // Son 150 ms, pero el reloj del sistema avanza a saltos.
+        Assert.True(lending > TimeSpan.FromMilliseconds(120), $"cambió a los {lending}");
+        Assert.True(closing > TimeSpan.FromMilliseconds(120), $"se quitó a los {closing}");
+    }
+
+    [Fact]
+    public async Task A_borrowed_key_comes_back_after_the_person_changes_the_keyboard()
+    {
+        await _server.UseLayoutAsync("us");
+        using var window = new XWindow(_display);
+        using var input = new X11Input(_display);
+        Assert.Equal("+😀 -😀", Letters(await SeenWhileAsync(window, () => input.Type("😀"))));
+
+        await _server.UseLayoutAsync("es");
+
+        Assert.Equal("+😀 -😀", Letters(await SeenWhileAsync(window, () => input.Type("😀"))));
+    }
+
+    [Fact]
     public async Task Caps_lock_does_not_change_what_is_typed()
     {
         await _server.UseLayoutAsync("es");
@@ -211,6 +261,13 @@ public sealed class X11Tests : IDisposable
             string seen = Seen(window);
             Assert.True(seen.StartsWith('+'), $"{key}: {seen}");
         }
+    }
+
+    private static TimeSpan Elapsed(Action act)
+    {
+        long start = Stopwatch.GetTimestamp();
+        act();
+        return Stopwatch.GetElapsedTime(start);
     }
 
     private static int ColorAt(ScreenPixels pixels, int x, int y) =>

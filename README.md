@@ -161,8 +161,10 @@ visor: PcPointerInput ─┐
 - **Quien está conectado no puede emparejar otro PC.** El agente no muestra códigos mientras hay alguien dentro.
 - Lo que se pulsa o se escribe no va nunca al registro, en ninguno de los dos lados.
 
-En X11, lo que el teclado del otro PC no puede escribir se pone un momento en una tecla que no exista, y se quita al terminar. Una
-tecla sostenida la repite el sistema de allí, así que el agente la suelta si el visor calla segundo y medio.
+En X11, lo que el teclado del otro PC no puede escribir se pone un momento en una tecla que no exista, y se quita al terminar. Todo
+lo que pide un texto se pone antes de pulsar su primera tecla, y el teclado no vuelve a cambiar hasta 150 ms después de la última:
+un programa que esté leyendo el teclado en ese momento no se entera del cambio, y el signo no saldría. Una tecla sostenida la
+repite el sistema de allí, así que el agente la suelta si el visor calla segundo y medio.
 
 En Wayland no se puede prestar una tecla: solo se escribe lo que tenga el teclado del otro PC, también con acentos en dos pasos.
 Un teclado inglés sin teclas de acento deja fuera `á` o `¿`, y esas letras se saltan.

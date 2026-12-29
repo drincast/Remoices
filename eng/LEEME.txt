@@ -198,7 +198,7 @@ OTRO PC
    En Ubuntu 24.04 o más nuevo la primera y la última se llaman libgtk-3-0t64 y libpipewire-0.3-0t64.
 
    Los dos programas tienen que ser de la misma versión: si cambias uno, cambia también el otro.
-   (La 0.19.0 y la 0.19.1 sí se entienden entre ellas.)
+   (La 0.19.0, la 0.19.1 y la 0.19.2 sí se entienden entre ellas.)
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
    EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.
