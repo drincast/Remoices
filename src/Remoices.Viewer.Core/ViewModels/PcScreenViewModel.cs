@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Remoices.Link;
@@ -6,11 +5,13 @@ using Remoices.Link.Identity;
 using Remoices.Link.Messages;
 using Remoices.Pc;
 using Remoices.Viewer.Text;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.ViewModels;
 
 /// <summary>El PC elegido: se conecta a él, avisa si se corta y permite olvidarlo.</summary>
-public sealed partial class PcScreenViewModel(IPcConnector connector, PcClipboardViewModel clipboard, PcTransferViewModel transfers) : ObservableObject, IDisposable
+public sealed partial class PcScreenViewModel(
+    IPcConnector connector, IUiToolkit toolkit, PcClipboardViewModel clipboard, PcTransferViewModel transfers) : ObservableObject, IDisposable
 {
     private CancellationTokenSource? _stop;
 
@@ -37,7 +38,7 @@ public sealed partial class PcScreenViewModel(IPcConnector connector, PcClipboar
     public partial bool IsFullScreen { get; set; }
 
     /// <summary>Su pantalla, mientras hay conexión.</summary>
-    public PcPictureViewModel Picture { get; } = new();
+    public PcPictureViewModel Picture { get; } = new(toolkit);
 
     public PcClipboardViewModel Clipboard { get; } = clipboard;
 
@@ -111,7 +112,7 @@ public sealed partial class PcScreenViewModel(IPcConnector connector, PcClipboar
             Status = null;
             bool isOver = false;
             Transfers.Open(connection.Files, peer.Name);
-            connection.KindKnown += kind => Dispatcher.UIThread.Post(() =>
+            connection.KindKnown += kind => toolkit.Post(() =>
             {
                 // Un móvil no comparte el portapapeles ni recibe archivos, así que no se le manda nada de eso.
                 if (kind == DeviceKind.Phone)

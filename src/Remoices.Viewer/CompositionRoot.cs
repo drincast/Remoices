@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Remoices.Adb;
 using Remoices.Adb.Setup;
@@ -42,6 +41,7 @@ public sealed class CompositionRoot : IAsyncDisposable
             log.LogError(e.Exception, "Error en una tarea en segundo plano");
         log.LogInformation("{Name} {Version} en {System}", ProductInfo.Name, ProductInfo.Version, Environment.OSVersion);
 
+        var toolkit = new AvaloniaToolkit();
         var adb = new AdbClient(endpoint);
         var starter = new AdbServerStarter(adb, new AdbLocator(paths.Tools), endpoint, _logs.CreateLogger("Adb"));
         _monitor = new DeviceMonitor(adb, starter, _logs.CreateLogger("Devices"));
@@ -54,9 +54,11 @@ public sealed class CompositionRoot : IAsyncDisposable
         var pcs = new PcConnector(
             () => MachineIdentity.LoadOrCreate(paths.Identity), new PeerStore(paths.PairedPcs), PeerName.Mine, TimeProvider.System);
         MainWindow = new MainWindowViewModel(
-            new DeviceListViewModel(_monitor, setup, wireless, action => Dispatcher.UIThread.Post(action)),
+            new DeviceListViewModel(_monitor, setup, wireless, toolkit.Post),
             new ScreenViewModel(
+                toolkit,
                 new LiveViewModel(
+                    toolkit,
                     new LiveScreen(new ScrcpyConnector(adb, _logs.CreateLogger("Scrcpy")), () => new Speaker()),
                     new QualityViewModel(new SettingsFile<VideoQuality>(paths.VideoQuality, SettingsJson.Default.VideoQuality)),
                     preferences,
@@ -67,11 +69,12 @@ public sealed class CompositionRoot : IAsyncDisposable
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),
                 TimeProvider.System),
-            new PcListViewModel(pcs, action => Dispatcher.UIThread.Post(action)),
+            new PcListViewModel(pcs, toolkit.Post),
             new PcScreenViewModel(
                 pcs,
-                new PcClipboardViewModel(clipboard, preferences),
-                new PcTransferViewModel(new FilePicker(() => Window, UiText.PcSendTitle), ReceivedFolder.ForCurrentUser())));
+                toolkit,
+                new PcClipboardViewModel(clipboard, preferences, toolkit.Post),
+                new PcTransferViewModel(new FilePicker(() => Window, UiText.PcSendTitle), ReceivedFolder.ForCurrentUser(), toolkit.Post)));
     }
 
     public MainWindowViewModel MainWindow { get; }

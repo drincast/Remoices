@@ -13,6 +13,7 @@
     <Project Path="src/Remoices.ScreenEncoding/Remoices.ScreenEncoding.csproj" />
     <Project Path="src/Remoices.Video/Remoices.Video.csproj" />
     <Project Path="src/Remoices.Viewer/Remoices.Viewer.csproj" />
+    <Project Path="src/Remoices.Viewer.Core/Remoices.Viewer.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Remoices.Adb.Tests/Remoices.Adb.Tests.csproj" />

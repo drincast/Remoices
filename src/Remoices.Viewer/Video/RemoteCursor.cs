@@ -6,11 +6,12 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Remoices.Link.Messages.Screen;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.Video;
 
 /// <summary>El puntero del otro PC. Los cambios llegan desde el hilo de la red y se dibujan en el de la ventana.</summary>
-public sealed class RemoteCursor : IDisposable
+public sealed class RemoteCursor : IRemoteCursor
 {
     private readonly Lock _gate = new();
     private CursorShape? _newShape;

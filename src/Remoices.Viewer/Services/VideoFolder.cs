@@ -4,15 +4,6 @@ using Remoices.Core;
 
 namespace Remoices.Viewer.Services;
 
-/// <summary>Donde quedan las grabaciones.</summary>
-public interface IVideoFolder
-{
-    string Path { get; }
-
-    /// <summary>La muestra en el explorador de archivos.</summary>
-    Task OpenAsync();
-}
-
 /// <summary>La carpeta de la app dentro de Videos.</summary>
 public sealed class VideoFolder(Func<TopLevel?> window) : IVideoFolder
 {

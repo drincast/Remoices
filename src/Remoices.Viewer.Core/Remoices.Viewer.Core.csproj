@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lo que hace el visor, sin la librería de interfaz. ToolkitBoundaryTests falla si aquí entra Avalonia. -->
+  <PropertyGroup>
+    <RootNamespace>Remoices.Viewer</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Remoices.Android/Remoices.Android.csproj" />
+    <ProjectReference Include="../Remoices.Core/Remoices.Core.csproj" />
+    <ProjectReference Include="../Remoices.Link/Remoices.Link.csproj" />
+    <ProjectReference Include="../Remoices.Pc/Remoices.Pc.csproj" />
+    <ProjectReference Include="../Remoices.Scrcpy/Remoices.Scrcpy.csproj" />
+    <ProjectReference Include="../Remoices.Video/Remoices.Video.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Remoices.Viewer.Tests" />
+  </ItemGroup>
+</Project>

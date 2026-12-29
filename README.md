@@ -32,7 +32,8 @@ dotnet run --project src/Remoices.Agent    # en el PC que se va a manejar
 | `src/Remoices.Agent.Core` | El lado del agente: a quién deja entrar, el aviso, el historial y lo que muestra su ventana. Sin nada propio de un sistema. |
 | `src/Remoices.Agent.Windows`, `src/Remoices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
 | `src/Remoices.Agent` | El programa del agente. Solo une las partes. |
-| `src/Remoices.Viewer` | La ventana del visor (Avalonia, MVVM). |
+| `src/Remoices.Viewer` | La ventana del visor: vistas, dibujo, ratón, teclado y diálogos. Es lo único que usa Avalonia. |
+| `src/Remoices.Viewer.Core` | Lo que hace cada pantalla del visor (MVVM), sin librería de interfaz. Para cambiar Avalonia por otra se reescribe `Remoices.Viewer` y esto queda igual; lo que pide está en `Toolkit/IUiToolkit.cs`. |
 | `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
 | `android/phone` | El lado del móvil que comparte su pantalla: a quién deja entrar, el ritmo de la imagen y cómo el ratón se vuelve un dedo. Tampoco usa nada de Android. |
 | `android/app` | La app Android: pantallas, video, captura, avisos y clave protegida. |

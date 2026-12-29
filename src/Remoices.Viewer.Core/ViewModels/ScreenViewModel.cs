@@ -1,18 +1,19 @@
 using System.ComponentModel;
 using System.Net.Sockets;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Remoices.Adb;
 using Remoices.Android.Screen;
 using Remoices.Viewer.Services;
 using Remoices.Viewer.Text;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.ViewModels;
 
 /// <summary>La pantalla del móvil elegido.</summary>
 public sealed partial class ScreenViewModel : ObservableObject
 {
+    private readonly IUiToolkit _toolkit;
     private readonly IScreenshotService _screenshots;
     private readonly IImageSaver _saver;
     private readonly TimeProvider _clock;
@@ -20,11 +21,12 @@ public sealed partial class ScreenViewModel : ObservableObject
     private string? _imageName;
 
     public ScreenViewModel(
-        LiveViewModel live, TransferViewModel transfers, IScreenshotService screenshots, IImageSaver saver, TimeProvider clock)
+        IUiToolkit toolkit, LiveViewModel live, TransferViewModel transfers, IScreenshotService screenshots, IImageSaver saver, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(live);
         ArgumentNullException.ThrowIfNull(transfers);
-        (Live, Transfers, _screenshots, _saver, _clock) = (live, transfers, screenshots, saver, clock);
+        (_toolkit, Live, Transfers) = (toolkit, live, transfers);
+        (_screenshots, _saver, _clock) = (screenshots, saver, clock);
         live.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ShowHint));
@@ -41,10 +43,11 @@ public sealed partial class ScreenViewModel : ObservableObject
     [ObservableProperty]
     public partial DeviceViewModel? Device { get; set; }
 
+    /// <summary>La última captura, como la entiende la vista.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowHint), nameof(ShowImage))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    public partial Bitmap? Image { get; private set; }
+    public partial IDisposable? Image { get; private set; }
 
     /// <summary>Resultado de la última acción, o el error si falló.</summary>
     [ObservableProperty]
@@ -90,7 +93,7 @@ public sealed partial class ScreenViewModel : ObservableObject
             byte[] png = await _screenshots.CaptureAsync(device.Serial);
             if (Device == device)
             {
-                Show(new Bitmap(new MemoryStream(png)), png, FileNames.For(device.Name, _clock.GetLocalNow(), "png"));
+                Show(_toolkit.OpenImage(png), png, FileNames.For(device.Name, _clock.GetLocalNow(), "png"));
                 result = Live.IsOn ? UiText.CapturedWhileLive : null;
             }
         }
@@ -98,9 +101,9 @@ public sealed partial class ScreenViewModel : ObservableObject
         {
             result = UiText.CaptureFailed(error.Message);
         }
-        catch (ArgumentException)
+        catch (InvalidDataException)
         {
-            result = UiText.InvalidImage; // así avisa Avalonia de un PNG dañado
+            result = UiText.InvalidImage;
         }
 
         if (Device == device)
@@ -123,9 +126,9 @@ public sealed partial class ScreenViewModel : ObservableObject
         }
     }
 
-    private void Show(Bitmap? image, byte[]? png, string? name)
+    private void Show(IDisposable? image, byte[]? png, string? name)
     {
-        Bitmap? previous = Image;
+        IDisposable? previous = Image;
         (_png, _imageName) = (png, name);
         Image = image;
         previous?.Dispose();

@@ -48,7 +48,7 @@ internal sealed class FileDrop
         if (_view.IsEffectivelyVisible && _canTake())
         {
             IStorageItem[] items = e.DataTransfer.TryGetFiles() ?? [];
-            _take([.. items.OfType<IStorageFile>().Select(OutgoingFile.From)], items.OfType<IStorageFolder>().Any());
+            _take([.. items.OfType<IStorageFile>().Select(FilePicker.ToOutgoing)], items.OfType<IStorageFolder>().Any());
             e.Handled = true;
         }
     }

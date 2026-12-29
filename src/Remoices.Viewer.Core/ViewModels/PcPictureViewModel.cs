@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Remoices.Core.Diagnostics;
@@ -9,7 +8,7 @@ using Remoices.Link.Messages.Screen;
 using Remoices.Pc;
 using Remoices.Video;
 using Remoices.Viewer.Text;
-using Remoices.Viewer.Video;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.ViewModels;
 
@@ -40,7 +39,7 @@ public sealed record PcShortcut(string Text, RemoteKey Key, HeldKeys Held)
 }
 
 /// <summary>Lo que se ve del otro PC mientras hay conexión: qué pantalla, con qué detalle y cómo va.</summary>
-public sealed partial class PcPictureViewModel : ObservableObject
+public sealed partial class PcPictureViewModel(IUiToolkit toolkit) : ObservableObject
 {
     // De sobra para trabajar en otro PC, y la mitad de gasto que con sesenta.
     private const int FramesPerSecond = 30;
@@ -64,10 +63,10 @@ public sealed partial class PcPictureViewModel : ObservableObject
     public partial bool IsLight { get; set; }
 
     [ObservableProperty]
-    public partial VideoSurface? Surface { get; private set; }
+    public partial IVideoSurface? Surface { get; private set; }
 
     [ObservableProperty]
-    public partial RemoteCursor? Cursor { get; private set; }
+    public partial IRemoteCursor? Cursor { get; private set; }
 
     /// <summary>El ratón y el teclado van al otro PC. Se conserva entre una conexión y otra.</summary>
     [ObservableProperty]
@@ -111,15 +110,15 @@ public sealed partial class PcPictureViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(connection);
         PcScreen screen = connection.Screen;
         var meter = new PlaybackMeter();
-        using var surface = new VideoSurface(meter);
-        using var cursor = new RemoteCursor();
+        using IVideoSurface surface = toolkit.CreateSurface(meter);
+        using IRemoteCursor cursor = toolkit.CreateCursor();
         surface.Updated += OnPicture;
-        connection.KindKnown += kind => Dispatcher.UIThread.Post(() => ShowKind(screen, kind));
-        screen.ScreensChanged += screens => Dispatcher.UIThread.Post(() => ShowScreens(screen, screens));
-        screen.StateChanged += state => Dispatcher.UIThread.Post(() => ShowState(screen, state));
+        connection.KindKnown += kind => toolkit.Post(() => ShowKind(screen, kind));
+        screen.ScreensChanged += screens => toolkit.Post(() => ShowScreens(screen, screens));
+        screen.StateChanged += state => toolkit.Post(() => ShowState(screen, state));
         screen.CursorChanged += cursor.Change;
         screen.CursorMoved += cursor.Move;
-        connection.Input.StateChanged += state => Dispatcher.UIThread.Post(() => ShowInput(connection.Input, state));
+        connection.Input.StateChanged += state => toolkit.Post(() => ShowInput(connection.Input, state));
         (_screen, Surface, Cursor, Status, IsPhone) = (screen, surface, cursor, UiText.PcWaitingScreen, false);
         Take(connection.Input);
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -216,7 +215,7 @@ public sealed partial class PcPictureViewModel : ObservableObject
         if (_screen == from)
         {
             Status = UiText.PcScreenState(state, IsPhone);
-            HasPicture = state == ScreenState.Showing && Surface is { Size.Width: > 0 };
+            HasPicture = state == ScreenState.Showing && Surface is { HasPicture: true };
         }
     }
 

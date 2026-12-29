@@ -44,4 +44,4 @@ public sealed class SettingsFile<T>(string path, JsonTypeInfo<T> type) : ISettin
 
 [JsonSerializable(typeof(VideoQuality))]
 [JsonSerializable(typeof(Preferences))]
-internal sealed partial class SettingsJson : JsonSerializerContext;
+public sealed partial class SettingsJson : JsonSerializerContext;
