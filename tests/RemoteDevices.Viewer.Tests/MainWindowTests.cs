@@ -32,9 +32,58 @@ public sealed class MainWindowTests : IDisposable
     private readonly StubWireless _connector = new();
     private readonly WirelessViewModel _wireless;
 
+    private readonly StubPcs _pcs = new();
+
     public MainWindowTests() => _wireless = new WirelessViewModel(_connector, TimeSpan.FromMilliseconds(20));
 
-    public void Dispose() => _wireless.Dispose();
+    public void Dispose()
+    {
+        _wireless.Dispose();
+        _pcs.Dispose();
+    }
+
+    [AvaloniaFact]
+    public void Shows_either_the_phone_or_the_pc_that_was_chosen()
+    {
+        _pcs.Known.Trust(StubPcs.Peer("Portátil"));
+        MainWindow window = Open();
+        var view = (MainWindowViewModel)window.DataContext!;
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online) { Model = "Uno" });
+        Assert.True(view.ShowsPhone);
+
+        view.Pcs.Selected = view.Pcs.Items[0];
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("A1", AdbDeviceState.Online) { Model = "Uno", AndroidVersion = "13" });
+        window.UpdateLayout();
+        Assert.Null(view.Devices.Selected);
+        Assert.True(Named<PcScreenView>(window).IsEffectivelyVisible);
+        Assert.False(Named<ScreenView>(window).IsEffectivelyVisible);
+
+        view.Devices.Selected = view.Devices.Items[0];
+        window.UpdateLayout();
+        Assert.Null(view.Pcs.Selected);
+        Assert.True(Named<ScreenView>(window).IsEffectivelyVisible);
+        Assert.False(Named<PcScreenView>(window).IsEffectivelyVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Opens_only_one_panel_at_a_time()
+    {
+        MainWindow window = Open();
+        Button wireless = Named<Button>(window, "WirelessButton");
+        Button add = Named<Button>(window, "AddPcButton");
+
+        wireless.Command!.Execute(null);
+        add.Command!.Execute(null);
+        window.UpdateLayout();
+        Assert.False(_wireless.IsOpen);
+        Assert.True(Named<AddPcView>(window).IsEffectivelyVisible);
+
+        wireless.Command!.Execute(null);
+        window.UpdateLayout();
+        Assert.False(Named<AddPcView>(window).IsEffectivelyVisible);
+        window.Close();
+    }
 
     [AvaloniaFact]
     public void Shows_the_product_name_in_the_title()
@@ -293,6 +342,10 @@ public sealed class MainWindowTests : IDisposable
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
+    private static T Named<T>(MainWindow window)
+        where T : Control =>
+        window.GetVisualDescendants().OfType<T>().Single();
+
     private MainWindow Open(ILiveScreen? live = null, IDeviceProbe? probe = null, StubClipboard? clipboard = null, IVideoFolder? videos = null)
     {
         var recording = new RecordingViewModel(new SessionRecorder(), videos ?? new StubVideoFolder(), TimeProvider.System);
@@ -301,7 +354,9 @@ public sealed class MainWindowTests : IDisposable
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
-                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System)),
+                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System),
+                new PcListViewModel(_pcs, action => action()),
+                new PcScreenViewModel(_pcs)),
         };
         window.Show();
         return window;

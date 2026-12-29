@@ -17,6 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="../RemoteDevices.Android/RemoteDevices.Android.csproj" />
     <ProjectReference Include="../RemoteDevices.Core/RemoteDevices.Core.csproj" />
+    <ProjectReference Include="../RemoteDevices.Link/RemoteDevices.Link.csproj" />
+    <ProjectReference Include="../RemoteDevices.Pc/RemoteDevices.Pc.csproj" />
     <ProjectReference Include="../RemoteDevices.Scrcpy/RemoteDevices.Scrcpy.csproj" />
     <ProjectReference Include="../RemoteDevices.Video/RemoteDevices.Video.csproj" />
   </ItemGroup>

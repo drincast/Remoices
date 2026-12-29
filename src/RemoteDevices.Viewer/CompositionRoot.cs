@@ -12,6 +12,8 @@ using RemoteDevices.Android.Wireless;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
 using RemoteDevices.Core.Platform;
+using RemoteDevices.Link.Identity;
+using RemoteDevices.Pc;
 using RemoteDevices.Scrcpy;
 using RemoteDevices.Video.Recorder;
 using RemoteDevices.Video.Sound;
@@ -45,6 +47,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         AdbDownload? download = AdbDownload.ForThisSystem();
         var setup = new AdbSetupViewModel(new AdbInstaller(_http, download, paths.Tools), download, _monitor.RetryNow);
         var wireless = new WirelessViewModel(new WirelessConnector(new AdbWireless(endpoint)));
+        var pcs = new PcConnector(
+            () => MachineIdentity.LoadOrCreate(paths.Identity), new PeerStore(paths.PairedPcs), PeerName.Mine, TimeProvider.System);
         MainWindow = new MainWindowViewModel(
             new DeviceListViewModel(_monitor, setup, wireless, action => Dispatcher.UIThread.Post(action)),
             new ScreenViewModel(
@@ -58,7 +62,9 @@ public sealed class CompositionRoot : IAsyncDisposable
                 new TransferViewModel(new PhoneFiles(adb), new AppInstaller(adb), new FilePicker(() => Window)),
                 new ScreenshotService(adb),
                 new ImageSaver(() => Window),
-                TimeProvider.System));
+                TimeProvider.System),
+            new PcListViewModel(pcs, action => Dispatcher.UIThread.Post(action)),
+            new PcScreenViewModel(pcs));
     }
 
     public MainWindowViewModel MainWindow { get; }
@@ -75,6 +81,8 @@ public sealed class CompositionRoot : IAsyncDisposable
         await MainWindow.Screen.Live.StopAsync().ConfigureAwait(false);
         await MainWindow.Screen.Transfers.StopAsync().ConfigureAwait(false);
         MainWindow.Devices.Wireless.Dispose();
+        MainWindow.Pcs.Add.Dispose();
+        MainWindow.PcScreen.Dispose();
         await _monitor.DisposeAsync().ConfigureAwait(false);
         _http.Dispose();
         _logs.Dispose();

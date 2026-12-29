@@ -9,12 +9,18 @@
         WindowStartupLocation="CenterScreen">
   <Grid ColumnDefinitions="280,*">
     <Border Classes="side">
-      <v:DeviceListView DataContext="{Binding Devices}" />
+      <Grid RowDefinitions="*,Auto">
+        <v:DeviceListView DataContext="{Binding Devices}" />
+        <v:PcListView Grid.Row="1" DataContext="{Binding Pcs}" />
+      </Grid>
     </Border>
     <Panel Grid.Column="1">
       <v:ScreenView DataContext="{Binding Screen}"
-                    IsVisible="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).Devices.Wireless.IsOpen}" />
+                    IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowsPhone}" />
+      <v:PcScreenView DataContext="{Binding PcScreen}"
+                      IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowsPc}" />
       <v:WirelessView DataContext="{Binding Devices.Wireless}" IsVisible="{Binding IsOpen}" />
+      <v:AddPcView DataContext="{Binding Pcs.Add}" IsVisible="{Binding IsOpen}" />
     </Panel>
   </Grid>
 </Window>

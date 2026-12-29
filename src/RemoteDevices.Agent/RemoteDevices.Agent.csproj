@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RemoteDevices.Agent</AssemblyName>
+    <RootNamespace>RemoteDevices.Agent</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Solo se usa lo que hace falta para medir y diagnosticar en el equipo de quien lo usa. -->
+    <StackTraceSupport>true</StackTraceSupport>
+    <!-- Prefiere devolver memoria al sistema antes que ir un poco más rápido: es un invitado en ese PC. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../RemoteDevices.Agent.Core/RemoteDevices.Agent.Core.csproj" />
+    <ProjectReference Include="../RemoteDevices.Agent.Linux/RemoteDevices.Agent.Linux.csproj" />
+    <ProjectReference Include="../RemoteDevices.Agent.Windows/RemoteDevices.Agent.Windows.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../RemoteDevices.Core/RemoteDevices.Core.csproj" />
+    <ProjectReference Include="../RemoteDevices.Link/RemoteDevices.Link.csproj" />
+  </ItemGroup>
+</Project>

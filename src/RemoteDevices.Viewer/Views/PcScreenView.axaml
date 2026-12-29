@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="using:RemoteDevices.Viewer.Text"
+             xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
+             x:Class="RemoteDevices.Viewer.Views.PcScreenView"
+             x:DataType="vm:PcScreenViewModel">
+  <DockPanel Margin="16,12" IsVisible="{Binding Pc, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button x:Name="PcToggle" Classes="accent" Command="{Binding ToggleCommand}" Content="{Binding ToggleText}" />
+        <Button x:Name="PcForget" Command="{Binding AskForgetCommand}" Content="{x:Static t:UiText.PcForget}"
+                ToolTip.Tip="{x:Static t:UiText.PcForgetHelp}" />
+      </StackPanel>
+      <TextBlock FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Pc.Name}" />
+    </DockPanel>
+    <StackPanel x:Name="ForgetQuestion" DockPanel.Dock="Top" Margin="0,0,0,12" Spacing="8"
+                IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Question}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button x:Name="ForgetButton" Command="{Binding ForgetCommand}" Content="{x:Static t:UiText.PcForget}" />
+        <Button Command="{Binding KeepPcCommand}" Content="{x:Static t:UiText.Cancel}" />
+      </WrapPanel>
+    </StackPanel>
+    <Panel>
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75"
+                 IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.PcHint}" />
+      <TextBlock x:Name="PcStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"
+                 TextAlignment="Center" Text="{Binding Status}" />
+    </Panel>
+  </DockPanel>
+</UserControl>
