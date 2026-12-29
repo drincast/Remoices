@@ -71,10 +71,15 @@ internal sealed class AgentFixture : IDisposable
         return (viewer ?? Viewer).PairAsync(Address, Pairing.Current!.Code, CancellationToken.None);
     }
 
-    public async Task<PcConnection> ConnectAsync(PcConnector? viewer = null)
+    /// <param name="viewer">Quien se conecta.</param>
+    /// <param name="listen">Apunta los avisos que interesan antes de empezar a recibir.</param>
+    public async Task<PcConnection> ConnectAsync(PcConnector? viewer = null, Action<PcConnection>? listen = null)
     {
         TrustedPeer peer = await PairAsync(viewer);
-        return await (viewer ?? Viewer).ConnectAsync(peer, CancellationToken.None);
+        PcConnection connection = await (viewer ?? Viewer).ConnectAsync(peer, CancellationToken.None);
+        listen?.Invoke(connection);
+        connection.Start();
+        return connection;
     }
 
     public IEnumerable<HistoryEvent> Events() => History.Latest(100).Select(e => e.Event).Reverse();

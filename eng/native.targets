@@ -1,10 +1,7 @@
 <Project>
   <!-- Copia junto al programa, en native/, lo que bajó eng/fetch-dependencies.cs para su sistema. -->
+  <Import Project="native-system.props" Condition="'$(NativeSystem)' == ''" />
   <PropertyGroup>
-    <NativeSystem Condition="$(RuntimeIdentifier.StartsWith('win'))">windows</NativeSystem>
-    <NativeSystem Condition="'$(NativeSystem)' == '' and $(RuntimeIdentifier.StartsWith('linux'))">linux</NativeSystem>
-    <NativeSystem Condition="'$(NativeSystem)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">windows</NativeSystem>
-    <NativeSystem Condition="'$(NativeSystem)' == ''">linux</NativeSystem>
     <NativeSource>$(MSBuildThisFileDirectory)../third_party/bin/</NativeSource>
   </PropertyGroup>
   <ItemGroup>

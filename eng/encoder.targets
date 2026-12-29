@@ -1,0 +1,8 @@
+<Project>
+  <!-- Copia junto al programa, en native/, el compresor de video que usa el agente. Lo compila eng/build-openh264.sh. -->
+  <Import Project="native-system.props" Condition="'$(NativeSystem)' == ''" />
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../third_party/openh264/$(NativeSystem)/*"
+          Link="native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

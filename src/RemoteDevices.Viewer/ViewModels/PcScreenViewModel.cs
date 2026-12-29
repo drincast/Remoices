@@ -30,6 +30,9 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
     [ObservableProperty]
     public partial string? Question { get; private set; }
 
+    /// <summary>Su pantalla, mientras hay conexión.</summary>
+    public PcPictureViewModel Picture { get; } = new();
+
     public string ToggleText => IsOn ? UiText.Disconnect : UiText.PcConnect;
 
     public bool ShowHint => Pc is not null && !IsOn && Status is null;
@@ -93,13 +96,9 @@ public sealed partial class PcScreenViewModel(IPcConnector connector) : Observab
         string? result = await PcFailure.TryAsync(async () =>
         {
             using PcConnection connection = await connector.ConnectAsync(peer, stop.Token);
-            if (_stop == stop)
-            {
-                Status = UiText.PcConnected;
-            }
-
-            LinkException why = await connection.Ended.WaitAsync(stop.Token);
-            throw why;
+            stop.Token.ThrowIfCancellationRequested();
+            Status = null;
+            await Picture.RunAsync(connection, stop.Token);
         });
         if (_stop == stop)
         {

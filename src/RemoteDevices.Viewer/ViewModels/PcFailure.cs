@@ -1,4 +1,5 @@
 using RemoteDevices.Link;
+using RemoteDevices.Video;
 using RemoteDevices.Viewer.Text;
 
 namespace RemoteDevices.Viewer.ViewModels;
@@ -22,9 +23,9 @@ internal static class PcFailure
         {
             return UiText.PcFailed(error.Problem, error.Message);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or VideoException)
         {
-            // La clave de este PC o la lista no se pudieron leer o guardar.
+            // La clave de este PC o la lista no se pudieron leer o guardar, o el video no se pudo mostrar.
             return UiText.PcFailed(LinkProblem.Protocol, error.Message);
         }
     }

@@ -131,7 +131,7 @@ public sealed class PcViewModelTests : IDisposable
         using var screen = new PcScreenViewModel(connector) { Pc = new PcViewModel(torre) };
 
         screen.ToggleCommand.Execute(null);
-        await Eventually.TrueAsync(() => screen.Status == UiText.PcConnected);
+        await Eventually.TrueAsync(() => screen.Picture.Status == UiText.PcWaitingScreen);
         Assert.Equal("Visor", host.ActivePeer);
         host.Cut();
         await Eventually.TrueAsync(() => !screen.IsOn);

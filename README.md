@@ -27,6 +27,7 @@ dotnet run --project src/RemoteDevices.Agent    # en el PC que se va a manejar
 | `src/RemoteDevices.Video` | Decodifica el video y el sonido con FFmpeg, reproduce el sonido con SDL y graba la sesión en MP4. Lleva la cuenta del retraso. No sabe de dónde vienen el video ni el sonido. |
 | `src/RemoteDevices.Link` | Conexión cifrada entre dos PC: claves, emparejamiento con código y mensajes. La usan los dos lados. |
 | `src/RemoteDevices.Pc` | El lado del visor: se empareja y se conecta con el agente de otro PC. |
+| `src/RemoteDevices.ScreenEncoding` | Comprime la pantalla de un PC en H.264, con OpenH264. Solo lo usa el agente. |
 | `src/RemoteDevices.Agent.Core` | El lado del agente: a quién deja entrar, el aviso, el historial y lo que muestra su ventana. Sin nada propio de un sistema. |
 | `src/RemoteDevices.Agent.Windows`, `src/RemoteDevices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
 | `src/RemoteDevices.Agent` | El programa del agente. Solo une las partes. |
@@ -95,6 +96,26 @@ sistema para que sea el mismo en Windows y Linux, y para poder probar entero el 
 
 **Riesgos.** Un PC emparejado puede entrar cuando quiera mientras el agente esté abierto. Quien ya controle uno de los dos PC,
 con la cuenta de la persona, puede leer su clave. No está pensado para abrir ese puerto a internet.
+
+## Ver otro PC
+
+```text
+agente: IScreenSource ─BGRA─> ScreenEncoder ─H.264─> FlowControl ══ TLS ══> PcScreen ─> VideoDecoder ─> PcView
+```
+
+- **Captura.** En Windows se usa la copia rápida (DXGI Desktop Duplication), que solo avisa cuando algo cambia. Si no está
+  disponible, el agente pasa a GDI, que copia y compara, y gasta más.
+- **Compresión.** Cada imagen se comprime con calidad fija, no con datos por segundo fijos: una pantalla quieta no envía nada, y
+  un cambio grande sale nítido desde la primera imagen. H.264 guarda el color a la mitad de resolución, así que el texto de color
+  sobre fondo de color pierde algo de definición.
+- **Ritmo.** El visor confirma cada imagen y el agente no manda la siguiente si hay varias sin confirmar. En una red lenta
+  bajan las imágenes por segundo en vez de crecer el retraso.
+- **Puntero.** Viaja aparte, con su forma, y el visor lo dibuja encima. Moverlo no obliga a comprimir la pantalla.
+- **«Imagen ligera»** manda la pantalla a la mitad de ancho y de alto.
+
+Límites en Windows: la pantalla de bloqueo, la de inicio de sesión y el aviso que pide permisos de administrador están en un
+escritorio aparte que Windows no deja copiar a un programa normal. El visor lo dice y sigue solo cuando se cierra. El video con
+protección de copia sale en negro. HDR no se ha probado.
 
 ## Pantalla en vivo
 
@@ -231,6 +252,8 @@ dotnet run --project src/RemoteDevices.Viewer    # y agregar 127.0.0.1:47999
 - Linux: `~/.local/share/RemoteDevices/logs`
 
 El agente guarda lo suyo, incluido el historial, en la carpeta `agent` que está al lado de `logs`.
+
+Para ver qué pasa con el agente de Windows sin tener un Windows sirve Wine, con sus límites: allí no existe la copia rápida.
 
 ## Ramas y versiones
 

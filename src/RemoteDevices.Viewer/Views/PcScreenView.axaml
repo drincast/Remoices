@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:t="using:RemoteDevices.Viewer.Text"
+             xmlns:video="using:RemoteDevices.Viewer.Video"
              xmlns:vm="using:RemoteDevices.Viewer.ViewModels"
              x:Class="RemoteDevices.Viewer.Views.PcScreenView"
              x:DataType="vm:PcScreenViewModel">
@@ -21,7 +22,19 @@
         <Button Command="{Binding KeepPcCommand}" Content="{x:Static t:UiText.Cancel}" />
       </WrapPanel>
     </StackPanel>
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" ItemSpacing="16" LineSpacing="8" IsVisible="{Binding Picture.Screens.Count}">
+      <ComboBox x:Name="PcScreens" IsVisible="{Binding Picture.CanChoose}" ItemsSource="{Binding Picture.Screens}"
+                SelectedItem="{Binding Picture.Selected}" ToolTip.Tip="{x:Static t:UiText.PcScreenLabel}" />
+      <CheckBox x:Name="PcLight" IsChecked="{Binding Picture.IsLight}" Content="{x:Static t:UiText.PcLight}"
+                ToolTip.Tip="{x:Static t:UiText.PcLightHelp}" />
+    </WrapPanel>
+    <SelectableTextBlock x:Name="PcStats" DockPanel.Dock="Bottom" Margin="0,12,0,0" FontSize="12" TextWrapping="Wrap"
+                         IsVisible="{Binding IsOn}" Text="{Binding Picture.Stats}" ToolTip.Tip="{x:Static t:UiText.PcStatsHelp}" />
     <Panel>
+      <video:PcView x:Name="PcPicture" IsVisible="{Binding Picture.HasPicture}" Surface="{Binding Picture.Surface}"
+                    RemoteCursor="{Binding Picture.Cursor}" />
+      <TextBlock x:Name="PcPictureStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"
+                 TextAlignment="Center" Text="{Binding Picture.Status}" />
       <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75"
                  IsVisible="{Binding ShowHint}" Text="{x:Static t:UiText.PcHint}" />
       <TextBlock x:Name="PcStatus" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextWrapping="Wrap"

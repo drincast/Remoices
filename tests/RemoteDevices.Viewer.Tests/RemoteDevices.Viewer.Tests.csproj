@@ -4,6 +4,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <Import Project="../../eng/native.targets" />
+  <Import Project="../../eng/encoder.targets" />
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -12,6 +13,9 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- El agente de verdad con pantallas inventadas. -->
+    <Compile Include="../RemoteDevices.Agent.Tests/AgentFixture.cs;../RemoteDevices.Agent.Tests/StubScreens.cs;../RemoteDevices.Agent.Tests/TempFolder.cs"
+             LinkBase="Agent" />
     <ProjectReference Include="../../src/RemoteDevices.Agent.Core/RemoteDevices.Agent.Core.csproj" />
     <ProjectReference Include="../../src/RemoteDevices.Viewer/RemoteDevices.Viewer.csproj" />
     <ProjectReference Include="../RemoteDevices.Simulation/RemoteDevices.Simulation.csproj" />

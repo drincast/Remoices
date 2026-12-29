@@ -13,8 +13,10 @@ public sealed class PcConnection : IDisposable
     {
         _link = link;
         Name = name;
-        link.Start(Receive);
+        Screen = new PcScreen(link);
     }
+
+    public PcScreen Screen { get; }
 
     public string Name { get; }
 
@@ -24,12 +26,22 @@ public sealed class PcConnection : IDisposable
     /// <summary>Tiempo de ida y vuelta de la red.</summary>
     public TimeSpan? RoundTrip => _link.RoundTrip;
 
+    internal LinkSession Link => _link;
+
+    /// <summary>Empieza a recibir. Antes hay que apuntarse a los avisos que interesen, para no perder los primeros.</summary>
+    public void Start() => _link.Start(Receive);
+
     public void Dispose()
     {
         _link.Close();
         _link.Dispose();
     }
 
-    private static void Receive(Message message) =>
-        throw new LinkException(LinkProblem.Protocol, $"Mensaje desconocido: {message.Type}.");
+    private void Receive(Message message)
+    {
+        if (!Screen.Handle(message))
+        {
+            throw new LinkException(LinkProblem.Protocol, $"Mensaje desconocido: {message.Type}.");
+        }
+    }
 }

@@ -3,7 +3,9 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Screen;
 using RemoteDevices.Agent.Linux.Ui;
+using RemoteDevices.Agent.Windows.Screen;
 using RemoteDevices.Agent.Windows.Ui;
 using RemoteDevices.Core;
 using RemoteDevices.Core.Logging;
@@ -65,6 +67,7 @@ internal static class Program
             Notice = window,
             Log = log,
             Port = arguments.Port,
+            Features = Features(log),
         };
         using var host = new AgentHost(options);
         host.Start();
@@ -78,6 +81,19 @@ internal static class Program
             signal.Cancel = true;
             window.Close();
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    private static IReadOnlyList<AgentFeatureFactory> Features(ILogger log)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return [];
+        }
+
+        var screens = new WindowsScreens(log);
+        return [session => new ScreenFeature(session, screens, log)];
     }
 
     [SupportedOSPlatform("windows")]
