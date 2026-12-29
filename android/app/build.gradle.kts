@@ -49,6 +49,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Las licencias de lo que lleva dentro viajan con la app.
+    sourceSets["main"].assets.srcDir("../../licenses/android")
+
     lint {
         warningsAsErrors = true
         abortOnError = true

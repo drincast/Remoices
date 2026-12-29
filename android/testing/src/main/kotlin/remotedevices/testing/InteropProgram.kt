@@ -25,7 +25,7 @@ class InteropProgram(private val display: String? = null) : Closeable {
         private set
 
     init {
-        assumeTrue(program.exists(), "Falta compilar tests/RemoteDevices.Interop.")
+        assumeTrue(program.exists() || System.getenv("REMOTEDEVICES_REQUIRE_INTEROP") != null, "Falta compilar tests/RemoteDevices.Interop.")
         process = start()
     }
 
