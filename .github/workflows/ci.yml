@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      # Un servidor X sin monitor, para probar de verdad la captura, el ratón y el teclado. GTK da los nombres de las teclas.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb x11-xkb-utils x11-xserver-utils libgtk-3-0
       - run: dotnet run eng/fetch-dependencies.cs
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build

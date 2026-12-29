@@ -118,11 +118,17 @@ Límites en Windows: la pantalla de bloqueo, la de inicio de sesión y el aviso 
 escritorio aparte que Windows no deja copiar a un programa normal. El visor lo dice y sigue solo cuando se cierra. El video con
 protección de copia sale en negro. HDR no se ha probado.
 
+### En Linux
+
+Con X11 la copia va por memoria compartida (XShm) y solo cuando el servidor avisa de un cambio (XDamage). El puntero se lee
+aparte, igual que en Windows. Con Wayland el agente todavía no enseña nada: allí también suele haber un X, pero solo con los
+programas viejos y el resto en negro.
+
 ## Manejar otro PC
 
 ```text
 visor: PcPointerInput ─┐
-       PcKeyboardInput ┴─> PcInput ══ TLS ══> InputFeature ─> IInputDevice (SendInput en Windows)
+       PcKeyboardInput ┴─> PcInput ══ TLS ══> InputFeature ─> IInputDevice (SendInput en Windows, XTEST en X11)
 ```
 
 - **Ratón.** La posición viaja como parte de la pantalla, no en píxeles, así que da igual a qué tamaño se vea. Si se mueve más
@@ -135,6 +141,9 @@ visor: PcPointerInput ─┐
   se desconecta o se corta la red.
 - **Quien está conectado no puede emparejar otro PC.** El agente no muestra códigos mientras hay alguien dentro.
 - Lo que se pulsa o se escribe no va nunca al registro, en ninguno de los dos lados.
+
+En X11, lo que el teclado del otro PC no puede escribir se pone un momento en una tecla que no exista, y se quita al terminar. Una
+tecla sostenida la repite el sistema de allí, así que el agente la suelta si el visor calla segundo y medio.
 
 Límites en Windows: un programa normal no puede manejar una ventana que corre como administrador. Windows ignora las teclas sin
 decirlo, así que el agente mira qué ventana está activa y el visor lo explica. Tampoco puede mandar Ctrl+Alt+Supr. Un juego que lea

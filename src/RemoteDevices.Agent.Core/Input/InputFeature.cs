@@ -17,6 +17,9 @@ public sealed class InputFeature : IAgentFeature
 
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(400);
 
+    // Más que lo que tarda cualquier teclado en empezar a repetir una tecla que sigue apretada.
+    private static readonly TimeSpan SilenceLimit = TimeSpan.FromSeconds(1.5);
+
     private static readonly (HeldKeys Held, RemoteKey Key)[] Holding =
     [
         (HeldKeys.Control, RemoteKey.ControlLeft),
@@ -31,13 +34,21 @@ public sealed class InputFeature : IAgentFeature
     private readonly Lock _gate = new();
     private readonly List<(RemoteKey Key, char Character)> _keys = [];
     private readonly HashSet<PointerButton> _buttons = [];
+    private readonly TimeSpan _silenceLimit;
+    private readonly Timer _silence;
     private InputState _state = InputState.Ready;
     private long _checked;
     private bool _disposed;
 
-    public InputFeature(LinkSession session, IInputDevice device, ILogger log)
+    /// <param name="session">Conexión con el visor.</param>
+    /// <param name="device">Ratón y teclado de este PC. Los cierra al terminar.</param>
+    /// <param name="log">Registro.</param>
+    /// <param name="silenceLimit">Cuánto se deja una tecla apretada sin noticias del visor.</param>
+    public InputFeature(LinkSession session, IInputDevice device, ILogger log, TimeSpan? silenceLimit = null)
     {
         (_session, _device, _log) = (session, device, log);
+        _silenceLimit = silenceLimit ?? SilenceLimit;
+        _silence = new Timer(_ => ReleaseForgotten());
         Check();
     }
 
@@ -96,6 +107,8 @@ public sealed class InputFeature : IAgentFeature
             {
                 Try(ReleaseAll);
                 _disposed = true;
+                _silence.Dispose();
+                _device.Dispose();
             }
         }
     }
@@ -108,9 +121,27 @@ public sealed class InputFeature : IAgentFeature
             {
                 Try(action);
                 Check();
+                _silence.Change(_keys.Exists(IsRepeated) ? _silenceLimit : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             }
         }
     }
+
+    /// <summary>
+    /// El visor repite una tecla mientras siga apretada. Si calla, la red se paró, y hay sistemas que repiten solos: un Supr
+    /// olvidado borraría un documento entero antes de dar la conexión por perdida.
+    /// </summary>
+    private void ReleaseForgotten()
+    {
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                Try(() => Release(IsRepeated));
+            }
+        }
+    }
+
+    private static bool IsRepeated((RemoteKey Key, char Character) entry) => entry.Key.Holds() == HeldKeys.None;
 
     private void Try(Action action)
     {
@@ -183,7 +214,7 @@ public sealed class InputFeature : IAgentFeature
     private void ReleaseAll()
     {
         // Los signos antes que Ctrl o Alt, en el orden en que los soltaría una mano.
-        Release(entry => entry.Key.Holds() == HeldKeys.None);
+        Release(IsRepeated);
         Release(_ => true);
         foreach (PointerButton button in _buttons.ToArray())
         {

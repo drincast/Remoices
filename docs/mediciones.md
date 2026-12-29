@@ -82,9 +82,18 @@ saber que funciona, no para saber cuánto gasta. Pantalla de 1280×800, con el v
 | Quieta | 0 | 0 | | 9 %, contando los primeros segundos, en los que copia más seguido |
 | Una terminal con texto que corre | 24 a 26 | 9 a 13 | 10 ms | sin medir |
 
-### El agente en Linux, sin nadie conectado
+### El agente en Linux con X11 (F15, versión 0.15.0)
 
-88 MB de memoria, la mayoría de GTK, que se comparte con otros programas.
+El programa tal como se entrega, con una pantalla virtual de 1920×1080 y el visor en el mismo equipo. En un PC de verdad la
+copia de la pantalla puede tardar distinto, porque aquí no hay tarjeta gráfica.
+
+| Estado | Imágenes por segundo | Mbps | Retraso de cada imagen | Procesador, de un núcleo | Memoria |
+| --- | --- | --- | --- | --- | --- |
+| Sin nadie conectado | | | | 0 % | 91 MB, y 18 son solo suyos |
+| Conectado, pantalla quieta | 0 | 0 | | 1 % | 144 MB, y 60 son solo suyos |
+| Una terminal con texto que corre | 22 a 24 | 1,5 a 1,8 | 15 ms | 42 % | 161 MB, y 77 son solo suyos |
+
+El resto de la memoria es sobre todo GTK, que se comparte con otros programas.
 
 ## Medidas con un móvil real
 

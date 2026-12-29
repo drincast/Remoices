@@ -45,6 +45,7 @@ public sealed unsafe class GtkAgentWindow : IAgentWindow
             throw new InvalidOperationException("Ya hay una ventana del agente.");
         }
 
+        XConnection.Prepare();
         Gtk.SetProgramName("remotedevices-agent");
         if (Gtk.InitCheck(0, 0) == 0)
         {

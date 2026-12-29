@@ -14,8 +14,15 @@ internal static unsafe partial class Gtk
     public const int TypeHintNotification = 9;
 
     private const string Library = "libgtk-3.so.0";
+    private const string Gdk = "libgdk-3.so.0";
     private const string GObject = "libgobject-2.0.so.0";
     private const string GLib = "libglib-2.0.so.0";
+
+    [LibraryImport(Gdk, EntryPoint = "gdk_keyval_to_unicode")]
+    public static partial uint KeyvalToUnicode(uint keysym);
+
+    [LibraryImport(Gdk, EntryPoint = "gdk_unicode_to_keyval")]
+    public static partial uint UnicodeToKeyval(uint character);
 
     [LibraryImport(Library, EntryPoint = "gtk_init_check")]
     public static partial int InitCheck(nint argc, nint argv);

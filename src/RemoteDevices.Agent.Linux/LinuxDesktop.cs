@@ -1,0 +1,53 @@
+using Microsoft.Extensions.Logging;
+using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Core.Input;
+using RemoteDevices.Agent.Core.Screen;
+using RemoteDevices.Agent.Linux.Input;
+using RemoteDevices.Agent.Linux.Screen;
+using RemoteDevices.Link.Transport;
+
+namespace RemoteDevices.Agent.Linux;
+
+/// <summary>Elige cómo ver y manejar este escritorio.</summary>
+public static class LinuxDesktop
+{
+    /// <summary>En Wayland también suele haber un X, pero solo enseña los programas viejos y el resto sale en negro.</summary>
+    public static bool IsWayland =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
+        || Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") == "wayland";
+
+    public static IReadOnlyList<AgentFeatureFactory> Features(ILogger log)
+    {
+        if (IsWayland)
+        {
+            return [];
+        }
+
+        var screens = new X11Screens();
+        try
+        {
+            screens.List();
+        }
+        catch (Exception error) when (error is InvalidOperationException or DllNotFoundException)
+        {
+            log.LogWarning(error, "No se puede ver este escritorio");
+            return [];
+        }
+
+        return [session => new ScreenFeature(session, screens, log), session => new InputFeature(session, OpenInput(log), log)];
+    }
+
+    /// <summary>Si no se puede manejar, al menos que se vea.</summary>
+    private static IInputDevice OpenInput(ILogger log)
+    {
+        try
+        {
+            return new X11Input();
+        }
+        catch (InvalidOperationException error)
+        {
+            log.LogWarning(error, "Este escritorio solo deja ver");
+            return new NoInput();
+        }
+    }
+}

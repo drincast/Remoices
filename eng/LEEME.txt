@@ -105,7 +105,9 @@ OTRO PC
    c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
    d. Pulsa "Conectar".
 
-   VER. Al conectar aparece la pantalla del otro PC. Por ahora solo si el otro es Windows.
+   VER. Al conectar aparece la pantalla del otro PC. Si el otro es Linux, por ahora solo con una
+   sesión X11. Muchos Linux abren una sesión Wayland: al entrar con tu usuario, el engranaje de la
+   pantalla de inicio deja elegir otra, que suele llamarse "Xorg" o "X11".
    Pantalla:       si el otro PC tiene varias, elige cuál ver.
    Imagen ligera:  manda la imagen a la mitad de tamaño. Sirve si la red va lenta.
    Si allí sale la pantalla de bloqueo o el aviso que pide permisos de administrador, Windows no
@@ -118,13 +120,16 @@ OTRO PC
    - La tecla Windows, Alt+Tab, Ctrl+Mayús+Esc y Alt+F4 se las queda este PC. Usa los botones
      "Enviar", encima de la imagen.
    - Si solo quieres mirar, quita la marca de "Manejar con ratón y teclado".
+   En un Windows, además:
    - Ctrl+Alt+Supr no se puede enviar: Windows lo reserva para quien está sentado allí.
    - Las ventanas que corren como administrador (el instalador de un programa, por ejemplo) se ven
      pero no responden, y la app lo avisa. Es una protección de Windows. Si de verdad lo necesitas,
      puedes abrir tú el agente allí con clic derecho > "Ejecutar como administrador". Quien se
      conecte manejaría entonces todo ese PC, así que hazlo solo mientras te haga falta.
 
-   El agente de Linux necesita Ubuntu 22.04, Debian 12, Fedora 35 o más nuevos.
+   El agente de Linux necesita Ubuntu 22.04, Debian 12, Fedora 35 o más nuevos. Usa bibliotecas que
+   casi todos los escritorios ya traen. Si dice que falta alguna, en Ubuntu o Debian son:
+   sudo apt install libgtk-3-0 libxtst6 libxrandr2 libxdamage1
 
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
