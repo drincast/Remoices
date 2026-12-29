@@ -80,6 +80,7 @@ internal static class Program
             Features = [.. Features(paths, log), files.Open],
         };
         using var host = new AgentHost(options);
+        SpareMemory.ReturnWhenAlone(host);
         host.Start();
         using var presenter = new AgentPresenter(options, host, window, files, LocalAddresses.Find);
         using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);

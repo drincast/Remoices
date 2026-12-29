@@ -212,7 +212,7 @@ internal sealed class PortalClient : IDisposable
                 }
                 else
                 {
-                    answer.TrySetException(new PortalException(false, "Se cortó el bus de la sesión.", notification.Exception));
+                    answer.TrySetException(new PortalException(false, "Se cortó el bus de la sesión.", notification.CompletionReason));
                 }
             },
             emitOnCapturedContext: false,

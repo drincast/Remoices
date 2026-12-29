@@ -30,6 +30,10 @@ internal static unsafe partial class LibC
     [LibraryImport(Library, EntryPoint = "shmctl")]
     public static partial int SharedControl(int id, int command, nint buffer);
 
+    /// <summary>Devuelve al sistema la memoria que ya nadie usa. Solo está en glibc.</summary>
+    [LibraryImport(Library, EntryPoint = "malloc_trim")]
+    public static partial int Trim(nuint keep);
+
     [LibraryImport(Library, EntryPoint = "poll")]
     public static partial int Poll(PollEntry* entries, nuint count, int milliseconds);
 

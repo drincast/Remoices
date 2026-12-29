@@ -46,6 +46,25 @@ public sealed class WaylandClipboardTests : IDisposable
         Assert.Equal([text], _copied);
     }
 
+    /// <summary>
+    /// GNOME avisa de lo copiado justo cuando contesta con la tubería de las imágenes. Con Tmds.DBus.Protocol 0.94 el aviso le
+    /// tiraba la tubería al que venía detrás, y se caía todo.
+    /// </summary>
+    [Fact]
+    public async Task A_pipe_that_arrives_right_behind_a_signal_is_not_lost()
+    {
+        await using FakePortal portal = await FakePortal.StartAsync();
+        WaylandDesktop desktop = Desktop(portal);
+        using IDisposable screen = desktop.Use();
+        PortalClipboard clipboard = desktop.Open(_ => { }, Limit).Clipboard!;
+        portal.IsChatty = true;
+
+        for (int time = 0; time < 200; time++)
+        {
+            Assert.Equal("año €", await clipboard.ReadAsync(100));
+        }
+    }
+
     [Fact]
     public async Task Does_not_read_a_picture_nor_what_it_put_itself()
     {

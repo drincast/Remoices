@@ -57,6 +57,9 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
     /// <summary>Si sabe de copiar y pegar, y si la persona deja.</summary>
     public (bool Exists, bool Allowed) Clipboard { get; set; } = (true, true);
 
+    /// <summary>Si avisa de lo copiado cada vez que se lo piden, justo antes de contestar.</summary>
+    public bool IsChatty { get; set; }
+
     /// <summary>Lo que hay copiado en el escritorio inventado.</summary>
     public string Copied { get; set; } = "";
 
@@ -152,6 +155,11 @@ public sealed class FakePortal : IAsyncDisposable, IPathMethodHandler
                 break;
             case "SelectionRead":
                 Calls.Enqueue(member);
+                if (IsChatty)
+                {
+                    Copy("año €", isOurs: true);
+                }
+
                 var copied = new AnonymousPipeServerStream(PipeDirection.Out);
                 ReplyPipe(context, copied);
                 _ = Task.Run(() =>
