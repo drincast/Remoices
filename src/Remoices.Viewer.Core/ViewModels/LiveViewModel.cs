@@ -1,5 +1,4 @@
 using System.Net.Sockets;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Remoices.Adb;
@@ -8,13 +7,14 @@ using Remoices.Scrcpy.Control;
 using Remoices.Video;
 using Remoices.Viewer.Services;
 using Remoices.Viewer.Text;
-using Remoices.Viewer.Video;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.ViewModels;
 
 /// <summary>Enciende y apaga el video de un móvil, y da acceso a su control mientras está encendido.</summary>
 public sealed partial class LiveViewModel : ObservableObject
 {
+    private readonly IUiToolkit _toolkit;
     private readonly ILiveScreen _screen;
     private readonly IPcClipboard _clipboard;
     private CancellationTokenSource? _stop;
@@ -23,13 +23,14 @@ public sealed partial class LiveViewModel : ObservableObject
     private Task _playing = Task.CompletedTask;
 
     public LiveViewModel(
-        ILiveScreen screen, QualityViewModel quality, PreferencesViewModel preferences, IPcClipboard clipboard, RecordingViewModel recording,
-        LiveStatsViewModel stats)
+        IUiToolkit toolkit, ILiveScreen screen, QualityViewModel quality, PreferencesViewModel preferences, IPcClipboard clipboard,
+        RecordingViewModel recording, LiveStatsViewModel stats)
     {
         ArgumentNullException.ThrowIfNull(quality);
         ArgumentNullException.ThrowIfNull(preferences);
         ArgumentNullException.ThrowIfNull(recording);
-        (_screen, Quality, Preferences, _clipboard, Recording, Stats) = (screen, quality, preferences, clipboard, recording, stats);
+        (_toolkit, _screen, _clipboard) = (toolkit, screen, clipboard);
+        (Quality, Preferences, Recording, Stats) = (quality, preferences, recording, stats);
         quality.Changed += (_, _) => Restart();
         preferences.Changed += (_, _) => Restart();
     }
@@ -49,7 +50,7 @@ public sealed partial class LiveViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOn), nameof(ToggleText))]
-    public partial VideoSurface? Surface { get; private set; }
+    public partial IVideoSurface? Surface { get; private set; }
 
     [ObservableProperty]
     public partial string? Status { get; private set; }
@@ -156,7 +157,7 @@ public sealed partial class LiveViewModel : ObservableObject
     {
         using var stop = new CancellationTokenSource();
         var meter = new PlaybackMeter();
-        using var surface = new VideoSurface(meter);
+        using IVideoSurface surface = _toolkit.CreateSurface(meter);
         surface.Updated += OnFirstPicture;
         _stop = stop;
         Surface = surface;
@@ -166,10 +167,10 @@ public sealed partial class LiveViewModel : ObservableObject
             surface,
             Recording.Packets,
             meter,
-            phone => Dispatcher.UIThread.Post(() => Phone = Surface == surface ? phone : Phone),
-            () => Dispatcher.UIThread.Post(() => IsInputBlocked |= Surface == surface),
-            reason => Dispatcher.UIThread.Post(() => Notice = Surface == surface ? UiText.SoundFailed(reason) : Notice),
-            text => Dispatcher.UIThread.Post(() => _ = Surface == surface ? CopyAsync(text) : Task.CompletedTask));
+            phone => _toolkit.Post(() => Phone = Surface == surface ? phone : Phone),
+            () => _toolkit.Post(() => IsInputBlocked |= Surface == surface),
+            reason => _toolkit.Post(() => Notice = Surface == surface ? UiText.SoundFailed(reason) : Notice),
+            text => _toolkit.Post(() => _ = Surface == surface ? CopyAsync(text) : Task.CompletedTask));
         Task<string?> playing = PlayAfterAsync(_playing, serial, target, stop.Token);
         _playing = playing;
         _ = Stats.RunAsync(serial, Quality.Quality, meter, stop.Token);
@@ -211,7 +212,7 @@ public sealed partial class LiveViewModel : ObservableObject
 
     private void OnFirstPicture(object? sender, EventArgs e)
     {
-        ((VideoSurface)sender!).Updated -= OnFirstPicture;
+        ((IVideoSurface)sender!).Updated -= OnFirstPicture;
         if (sender == Surface)
         {
             Status = null;

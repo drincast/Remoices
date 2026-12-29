@@ -8,6 +8,7 @@ using Remoices.Video;
 using Remoices.Video.Recorder;
 using Remoices.Video.Sound;
 using Remoices.Viewer.Services;
+using Remoices.Viewer.Toolkit;
 using Remoices.Viewer.ViewModels;
 
 namespace Remoices.Viewer.Tests;
@@ -66,8 +67,9 @@ internal sealed class StubLiveScreen : ILiveScreen
 
     /// <summary>Modelo listo para una prueba que no mira la calidad ni las mediciones.</summary>
     public static LiveViewModel ViewModel(ILiveScreen screen, ISettingsStore<VideoQuality>? store = null, IDeviceProbe? probe = null,
-        StubClipboard? clipboard = null, ISettingsStore<Preferences>? preferences = null, RecordingViewModel? recording = null) =>
-        new(screen, new QualityViewModel(store ?? new StubStore<VideoQuality>(new VideoQuality())),
+        StubClipboard? clipboard = null, ISettingsStore<Preferences>? preferences = null, RecordingViewModel? recording = null,
+        IUiToolkit? toolkit = null) =>
+        new(toolkit ?? new AvaloniaToolkit(), screen, new QualityViewModel(store ?? new StubStore<VideoQuality>(new VideoQuality())),
             new PreferencesViewModel(preferences ?? new StubStore<Preferences>(new Preferences())), clipboard ?? new StubClipboard(),
             recording ?? new RecordingViewModel(new SessionRecorder(), new StubVideoFolder(), TimeProvider.System),
             new LiveStatsViewModel(probe ?? new StubProbe(), NullLogger.Instance, TimeSpan.FromMilliseconds(20)));

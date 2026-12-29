@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
 using Remoices.Adb;
 using Remoices.Android.Devices;
 using Remoices.Viewer.Text;
@@ -16,7 +17,7 @@ public sealed class ScreenViewModelTests
     private readonly ScreenViewModel _screen;
 
     public ScreenViewModelTests() =>
-        _screen = new ScreenViewModel(StubLiveScreen.ViewModel(_live), new StubTransfers().ViewModel, _screenshots, _saver, TimeProvider.System)
+        _screen = new ScreenViewModel(new AvaloniaToolkit(), StubLiveScreen.ViewModel(_live), new StubTransfers().ViewModel, _screenshots, _saver, TimeProvider.System)
         {
             Device = new DeviceViewModel(Phone),
         };
@@ -29,7 +30,7 @@ public sealed class ScreenViewModelTests
         await _screen.CaptureCommand.ExecuteAsync(null);
         await _screen.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal(new Avalonia.PixelSize(40, 80), _screen.Image!.PixelSize);
+        Assert.Equal(new Avalonia.PixelSize(40, 80), Assert.IsType<Bitmap>(_screen.Image).PixelSize);
         Assert.Equal(_screenshots.Png, _saver.Saved);
         Assert.Matches(@"^Remoices_Acme-Uno-5G_\d{8}-\d{6}\.png$", _saver.Name);
         Assert.Equal(UiText.Saved("imagen.png"), _screen.Status);

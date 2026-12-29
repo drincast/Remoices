@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Remoices.Video;
+using Remoices.Viewer.Toolkit;
 
 namespace Remoices.Viewer.Video;
 
@@ -16,7 +17,7 @@ namespace Remoices.Viewer.Video;
 /// nunca detiene al decodificador, que es lo que hacía crecer el retraso.
 /// </remarks>
 /// <param name="meter">Lleva la cuenta de las imágenes dibujadas.</param>
-public sealed class VideoSurface(PlaybackMeter meter) : IPictureSink, IDisposable
+public sealed class VideoSurface(PlaybackMeter meter) : IVideoSurface
 {
     private readonly Lock _gate = new();
     private readonly Queue<WriteableBitmap> _free = new();
@@ -28,11 +29,12 @@ public sealed class VideoSurface(PlaybackMeter meter) : IPictureSink, IDisposabl
     private bool _pending;
     private bool _closed;
 
-    /// <summary>Hay una imagen nueva. Se avisa en el hilo de la ventana, una sola vez aunque lleguen varias.</summary>
     public event EventHandler? Updated;
 
     /// <summary>Tamaño de la última imagen anunciada; cero si aún no hay.</summary>
     public PixelSize Size => _announced;
+
+    public bool HasPicture => _announced.Width > 0;
 
     /// <summary>La imagen que se ve ahora.</summary>
     internal WriteableBitmap? Front => _front;

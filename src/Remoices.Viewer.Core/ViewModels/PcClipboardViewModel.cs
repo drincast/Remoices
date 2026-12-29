@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Remoices.Link.Messages.Clipboard;
 using Remoices.Pc;
@@ -15,15 +14,16 @@ namespace Remoices.Viewer.ViewModels;
 public sealed partial class PcClipboardViewModel : ObservableObject
 {
     private readonly IPcClipboard _clipboard;
+    private readonly Action<Action> _post;
     private PcSharedClipboard? _other;
     private PcPictureViewModel? _picture;
     private bool _isShared;
     private ClipboardText? _last;
 
-    public PcClipboardViewModel(IPcClipboard clipboard, PreferencesViewModel preferences)
+    public PcClipboardViewModel(IPcClipboard clipboard, PreferencesViewModel preferences, Action<Action> post)
     {
         ArgumentNullException.ThrowIfNull(preferences);
-        (_clipboard, Preferences) = (clipboard, preferences);
+        (_clipboard, Preferences, _post) = (clipboard, preferences, post);
         preferences.Changed += (_, _) => Apply();
     }
 
@@ -39,8 +39,8 @@ public sealed partial class PcClipboardViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(other);
         ArgumentNullException.ThrowIfNull(picture);
         (_other, _picture) = (other, picture);
-        other.Copied += text => Dispatcher.UIThread.Post(() => _ = TakeAsync(other, text));
-        other.StateChanged += state => Dispatcher.UIThread.Post(() => ShowState(other, state));
+        other.Copied += text => _post(() => _ = TakeAsync(other, text));
+        other.StateChanged += state => _post(() => ShowState(other, state));
         picture.PropertyChanged += OnPictureChanged;
         Apply();
     }

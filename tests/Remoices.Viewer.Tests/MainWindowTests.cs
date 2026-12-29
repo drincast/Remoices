@@ -160,7 +160,7 @@ public sealed class MainWindowTests : IDisposable
         VideoView view = window.GetVisualDescendants().OfType<VideoView>().Single();
 
         live.ToggleCommand.Execute(null);
-        await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(540, 1200));
+        await Eventually.TrueAsync(() => SizeOf(live) == new PixelSize(540, 1200));
         window.UpdateLayout();
         Assert.Null(live.Status);
         Assert.Equal(540.0 / 1200, view.PictureArea.Width / view.PictureArea.Height, 0.01);
@@ -206,7 +206,7 @@ public sealed class MainWindowTests : IDisposable
         live.Recording.ToggleCommand.Execute(null);
         await Task.Delay(300, TestContext.Current.CancellationToken);
         phone.Video.Rotate();
-        await Eventually.TrueAsync(() => live.Surface!.Size == new PixelSize(1200, 540));
+        await Eventually.TrueAsync(() => SizeOf(live) == new PixelSize(1200, 540));
         AssertPattern(window, view.PictureArea.Translate(view.TranslatePoint(default, window)!.Value));
 
         live.Recording.ToggleCommand.Execute(null);
@@ -227,7 +227,7 @@ public sealed class MainWindowTests : IDisposable
         Assert.True(reading.Delay!.Value.Middle + reading.Delay.Value.Error >= phone.Video.EncodeDelay);
 
         window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "FrameRateBox").SelectedIndex = 1;
-        await Eventually.TrueAsync(() => phone.Video.Options["max_fps"] == "30" && live.Surface?.Size == new PixelSize(1200, 540));
+        await Eventually.TrueAsync(() => phone.Video.Options["max_fps"] == "30" && SizeOf(live) == new PixelSize(1200, 540));
 
         await live.StopAsync();
         Assert.Equal(0, phone.Video.Sessions);
@@ -338,6 +338,8 @@ public sealed class MainWindowTests : IDisposable
         Directory.Delete(folder, recursive: true);
     }
 
+    private static PixelSize SizeOf(LiveViewModel live) => (live.Surface as VideoSurface)?.Size ?? default;
+
     private static T Named<T>(MainWindow window, string name)
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
@@ -354,7 +356,7 @@ public sealed class MainWindowTests : IDisposable
         {
             DataContext = new MainWindowViewModel(
                 new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
-                new ScreenViewModel(StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System),
+                new ScreenViewModel(new AvaloniaToolkit(), StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System),
                 new PcListViewModel(_pcs, action => action()),
                 PcSharing.Screen(_pcs)),
         };

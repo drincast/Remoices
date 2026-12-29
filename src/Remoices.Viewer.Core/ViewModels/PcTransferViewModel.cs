@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Remoices.Link;
@@ -11,7 +10,7 @@ using Remoices.Viewer.Text;
 namespace Remoices.Viewer.ViewModels;
 
 /// <summary>Lleva archivos al otro PC, uno detrás de otro, y guarda los que vienen de él si la persona dice que sí.</summary>
-public sealed partial class PcTransferViewModel(IFilePicker picker, ReceivedFolder folder) : ObservableObject, IFileReception
+public sealed partial class PcTransferViewModel(IFilePicker picker, ReceivedFolder folder, Action<Action> post) : ObservableObject, IFileReception
 {
     private readonly Queue<OutgoingFile> _queue = [];
     private readonly List<string> _results = [];
@@ -105,7 +104,7 @@ public sealed partial class PcTransferViewModel(IFilePicker picker, ReceivedFold
         _offered = (name, size);
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using CancellationTokenRegistration registration = withdrawn.Register(() => answer.TrySetCanceled(withdrawn));
-        Dispatcher.UIThread.Post(() =>
+        post(() =>
         {
             if (!answer.Task.IsCompleted)
             {
@@ -122,7 +121,7 @@ public sealed partial class PcTransferViewModel(IFilePicker picker, ReceivedFold
         {
             _shownPercent = percent;
             string name = _offered.Name;
-            Dispatcher.UIThread.Post(() => (Arrival, IsArriving, ArrivalPercent) = (UiText.PcArriving(name), true, percent));
+            post(() => (Arrival, IsArriving, ArrivalPercent) = (UiText.PcArriving(name), true, percent));
         }
     }
 
@@ -160,7 +159,7 @@ public sealed partial class PcTransferViewModel(IFilePicker picker, ReceivedFold
         (_answer, Question) = (null, null);
     }
 
-    private void EndArrival(string? result) => Dispatcher.UIThread.Post(() =>
+    private void EndArrival(string? result) => post(() =>
         (_answer, Question, IsArriving, Arrival) = (null, null, false, result));
 
     private void TellCanSend()

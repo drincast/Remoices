@@ -59,9 +59,9 @@ public sealed class PcPictureTests : IDisposable
         Assert.Equal("one", view.Picture.Selected?.Id);
 
         view.Picture.Selected = view.Picture.Screens[1];
-        await Eventually.TrueAsync(() => view.Picture.Surface?.Size.Width == 640);
+        await Eventually.TrueAsync(() => (view.Picture.Surface as VideoSurface)?.Size.Width == 640);
         view.Picture.IsLight = true;
-        await Eventually.TrueAsync(() => view.Picture.Surface?.Size.Width == 320);
+        await Eventually.TrueAsync(() => (view.Picture.Surface as VideoSurface)?.Size.Width == 320);
 
         Assert.Equal(["one", "two", "two"], _screens.Opened);
         view.ToggleCommand.Execute(null);
