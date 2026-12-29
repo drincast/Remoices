@@ -1,6 +1,7 @@
 using System.Globalization;
 using RemoteDevices.Adb;
 using RemoteDevices.Adb.Wireless;
+using RemoteDevices.Link;
 using RemoteDevices.Video;
 using RemoteDevices.Viewer.ViewModels;
 
@@ -55,6 +56,30 @@ public static class UiText
         "Emparejado, pero el móvil no aparece en la red. Escribe abajo la dirección de la pantalla «Depuración inalámbrica» y pulsa «Conectar».";
     public const string Wireless = "Wi-Fi";
     public const string Disconnect = "Desconectar";
+
+    public const string PcsTitle = "Otros PC";
+    public const string PcsEmpty = "Aún no has agregado ninguno.";
+    public const string AddPcOpen = "Agregar un PC…";
+    public const string AddPcTitle = "Agregar un PC";
+    public const string AddPcIntro =
+        "Los dos PC tienen que estar en la misma red. Esto se hace una sola vez por cada PC.";
+    public const string AddPcSteps =
+        "1. En el PC que quieres manejar, abre el agente de RemoteDevices.\n"
+        + "2. Pulsa allí «Emparejar un PC…».\n"
+        + "3. Escribe aquí la dirección y el código que muestra.";
+    public const string AddPcAddress = "Dirección";
+    public const string AddPcCode = "Código";
+    public const string AddPcPair = "Emparejar";
+    public const string AddPcSafety =
+        "La conexión va cifrada y ese PC solo deja entrar a los que emparejaste. Este PC podrá verlo y manejarlo entero "
+        + "mientras el agente esté abierto allí. Allí se ve un aviso con un botón para cortar, y también se puede olvidar este PC.";
+    public const string PcHint = "Abre el agente en ese PC y pulsa «Conectar».";
+    public const string PcConnect = "Conectar";
+    public const string PcConnected = "Conectado";
+    public const string PcForget = "Olvidar este PC";
+    public const string PcForgetHelp =
+        "Quita ese PC de la lista. Para que él tampoco deje entrar a este, olvídalo también en su agente.";
+    public const string PcsDamaged = "No se pudo leer la lista de PC. Vuelve a agregar los que uses.";
 
     public const string Send = "Enviar archivos…";
     public const string SendHelp = "También puedes arrastrarlos hasta esta ventana. Quedan en Descargas. Un APK se instala, después de preguntarte.";
@@ -228,6 +253,28 @@ public static class UiText
             "El móvil no contesta en esa dirección. Compárala con la que muestra ahora el móvil y comprueba que los dos están en la misma red.",
         WirelessProblem.NotPaired => "El móvil no reconoce a este PC. Emparéjalo con un código.",
         _ => $"No se pudo conectar por Wi-Fi. {reason}",
+    };
+
+    public static string PcForgetQuestion(string name) => $"¿Olvidar {name}? Para volver a entrar habrá que emparejarlo con un código nuevo.";
+
+    public static string PcPaired(string name) => $"{name} quedó agregado.";
+
+    public static string PcFailed(LinkProblem problem, string reason) => problem switch
+    {
+        LinkProblem.Unreachable =>
+            "Ese PC no contesta. Comprueba que el agente está abierto allí, que la dirección es la que muestra ahora y que los dos "
+            + "están en la misma red. Si todo eso está bien, puede que su cortafuegos no deje entrar: el archivo LEEME.txt explica qué hacer.",
+        LinkProblem.WrongCode => "El código no es correcto. Comprueba el que muestra ahora el otro PC: cambia después de tres intentos.",
+        LinkProblem.PairingClosed => "Ese PC no está mostrando un código. Pulsa allí «Emparejar un PC…» y escribe el que aparezca.",
+        LinkProblem.NotPaired => "Ese PC ya no reconoce a este. Agrégalo otra vez con un código.",
+        LinkProblem.WrongMachine =>
+            "En esa dirección contesta un PC distinto del que emparejaste, así que no se conectó. Puede que la red le haya cambiado "
+            + "la dirección. Si estás en el PC correcto, agrégalo otra vez con un código.",
+        LinkProblem.Version => "Los dos programas son de versiones distintas. Usa la misma en los dos PC.",
+        LinkProblem.Busy => "Ese PC ya está conectado con otro.",
+        LinkProblem.NoNotice => "Ese PC no pudo mostrar su aviso de conexión, y sin él no deja entrar.",
+        LinkProblem.Closed => "El otro PC cortó la conexión.",
+        _ => $"No se pudo hablar con ese PC. {reason}",
     };
 
     public static string AndroidVersion(string version) => $"Android {version}";

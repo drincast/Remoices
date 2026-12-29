@@ -1,6 +1,6 @@
 # Componentes de terceros
 
-Lista de lo que usa la app y su licencia. Se actualiza cada vez que entra o sale un componente.
+Lista de lo que usan la app y el agente, y su licencia. Se actualiza cada vez que entra o sale un componente.
 Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 
 | Componente | Versión | Licencia | Para qué |
@@ -8,6 +8,7 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 12.2.2 | MIT | Interfaz en Windows y Linux |
 | [Inter](https://github.com/rsms/inter) (paquete Avalonia.Fonts.Inter) | 12.2.2 | SIL OFL 1.1 | Tipografía |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | 8.4.2 | MIT | Modelos de vista |
+| [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) | 2.7.0 | MIT | TLS 1.3 y emparejamiento entre dos PC |
 | [Microsoft.Extensions.Logging.Abstractions](https://github.com/dotnet/dotnet) | 10.0.16 | MIT | Registro de errores |
 | [.NET](https://github.com/dotnet/runtime) | 10 | MIT | Viene dentro del paquete, para no tener que instalarlo |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) y Skia | 3.119.4 | MIT y BSD | Dibujo de la interfaz |
@@ -36,6 +37,8 @@ La compilación para Linux trae dentro otras librerías libres que la app no usa
 scripts de BtbN. El plan prevé cambiarla por una propia, más pequeña, en la feature de optimización.
 
 ## Lo que no viene con la app
+
+El agente para Linux usa GTK 3 (LGPL 2.1 o posterior), que ya traen casi todos los escritorios. No se redistribuye.
 
 Lo baja el usuario si lo necesita: [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
 (adb) 37.0.4, de Google, bajo los términos del SDK de Android. Esos términos no permiten redistribuirla.

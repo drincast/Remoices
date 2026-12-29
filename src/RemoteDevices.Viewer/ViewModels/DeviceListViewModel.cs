@@ -26,6 +26,9 @@ public sealed partial class DeviceListViewModel : ObservableObject
 
     public ObservableCollection<DeviceViewModel> Items { get; } = [];
 
+    /// <summary>Si propone un móvil cuando no hay ninguno elegido. Se apaga mientras la persona mira otra cosa.</summary>
+    public bool ProposesPhone { get; set; } = true;
+
     [ObservableProperty]
     public partial DeviceViewModel? Selected { get; set; }
 
@@ -51,7 +54,10 @@ public sealed partial class DeviceListViewModel : ObservableObject
         }
 
         // Conserva lo que eligió el usuario; si ya no está, propone el primero que se pueda usar.
-        Selected ??= Items.FirstOrDefault(i => i.IsReady) ?? Items.FirstOrDefault();
+        if (ProposesPhone)
+        {
+            Selected ??= Items.FirstOrDefault(i => i.IsReady) ?? Items.FirstOrDefault();
+        }
 
         NeedsAdb = snapshot.Status == MonitorStatus.AdbNotFound;
         Message = snapshot switch

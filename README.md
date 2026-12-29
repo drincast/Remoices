@@ -1,7 +1,8 @@
 # RemoteDevices
 
 Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
-No instala ninguna app en el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
+No instala ninguna app en el móvil. También se conecta a otro PC de la misma red, donde hay que abrir un programa pequeño:
+el agente. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
 
@@ -12,6 +13,7 @@ dotnet run eng/fetch-dependencies.cs   # solo la primera vez: baja FFmpeg y scrc
 dotnet build
 dotnet test
 dotnet run --project src/RemoteDevices.Viewer
+dotnet run --project src/RemoteDevices.Agent    # en el PC que se va a manejar
 ```
 
 ## Estructura
@@ -23,7 +25,12 @@ dotnet run --project src/RemoteDevices.Viewer
 | `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, envío de archivos, instalación de apps, reloj y consumo. |
 | `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y su sonido, y le manda las órdenes. Sirve como librería suelta. |
 | `src/RemoteDevices.Video` | Decodifica el video y el sonido con FFmpeg, reproduce el sonido con SDL y graba la sesión en MP4. Lleva la cuenta del retraso. No sabe de dónde vienen el video ni el sonido. |
-| `src/RemoteDevices.Viewer` | La ventana (Avalonia, MVVM). |
+| `src/RemoteDevices.Link` | Conexión cifrada entre dos PC: claves, emparejamiento con código y mensajes. La usan los dos lados. |
+| `src/RemoteDevices.Pc` | El lado del visor: se empareja y se conecta con el agente de otro PC. |
+| `src/RemoteDevices.Agent.Core` | El lado del agente: a quién deja entrar, el aviso, el historial y lo que muestra su ventana. Sin nada propio de un sistema. |
+| `src/RemoteDevices.Agent.Windows`, `src/RemoteDevices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
+| `src/RemoteDevices.Agent` | El programa del agente. Solo une las partes. |
+| `src/RemoteDevices.Viewer` | La ventana del visor (Avalonia, MVVM). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
@@ -57,6 +64,37 @@ recoge adb. Si la red o esa versión de adb no los dejan pasar, se escriben a ma
 - Para retirar un PC, tócalo en la pantalla «Depuración inalámbrica» del móvil y elige olvidarlo.
 - La app no ofrece el modo antiguo (`adb tcpip 5555`), que deja un puerto abierto y sin cifrar.
 - El código no se guarda ni va al registro.
+
+## Conexión con otro PC
+
+En el PC que se va a manejar se abre el agente. Escucha en el puerto TCP 47821 solo mientras su ventana está abierta: no se
+instala, no arranca con el sistema, no toca el cortafuegos y no pide permisos de administrador.
+
+```text
+visor: PcConnector ─> SecureChannel ══ TLS 1.3 ══> AgentHost ─> LinkSession ─> lo que ofrezca cada feature
+```
+
+**Cada PC tiene su clave.** Es una Ed25519 que se crea la primera vez y no sale de ese PC. En Windows se guarda protegida con
+la cuenta de la persona (DPAPI); en Linux, en un archivo que solo ella puede leer. Los dos lados presentan un certificado
+hecho con esa clave, y lo que vale es la huella: no hace falta ninguna autoridad ni internet.
+
+**Emparejar.** El agente muestra un código de 8 cifras durante 2 minutos y con 3 intentos. Los dos lados demuestran que lo
+saben con J-PAKE, sin enviarlo: quien escuche o se ponga en medio no aprende nada con lo que pruebe a solas. El acuerdo
+queda atado a esa conexión TLS y a las dos huellas, así que alguien en medio tampoco puede reenviarlo.
+
+**Conectar.** El agente solo atiende a las huellas emparejadas, y el visor solo habla con la que emparejó aunque otro PC use su
+dirección. TLS detecta lo que se altere o se repita, y la conexión se cierra.
+
+- Mientras alguien está conectado hay un aviso siempre encima, con «Cortar». Si el aviso no se puede mostrar, no entra nadie.
+- «Olvidar» en el agente quita a un PC y lo desconecta en el momento.
+- El historial guarda quién entró, cuándo y desde qué dirección. Nunca lo que se hizo.
+- Un PC a la vez. Los que saludan y no se identifican se descartan pronto, y no pueden llenar la memoria.
+
+La criptografía es de [BouncyCastle](https://www.bouncycastle.org): aquí no hay cifrado propio. Se usa su TLS y no el del
+sistema para que sea el mismo en Windows y Linux, y para poder probar entero el camino cifrado en los dos.
+
+**Riesgos.** Un PC emparejado puede entrar cuando quiera mientras el agente esté abierto. Quien ya controle uno de los dos PC,
+con la cuenta de la persona, puede leer su clave. No está pensado para abrir ese puerto a internet.
 
 ## Pantalla en vivo
 
@@ -160,7 +198,11 @@ dotnet run eng/package.cs
 ```
 
 Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, las instrucciones de uso y el
-repositorio completo en `remote-devices.bundle`.
+repositorio completo en `remote-devices.bundle`. El agente va dentro, en la carpeta `agente`.
+
+El agente se compila con Native AOT, que da un programa más ligero, pero .NET solo sabe hacerlo para el sistema en el que
+se compila. El del otro sistema sale como un solo archivo con .NET dentro: hace lo mismo, y pesa y gasta algo más. Para tener
+los dos nativos hay que crear los paquetes una vez en cada sistema.
 
 ## Usar la app con un móvil simulado
 
@@ -176,10 +218,19 @@ ventana del código.
 
 En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
 
+## Probar los dos programas en un mismo PC
+
+```bash
+dotnet run --project src/RemoteDevices.Agent -- --port 47999 --data /tmp/agente
+dotnet run --project src/RemoteDevices.Viewer    # y agregar 127.0.0.1:47999
+```
+
 ## Registro de errores
 
 - Windows: `%LOCALAPPDATA%\RemoteDevices\logs`
 - Linux: `~/.local/share/RemoteDevices/logs`
+
+El agente guarda lo suyo, incluido el historial, en la carpeta `agent` que está al lado de `logs`.
 
 ## Ramas y versiones
 

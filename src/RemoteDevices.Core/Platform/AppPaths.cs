@@ -22,6 +22,12 @@ public sealed class AppPaths
     /// <summary>Lo que se comparte entre el móvil y el PC.</summary>
     public string Preferences => Path.Combine(Root, "preferences.json");
 
+    /// <summary>Clave con la que este PC se presenta a los que maneja.</summary>
+    public string Identity => Path.Combine(Root, "identity.key");
+
+    /// <summary>PC que se pueden manejar desde este.</summary>
+    public string PairedPcs => Path.Combine(Root, "pcs.json");
+
     /// <summary>
     /// Windows: %LOCALAPPDATA%\RemoteDevices. Linux: ~/.local/share/RemoteDevices (o XDG_DATA_HOME).
     /// </summary>

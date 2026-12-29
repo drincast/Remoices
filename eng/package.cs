@@ -24,16 +24,38 @@ foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("li
 {
     string name = $"RemoteDevices-{version}-{system}";
     string folder = Path.Combine(output, name);
-    Run(
-        "dotnet", "publish", Path.Combine(root, "src", "RemoteDevices.Viewer"), "-c", "Release", "-r", runtime,
-        "--self-contained", "-p:PublishSingleFile=true", "-p:DebugType=none", "-o", folder);
+    Publish("RemoteDevices.Viewer", runtime, folder, "-p:PublishSingleFile=true");
 
-    // Símbolos de las librerías nativas: pesan más que la app y aquí no sirven.
-    foreach (string symbols in Directory.GetFiles(folder, "*.pdb"))
+    // El agente va en su carpeta, para copiarla entera al PC que se va a manejar. Native AOT solo compila para el sistema
+    // en el que corre; para el otro sale un solo archivo con .NET dentro, que funciona igual y pesa más.
+    bool native = system == "windows" ? OperatingSystem.IsWindows() : OperatingSystem.IsLinux();
+    string agent = Path.Combine(folder, "agente");
+    Publish("RemoteDevices.Agent", runtime, agent, native
+        ? ["-p:PublishAot=true"]
+        : ["-p:PublishAot=false", "-p:PublishTrimmed=true", "-p:PublishSingleFile=true", "-p:EnableCompressionInSingleFile=true"]);
+
+    AddTexts(folder);
+    AddTexts(agent);
+    File.Copy(bundle, Path.Combine(folder, Path.GetFileName(bundle)));
+    string zip = folder + ".zip";
+    ZipFile.CreateFromDirectory(folder, zip, CompressionLevel.SmallestSize, includeBaseDirectory: true);
+    Console.WriteLine($"{zip}: {new FileInfo(zip).Length / 1048576.0:F1} MB");
+}
+
+void Publish(string project, string runtime, string folder, params string[] options)
+{
+    Run("dotnet",
+        ["publish", Path.Combine(root, "src", project), "-c", "Release", "-r", runtime, "--self-contained", "-p:DebugType=none", "-o", folder, .. options]);
+
+    // Símbolos para depurar: pesan más que los programas y aquí no sirven.
+    foreach (string symbols in Directory.GetFiles(folder).Where(f => Path.GetExtension(f) is ".pdb" or ".dbg"))
     {
         File.Delete(symbols);
     }
+}
 
+void AddTexts(string folder)
+{
     foreach (string file in new[] { "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md" })
     {
         File.Copy(Path.Combine(root, file), Path.Combine(folder, file));
@@ -45,11 +67,7 @@ foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("li
         File.Copy(file, Path.Combine(licenses, Path.GetFileName(file)));
     }
 
-    File.Copy(bundle, Path.Combine(folder, Path.GetFileName(bundle)));
     File.WriteAllText(Path.Combine(folder, "LEEME.txt"), readme, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-    string zip = folder + ".zip";
-    ZipFile.CreateFromDirectory(folder, zip, CompressionLevel.SmallestSize, includeBaseDirectory: true);
-    Console.WriteLine($"{zip}: {new FileInfo(zip).Length / 1048576.0:F1} MB");
 }
 
 static string Run(string program, params string[] arguments)

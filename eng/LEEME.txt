@@ -2,8 +2,9 @@ RemoteDevices {version}
 =======================
 
 Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, con su sonido, y deja manejarlo
-y grabarlo desde el PC.
-No instala ninguna app en el móvil.
+y grabarlo desde el PC. No instala ninguna app en el móvil.
+
+También se conecta a otro PC de la misma red. Eso está en "OTRO PC", más abajo.
 
 
 1. PREPARAR EL MÓVIL (una sola vez, Android 13)
@@ -90,6 +91,41 @@ No instala ninguna app en el móvil.
    películas bloquean la captura, y se ven en negro.
 
 
+OTRO PC
+
+   Hay dos programas. RemoteDevices va en el PC donde estás. El agente, en el PC que quieres
+   manejar: copia allí la carpeta "agente" entera, la del zip de Windows o de Linux según ese PC.
+
+   La primera vez:
+
+   a. En el otro PC abre el agente.
+      Windows: RemoteDevices.Agent.exe. Tampoco está firmado, así que puede salir el mismo aviso.
+      Linux:   ./RemoteDevices.Agent   (si hace falta: chmod +x RemoteDevices.Agent)
+   b. Pulsa allí "Emparejar un PC...". Muestra un código, que dura 2 minutos.
+   c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
+   d. Pulsa "Conectar".
+
+   Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
+
+   EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.
+   Windows: al abrir el agente, Windows pregunta si lo deja usar la red. Acepta solo en redes
+            privadas. Si dijiste que no, o no preguntó: Seguridad de Windows > Firewall y protección
+            de red > Permitir una aplicación a través del firewall, y marca el agente en "Privada".
+            Si tu red de casa figura como pública, cámbiala a privada en Configuración > Red.
+   Linux:   muchos no bloquean nada. Si usas ufw:  sudo ufw allow 47821/tcp
+            Para quitarlo después:                 sudo ufw delete allow 47821/tcp
+
+   SEGURIDAD
+   - Un PC emparejado puede entrar mientras el agente esté abierto. Ciérralo cuando no lo uses: al
+     cerrar su ventana termina del todo. No se instala ni arranca con el sistema.
+   - Todo viaja cifrado, y el agente solo deja entrar a los PC emparejados.
+   - Mientras alguien está conectado, el otro PC muestra un aviso arriba con un botón "Cortar".
+   - Para que un PC no vuelva a entrar, elígelo en la ventana del agente y pulsa "Olvidar el elegido".
+   - Esa ventana tiene también el historial de quién se conectó y cuándo.
+   - No le des el código a nadie que te lo pida por teléfono o por mensaje.
+   - No abras ese puerto hacia internet en el router. Solo es para la misma red.
+
+
 SI EL MÓVIL NO APARECE
 
    - Usa un cable de datos. Algunos cables solo cargan.
@@ -110,6 +146,8 @@ SI ALGO FALLA
    El registro de errores, con una medición del video cada 10 segundos, queda en un archivo de texto:
    Windows: %LOCALAPPDATA%\RemoteDevices\logs
    Linux:   ~/.local/share/RemoteDevices/logs
+   El del agente está en la carpeta agent\logs, al lado de esa. Nunca guarda códigos ni lo que
+   escribas o copies.
 
 
 EL CÓDIGO CON TODA SU HISTORIA

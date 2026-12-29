@@ -1,0 +1,96 @@
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using Microsoft.Extensions.Logging;
+using RemoteDevices.Agent.Core;
+using RemoteDevices.Agent.Linux.Ui;
+using RemoteDevices.Agent.Windows.Ui;
+using RemoteDevices.Core;
+using RemoteDevices.Core.Logging;
+using RemoteDevices.Core.Platform;
+using RemoteDevices.Link.Identity;
+using RemoteDevices.Link.Pairing;
+
+namespace RemoteDevices.Agent;
+
+/// <summary>
+/// Agente: el programa que se abre en el PC que se va a controlar. No se instala, no arranca con el sistema, no toca el
+/// cortafuegos y no pide permisos de administrador.
+/// </summary>
+internal static class Program
+{
+    [STAThread]
+    [SupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    public static int Main(string[] args)
+    {
+        if (Arguments.Parse(args) is not { } arguments)
+        {
+            ShowProblem(Arguments.Usage);
+            return 2;
+        }
+
+        AgentPaths paths = AgentPaths.In(arguments.Folder ?? AppPaths.ForCurrentUser().Root);
+        using var logs = new FileLoggerProvider(paths.Logs);
+        ILogger log = logs.CreateLogger("Agent");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => log.LogCritical(e.ExceptionObject as Exception, "Error no controlado");
+        log.LogInformation("{Name} agente {Version} en {System}", ProductInfo.Name, ProductInfo.Version, Environment.OSVersion);
+        try
+        {
+            Run(arguments, paths, log);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            log.LogError(error, "El agente no pudo empezar");
+            ShowProblem(error is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
+                ? AgentText.PortBusy(arguments.Port)
+                : AgentText.Failed(error.Message));
+            return 1;
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    private static void Run(Arguments arguments, AgentPaths paths, ILogger log)
+    {
+        using IAgentWindow window = OperatingSystem.IsWindows() ? new Win32AgentWindow() : new GtkAgentWindow();
+        var options = new AgentHostOptions
+        {
+            Name = PeerName.Mine,
+            Identity = MachineIdentity.LoadOrCreate(paths.Identity),
+            Peers = new PeerStore(paths.Peers),
+            History = new ConnectionHistory(paths.History, TimeProvider.System),
+            Pairing = new PairingWindow(TimeProvider.System),
+            Notice = window,
+            Log = log,
+            Port = arguments.Port,
+        };
+        using var host = new AgentHost(options);
+        host.Start();
+        using var presenter = new AgentPresenter(options, host, window, LocalAddresses.Find);
+        using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+        using PosixSignalRegistration interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+        window.Run(presenter);
+
+        void Stop(PosixSignalContext signal)
+        {
+            signal.Cancel = true;
+            window.Close();
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    [SupportedOSPlatform("linux")]
+    private static void ShowProblem(string text)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Win32AgentWindow.ShowProblem(text);
+        }
+        else
+        {
+            GtkAgentWindow.ShowProblem(text);
+        }
+    }
+}
