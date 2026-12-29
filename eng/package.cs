@@ -7,7 +7,9 @@ using System.Text;
 using System.Xml.Linq;
 
 string root = Run("git", "rev-parse", "--show-toplevel").Trim();
-string version = XDocument.Load(Path.Combine(root, "Directory.Build.props")).Descendants("VersionPrefix").Single().Value;
+XDocument properties = XDocument.Load(Path.Combine(root, "Directory.Build.props"));
+string version = properties.Descendants("VersionPrefix").Single().Value;
+string androidVersion = properties.Descendants("AndroidVersion").Single().Value;
 string output = Path.Combine(root, "artifacts");
 if (Directory.Exists(output))
 {
@@ -19,6 +21,7 @@ string bundle = Path.Combine(output, "remoices.bundle");
 Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
 string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
+    .Replace("{androidVersion}", androidVersion, StringComparison.Ordinal)
     .ReplaceLineEndings("\r\n");
 
 foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("linux-x64", "linux") })
@@ -51,7 +54,7 @@ else
 {
     string android = Path.Combine(root, "android");
     Run(Path.Combine(android, OperatingSystem.IsWindows() ? "gradlew.bat" : "gradlew"), "-p", android, ":app:lintRelease", ":app:assembleRelease");
-    string apk = Path.Combine(output, $"Remoices-{version}.apk");
+    string apk = Path.Combine(output, $"Remoices-{androidVersion}.apk");
     File.Copy(Path.Combine(android, "app", "build", "outputs", "apk", "release", "app-release.apk"), apk);
     Console.WriteLine($"{apk}: {new FileInfo(apk).Length / 1048576.0:F1} MB");
 }

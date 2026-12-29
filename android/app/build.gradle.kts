@@ -6,10 +6,10 @@ plugins {
     alias(libs.plugins.android.app)
 }
 
-// Una sola versión para todo Remoices.
+// Va aparte de la de los programas de PC: sube solo cuando cambia esta app.
 val version: String = DocumentBuilderFactory.newInstance().newDocumentBuilder()
     .parse(rootDir.resolve("../Directory.Build.props"))
-    .getElementsByTagName("VersionPrefix").let { (it.item(0) as Element).textContent }
+    .getElementsByTagName("AndroidVersion").let { (it.item(0) as Element).textContent }
 
 android {
     namespace = "remoices.mobile"

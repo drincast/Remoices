@@ -9,6 +9,39 @@ Android, el móvil maneja un PC: está en "MANEJAR EL PC DESDE EL MÓVIL". Esa a
 el móvil sin cable: "VER EL MÓVIL EN EL PC SIN CABLE NI DEPURACIÓN USB".
 
 
+QUÉ PUEDES PROBAR Y QUÉ HACE FALTA
+
+   Los pasos de cada cosa están más abajo, en la sección que se indica.
+
+   Con un PC y el móvil por cable (secciones 1 a 4):
+   F01  Abrir la app. En Windows y en Linux se ve igual.
+   F02  Conectar el móvil: aparece en la lista con su modelo y su versión de Android.
+   F03  "Capturar pantalla" y "Guardar imagen".
+   F04  "Ver en vivo". Gira el móvil: la imagen gira también.
+   F05  Cambiar resolución, fluidez y calidad, y mirar las mediciones de debajo del video.
+   F06  Ratón: tocar, deslizar y rueda.
+   F07  Teclado: escribir con acentos y ñ. Botones Atrás, Inicio y Recientes.
+   F08  Copiar en un lado y pegar en el otro.
+   F09  Lo mismo sin cable, con "Conectar por Wi-Fi...". Android 11 o más nuevo.
+   F10  Soltar una foto sobre la ventana. Soltar un .apk: vale el de Remoices.
+   F11  Oír el móvil en el PC (Android 11 o más nuevo) y "Grabar video".
+
+   Con dos PC en la misma red ("OTRO PC"):
+   F12  Emparejar con el código, "Cortar" y el historial.
+   F13  Ver un PC con Windows.
+   F14  Manejar un PC con Windows.
+   F15  Ver y manejar un Linux con sesión X11.
+   F16  Ver y manejar un Linux con sesión Wayland. Probado en GNOME.
+   F17  Copiar y pegar, y enviar archivos, entre los dos PC.
+   Si solo tienes un PC, puedes abrir los dos programas en él y agregar la dirección 127.0.0.1. Sirve para
+   F12 y para ver la imagen, pero no para manejar: el ratón actuaría sobre la misma pantalla.
+
+   Con un PC y el móvil en la misma red Wi-Fi, y el APK instalado:
+   F18  Manejar el PC desde el móvil ("MANEJAR EL PC DESDE EL MÓVIL"). Android 8 o más nuevo.
+   F19  Ver el móvil en el PC sin cable ("VER EL MÓVIL EN EL PC SIN CABLE NI DEPURACIÓN USB").
+        Para escribir en el móvil desde el PC, Android 13 o más nuevo.
+
+
 1. PREPARAR EL MÓVIL (una sola vez, Android 13)
 
    a. Abre Ajustes > Acerca del teléfono y toca 7 veces "Número de compilación".
@@ -165,6 +198,7 @@ OTRO PC
    En Ubuntu 24.04 o más nuevo la primera y la última se llaman libgtk-3-0t64 y libpipewire-0.3-0t64.
 
    Los dos programas tienen que ser de la misma versión: si cambias uno, cambia también el otro.
+   (La 0.19.0 y la 0.19.1 sí se entienden entre ellas.)
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
    EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.
@@ -196,10 +230,11 @@ MANEJAR EL PC DESDE EL MÓVIL (app para Android 8 o más nuevo)
    depuración USB. El móvil y el PC tienen que estar en la misma red.
 
    INSTALARLA
-   a. Pasa al móvil el archivo Remoices-{version}.apk, por ejemplo con "Enviar archivos...", y
+   a. Pasa al móvil el archivo Remoices-{androidVersion}.apk, por ejemplo con "Enviar archivos...", y
       ábrelo desde Descargas.
    b. Android pregunta si dejas que esa app (Archivos, o el navegador) instale otras. Acéptalo solo
       para esta vez: después puedes volver a quitar ese permiso.
+   La app lleva su propio número: la {androidVersion} es la que va con estos programas.
    También puedes soltar el .apk sobre la ventana de Remoices, que la instala por el cable.
    Si al actualizarla Android dice que no se puede instalar, puede ser que el APK esté firmado con otra
    clave. Desinstala la que tienes, instala la nueva y vuelve a emparejar los equipos.

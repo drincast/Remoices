@@ -385,6 +385,8 @@ Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, l
 repositorio completo en `remoices.bundle`. El agente va dentro, en la carpeta `agente`. Si están puestas `ANDROID_HOME` y las
 variables para [firmar la app](#firmarla), deja también el APK.
 
+La app Android lleva su propia versión, `AndroidVersion` en `Directory.Build.props`, y sube solo cuando cambia algo en `android/`.
+
 El agente se compila con Native AOT, que da un programa más ligero, pero .NET solo sabe hacerlo para el sistema en el que
 se compila. El del otro sistema sale como un solo archivo con .NET dentro: hace lo mismo, y pesa y gasta algo más. Para tener
 los dos nativos hay que crear los paquetes una vez en cada sistema.
