@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Remoices</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <Import Project="../../eng/native.targets" />
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Remoices.Android/Remoices.Android.csproj" />
+    <ProjectReference Include="../Remoices.Core/Remoices.Core.csproj" />
+    <ProjectReference Include="../Remoices.Link/Remoices.Link.csproj" />
+    <ProjectReference Include="../Remoices.Pc/Remoices.Pc.csproj" />
+    <ProjectReference Include="../Remoices.Scrcpy/Remoices.Scrcpy.csproj" />
+    <ProjectReference Include="../Remoices.Video/Remoices.Video.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Remoices.Viewer.Tests" />
+  </ItemGroup>
+</Project>

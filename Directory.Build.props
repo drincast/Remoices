@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Product>RemoteDevices</Product>
+    <Product>Remoices</Product>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <VersionPrefix>0.17.0</VersionPrefix>
 

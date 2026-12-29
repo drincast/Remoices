@@ -6,17 +6,17 @@ plugins {
     alias(libs.plugins.android.app)
 }
 
-// Una sola versión para todo RemoteDevices.
+// Una sola versión para todo Remoices.
 val version: String = DocumentBuilderFactory.newInstance().newDocumentBuilder()
     .parse(rootDir.resolve("../Directory.Build.props"))
     .getElementsByTagName("VersionPrefix").let { (it.item(0) as Element).textContent }
 
 android {
-    namespace = "remotedevices.mobile"
+    namespace = "remoices.mobile"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "remotedevices.mobile"
+        applicationId = "remoices.mobile"
         minSdk = 26
         targetSdk = 36
         versionName = version
@@ -25,12 +25,12 @@ android {
     }
 
     // La clave con la que se firma nunca está en el repositorio. Sin estas variables sale un APK sin firmar.
-    val keyFile = providers.environmentVariable("REMOTEDEVICES_KEYSTORE").orNull
+    val keyFile = providers.environmentVariable("REMOICES_KEYSTORE").orNull
     if (keyFile != null) {
         signingConfigs.create("release") {
             storeFile = file(keyFile)
-            storePassword = providers.environmentVariable("REMOTEDEVICES_KEYSTORE_PASSWORD").get()
-            keyAlias = providers.environmentVariable("REMOTEDEVICES_KEY_ALIAS").get()
+            storePassword = providers.environmentVariable("REMOICES_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("REMOICES_KEY_ALIAS").get()
             keyPassword = storePassword
         }
     }

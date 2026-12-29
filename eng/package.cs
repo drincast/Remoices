@@ -14,7 +14,7 @@ if (Directory.Exists(output))
 }
 
 Directory.CreateDirectory(output);
-string bundle = Path.Combine(output, "remote-devices.bundle");
+string bundle = Path.Combine(output, "remoices.bundle");
 Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
 string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
@@ -22,15 +22,15 @@ string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
 
 foreach ((string runtime, string system) in new[] { ("win-x64", "windows"), ("linux-x64", "linux") })
 {
-    string name = $"RemoteDevices-{version}-{system}";
+    string name = $"Remoices-{version}-{system}";
     string folder = Path.Combine(output, name);
-    Publish("RemoteDevices.Viewer", runtime, folder, "-p:PublishSingleFile=true");
+    Publish("Remoices.Viewer", runtime, folder, "-p:PublishSingleFile=true");
 
     // El agente va en su carpeta, para copiarla entera al PC que se va a manejar. Native AOT solo compila para el sistema
     // en el que corre; para el otro sale un solo archivo con .NET dentro, que funciona igual y pesa más.
     bool native = system == "windows" ? OperatingSystem.IsWindows() : OperatingSystem.IsLinux();
     string agent = Path.Combine(folder, "agente");
-    Publish("RemoteDevices.Agent", runtime, agent, native
+    Publish("Remoices.Agent", runtime, agent, native
         ? ["-p:PublishAot=true"]
         : ["-p:PublishAot=false", "-p:PublishTrimmed=true", "-p:PublishSingleFile=true", "-p:EnableCompressionInSingleFile=true"]);
 

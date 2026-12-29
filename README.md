@@ -1,4 +1,4 @@
-# RemoteDevices
+# Remoices
 
 Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
 No instala ninguna app en el móvil. También se conecta a otro PC de la misma red, donde hay que abrir un programa pequeño:
@@ -13,35 +13,35 @@ Hace falta el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0
 dotnet run eng/fetch-dependencies.cs   # solo la primera vez: baja FFmpeg y scrcpy-server, y verifica su SHA-256
 dotnet build
 dotnet test
-dotnet run --project src/RemoteDevices.Viewer
-dotnet run --project src/RemoteDevices.Agent    # en el PC que se va a manejar
+dotnet run --project src/Remoices.Viewer
+dotnet run --project src/Remoices.Agent    # en el PC que se va a manejar
 ```
 
 ## Estructura
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/RemoteDevices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
-| `src/RemoteDevices.Adb` | Cliente de adb: lista, comandos, copia de archivos, puertos y conexión por Wi-Fi. Sirve como librería suelta. |
-| `src/RemoteDevices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, envío de archivos, instalación de apps, reloj y consumo. |
-| `src/RemoteDevices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y su sonido, y le manda las órdenes. Sirve como librería suelta. |
-| `src/RemoteDevices.Video` | Decodifica el video y el sonido con FFmpeg, reproduce el sonido con SDL y graba la sesión en MP4. Lleva la cuenta del retraso. No sabe de dónde vienen el video ni el sonido. |
-| `src/RemoteDevices.Link` | Conexión cifrada entre dos PC: claves, emparejamiento con código y mensajes. La usan los dos lados. |
-| `src/RemoteDevices.Pc` | El lado del visor: se empareja y se conecta con el agente de otro PC. |
-| `src/RemoteDevices.ScreenEncoding` | Comprime la pantalla de un PC en H.264, con OpenH264. Solo lo usa el agente. |
-| `src/RemoteDevices.Agent.Core` | El lado del agente: a quién deja entrar, el aviso, el historial y lo que muestra su ventana. Sin nada propio de un sistema. |
-| `src/RemoteDevices.Agent.Windows`, `src/RemoteDevices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
-| `src/RemoteDevices.Agent` | El programa del agente. Solo une las partes. |
-| `src/RemoteDevices.Viewer` | La ventana del visor (Avalonia, MVVM). |
+| `src/Remoices.Core` | Rutas, versión, registro en archivo y consumo de la app. Sin interfaz. |
+| `src/Remoices.Adb` | Cliente de adb: lista, comandos, copia de archivos, puertos y conexión por Wi-Fi. Sirve como librería suelta. |
+| `src/Remoices.Android` | Los móviles conectados: modelo, versión, permiso, cambios en vivo, captura de pantalla, envío de archivos, instalación de apps, reloj y consumo. |
+| `src/Remoices.Scrcpy` | Arranca scrcpy en el móvil, lee su video y su sonido, y le manda las órdenes. Sirve como librería suelta. |
+| `src/Remoices.Video` | Decodifica el video y el sonido con FFmpeg, reproduce el sonido con SDL y graba la sesión en MP4. Lleva la cuenta del retraso. No sabe de dónde vienen el video ni el sonido. |
+| `src/Remoices.Link` | Conexión cifrada entre dos PC: claves, emparejamiento con código y mensajes. La usan los dos lados. |
+| `src/Remoices.Pc` | El lado del visor: se empareja y se conecta con el agente de otro PC. |
+| `src/Remoices.ScreenEncoding` | Comprime la pantalla de un PC en H.264, con OpenH264. Solo lo usa el agente. |
+| `src/Remoices.Agent.Core` | El lado del agente: a quién deja entrar, el aviso, el historial y lo que muestra su ventana. Sin nada propio de un sistema. |
+| `src/Remoices.Agent.Windows`, `src/Remoices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
+| `src/Remoices.Agent` | El programa del agente. Solo une las partes. |
+| `src/Remoices.Viewer` | La ventana del visor (Avalonia, MVVM). |
 | `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
 | `android/phone` | El lado del móvil que comparte su pantalla: a quién deja entrar, el ritmo de la imagen y cómo el ratón se vuelve un dedo. Tampoco usa nada de Android. |
 | `android/app` | La app Android: pantallas, video, captura, avisos y clave protegida. |
 | `docs/` | [El protocolo](docs/protocolo.md) y las [mediciones](docs/mediciones.md). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
-| `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
-| `tests/RemoteDevices.Interop` | El agente y el visor de verdad, sin ventana, para que las pruebas de Kotlin hablen con ellos. |
-| `tests/RemoteDevices.Benchmarks` | Mide cuánto tarda este PC en mostrar cada fotograma. |
+| `tests/Remoices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
+| `tests/Remoices.Interop` | El agente y el visor de verdad, sin ventana, para que las pruebas de Kotlin hablen con ellos. |
+| `tests/Remoices.Benchmarks` | Mide cuánto tarda este PC en mostrar cada fotograma. |
 
 El código está en inglés y los comentarios en español. La compilación trata las advertencias como errores.
 
@@ -186,7 +186,7 @@ llevar contraseñas: por eso se puede apagar, y no va nunca al registro.
   el agente, borrar su archivo `permission` y volver a conectar.
 
 **Archivos.** Del visor al agente se sueltan sobre la imagen. Del agente al visor se eligen allí, en el aviso, y este PC pregunta antes
-de guardar. Los dos lados guardan en `RemoteDevices`, dentro de Descargas.
+de guardar. Los dos lados guardan en `Remoices`, dentro de Descargas.
 
 - **El nombre que llega no se cree.** `SafeFileName` quita rutas, signos que un disco no admite y nombres reservados de Windows, y
   nada sale de esa carpeta.
@@ -246,7 +246,7 @@ MediaProjection ─> ProjectedScreen ─GL─> MediaCodec ─> ScreenFeature ═
 - **El código** sale en una ventana que Android no deja capturar. Mientras alguien mira no se puede emparejar a otro.
 
 Límites: las ventanas protegidas, como las de los bancos, salen en negro. Escribir desde el PC necesita Android 13. Los Android más
-nuevos dejan de compartir al bloquear el móvil. En los que dejan elegir una sola app, RemoteDevices pide la pantalla entera: con
+nuevos dejan de compartir al bloquear el móvil. En los que dejan elegir una sola app, Remoices pide la pantalla entera: con
 una sola, los toques no caerían en su sitio.
 
 ### Compilarla
@@ -268,11 +268,11 @@ este repositorio ni en los paquetes, y no debe estarlo nunca**. Se crea una sola
 pierde, no hay forma de actualizar la app a quien ya la tenga.
 
 ```bash
-keytool -genkeypair -keystore ~/claves/remotedevices.jks -alias remotedevices -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -keystore ~/claves/remoices.jks -alias remoices -keyalg RSA -keysize 4096 -validity 10000
 
-export REMOTEDEVICES_KEYSTORE=~/claves/remotedevices.jks
-export REMOTEDEVICES_KEY_ALIAS=remotedevices
-read -rs REMOTEDEVICES_KEYSTORE_PASSWORD && export REMOTEDEVICES_KEYSTORE_PASSWORD
+export REMOICES_KEYSTORE=~/claves/remoices.jks
+export REMOICES_KEY_ALIAS=remoices
+read -rs REMOICES_KEYSTORE_PASSWORD && export REMOICES_KEYSTORE_PASSWORD
 ./gradlew :app:assembleRelease               # app/build/outputs/apk/release/app-release.apk
 ```
 
@@ -357,7 +357,7 @@ El sonido guarda una reserva corta (60 ms, y hasta 200 si la conexión va a salt
 móvil y el del PC nunca van iguales, corrige la diferencia cambiando la velocidad hasta un 1 %, que no se nota.
 
 «Grabar video» guarda lo que envía el móvil, tal como llega y sin volver a comprimirlo: casi no gasta procesador y no pierde
-calidad. Los videos quedan en la carpeta `RemoteDevices` dentro de Videos.
+calidad. Los videos quedan en la carpeta `Remoices` dentro de Videos.
 
 - Se graba todo lo que se vea en la pantalla del móvil, también contraseñas, mensajes y notificaciones.
 - Al girar el móvil empieza otro archivo, porque un MP4 así tiene un solo tamaño de imagen. Lo mismo al cambiar la calidad.
@@ -381,7 +381,7 @@ dotnet run eng/package.cs
 ```
 
 Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, las instrucciones de uso y el
-repositorio completo en `remote-devices.bundle`. El agente va dentro, en la carpeta `agente`.
+repositorio completo en `remoices.bundle`. El agente va dentro, en la carpeta `agente`.
 
 El agente se compila con Native AOT, que da un programa más ligero, pero .NET solo sabe hacerlo para el sistema en el que
 se compila. El del otro sistema sale como un solo archivo con .NET dentro: hace lo mismo, y pesa y gasta algo más. Para tener
@@ -390,8 +390,8 @@ los dos nativos hay que crear los paquetes una vez en cada sistema.
 ## Usar la app con un móvil simulado
 
 ```bash
-dotnet run --project tests/RemoteDevices.Simulation -- server 5999
-ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/RemoteDevices.Viewer
+dotnet run --project tests/Remoices.Simulation -- server 5999
+ANDROID_ADB_SERVER_PORT=5999 dotnet run --project src/Remoices.Viewer
 ```
 
 En la primera ventana, `r` gira el móvil simulado y `c texto` copia algo en él. Ahí también se ve cada orden que recibe,
@@ -399,19 +399,19 @@ incluido el texto que escribas. También anota los archivos y las apps que recib
 un tono de prueba como sonido. Hay un segundo móvil para conectar por Wi-Fi con el código 123456; `w` vuelve a abrir su
 ventana del código.
 
-En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/RemoteDevices.Viewer`.
+En PowerShell, la segunda línea es `$env:ANDROID_ADB_SERVER_PORT=5999; dotnet run --project src/Remoices.Viewer`.
 
 ## Probar los dos programas en un mismo PC
 
 ```bash
-dotnet run --project src/RemoteDevices.Agent -- --port 47999 --data /tmp/agente
-dotnet run --project src/RemoteDevices.Viewer    # y agregar 127.0.0.1:47999
+dotnet run --project src/Remoices.Agent -- --port 47999 --data /tmp/agente
+dotnet run --project src/Remoices.Viewer    # y agregar 127.0.0.1:47999
 ```
 
 ## Registro de errores
 
-- Windows: `%LOCALAPPDATA%\RemoteDevices\logs`
-- Linux: `~/.local/share/RemoteDevices/logs`
+- Windows: `%LOCALAPPDATA%\Remoices\logs`
+- Linux: `~/.local/share/Remoices/logs`
 
 El agente guarda lo suyo, incluido el historial, en la carpeta `agent` que está al lado de `logs`.
 

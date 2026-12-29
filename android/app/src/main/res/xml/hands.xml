@@ -4,4 +4,4 @@
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="false"
     android:description="@string/control_description"
-    android:settingsActivity="remotedevices.mobile.share.ShareActivity" />
+    android:settingsActivity="remoices.mobile.share.ShareActivity" />

@@ -30,14 +30,14 @@ jobs:
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
       # Native AOT avisa de cosas que la compilación normal no ve.
-      - run: dotnet publish src/RemoteDevices.Agent -c Release --use-current-runtime
+      - run: dotnet publish src/Remoices.Agent -c Release --use-current-runtime
 
   android:
     runs-on: ubuntu-latest
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       # Si falta el agente con el que hablar, estas pruebas fallan en vez de saltarse.
-      REMOTEDEVICES_REQUIRE_INTEROP: 1
+      REMOICES_REQUIRE_INTEROP: 1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -50,6 +50,6 @@ jobs:
       # Un programa con una casilla de texto, para ver llegar los toques y las letras.
       - run: sudo apt-get update && sudo apt-get install -y xvfb x11-xkb-utils libgtk-3-0 zenity xdotool
       - run: dotnet run eng/fetch-dependencies.cs
-      - run: dotnet build tests/RemoteDevices.Interop -c Release
+      - run: dotnet build tests/Remoices.Interop -c Release
       - run: ./gradlew test :app:lintRelease :app:assembleRelease
         working-directory: android

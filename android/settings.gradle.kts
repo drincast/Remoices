@@ -24,7 +24,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RemoteDevices"
+rootProject.name = "Remoices"
 include("link", "pc", "phone", "testing")
 
 // La app necesita el SDK de Android. Sin él, lo demás se compila y se prueba igual.

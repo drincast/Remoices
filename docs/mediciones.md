@@ -140,9 +140,9 @@ Con el móvil simulado, y un video hecho con `ffmpeg`:
 ffmpeg -f lavfi -i testsrc2=size=864x1920:rate=60:duration=4 -c:v libx264 -preset veryfast -tune zerolatency \
   -profile:v baseline -pix_fmt yuv420p -b:v 8M -g 600 \
   -x264-params sliced-threads=0 -f h264 prueba.h264
-dotnet run -c Release --project tests/RemoteDevices.Benchmarks -- 864 1920 prueba.h264
-dotnet run -c Release --project tests/RemoteDevices.Simulation -- server 5999 prueba.h264 864 1920
-ANDROID_ADB_SERVER_PORT=5999 dotnet run -c Release --project src/RemoteDevices.Viewer
+dotnet run -c Release --project tests/Remoices.Benchmarks -- 864 1920 prueba.h264
+dotnet run -c Release --project tests/Remoices.Simulation -- server 5999 prueba.h264 864 1920
+ANDROID_ADB_SERVER_PORT=5999 dotnet run -c Release --project src/Remoices.Viewer
 ```
 
 ## Cómo se calcula el retraso

@@ -26,9 +26,9 @@ subprojects {
             systemProperty("junit.jupiter.execution.timeout.default", "60 s")
             // Las pruebas contra el agente en C# usan el programa ya compilado, y se omiten si no está.
             val tests = rootDir.resolve("../tests")
-            systemProperty("remotedevices.tests", tests.path)
+            systemProperty("remoices.tests", tests.path)
             inputs.dir(tests.resolve("protocol"))
-            inputs.files(fileTree(tests.resolve("RemoteDevices.Interop/bin")) { include("**/RemoteDevices.*.dll") })
+            inputs.files(fileTree(tests.resolve("Remoices.Interop/bin")) { include("**/Remoices.*.dll") })
         }
     }
 }
