@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RemoteDevices.Core.Diagnostics;
 using RemoteDevices.Link;
+using RemoteDevices.Link.Messages;
 using RemoteDevices.Link.Messages.Input;
 using RemoteDevices.Link.Messages.Screen;
 using RemoteDevices.Pc;
@@ -21,12 +22,20 @@ public sealed record PcScreenChoice(string Id, string Text)
 /// <summary>Una combinación que se manda con un botón.</summary>
 public sealed record PcShortcut(string Text, RemoteKey Key, HeldKeys Held)
 {
-    public static IReadOnlyList<PcShortcut> All { get; } =
+    public static IReadOnlyList<PcShortcut> ForComputer { get; } =
     [
         new(UiText.PcWindowsKey, RemoteKey.MetaLeft, HeldKeys.None),
         new("Alt+Tab", RemoteKey.Tab, HeldKeys.Alt),
         new("Ctrl+Mayús+Esc", RemoteKey.Escape, HeldKeys.Control | HeldKeys.Shift),
         new("Alt+F4", RemoteKey.F4, HeldKeys.Alt),
+    ];
+
+    /// <summary>Los que un móvil tiene abajo o en sus gestos, y que con un ratón no son cómodos.</summary>
+    public static IReadOnlyList<PcShortcut> ForPhone { get; } =
+    [
+        new(UiText.Back, RemoteKey.PhoneBack, HeldKeys.None),
+        new(UiText.Home, RemoteKey.PhoneHome, HeldKeys.None),
+        new(UiText.Recents, RemoteKey.PhoneRecents, HeldKeys.None),
     ];
 }
 
@@ -69,6 +78,11 @@ public sealed partial class PcPictureViewModel : ObservableObject
     [ObservableProperty]
     public partial string? InputProblem { get; private set; }
 
+    /// <summary>El otro equipo es un móvil con la app, no un PC con el agente.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Shortcuts), nameof(ShortcutsHelp))]
+    public partial bool IsPhone { get; private set; }
+
     /// <summary>Hay algo que mostrar. Con una pantalla protegida no, para que no parezca que lo último sigue ahí.</summary>
     [ObservableProperty]
     public partial bool HasPicture { get; private set; }
@@ -80,6 +94,10 @@ public sealed partial class PcPictureViewModel : ObservableObject
     /// <summary>Mediciones del último segundo.</summary>
     [ObservableProperty]
     public partial string? Stats { get; private set; }
+
+    public IReadOnlyList<PcShortcut> Shortcuts => IsPhone ? PcShortcut.ForPhone : PcShortcut.ForComputer;
+
+    public string ShortcutsHelp => IsPhone ? UiText.PhoneSendKeysHelp : UiText.PcSendKeysHelp;
 
     public bool CanChoose => Screens.Count > 1;
 
@@ -96,12 +114,13 @@ public sealed partial class PcPictureViewModel : ObservableObject
         using var surface = new VideoSurface(meter);
         using var cursor = new RemoteCursor();
         surface.Updated += OnPicture;
+        connection.KindKnown += kind => Dispatcher.UIThread.Post(() => ShowKind(screen, kind));
         screen.ScreensChanged += screens => Dispatcher.UIThread.Post(() => ShowScreens(screen, screens));
         screen.StateChanged += state => Dispatcher.UIThread.Post(() => ShowState(screen, state));
         screen.CursorChanged += cursor.Change;
         screen.CursorMoved += cursor.Move;
         connection.Input.StateChanged += state => Dispatcher.UIThread.Post(() => ShowInput(connection.Input, state));
-        (_screen, Surface, Cursor, Status) = (screen, surface, cursor, UiText.PcWaitingScreen);
+        (_screen, Surface, Cursor, Status, IsPhone) = (screen, surface, cursor, UiText.PcWaitingScreen, false);
         Take(connection.Input);
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(stop);
         Task measuring = MeasureAsync(connection, meter, ended.Token);
@@ -149,7 +168,7 @@ public sealed partial class PcPictureViewModel : ObservableObject
     {
         if (_input == from)
         {
-            InputProblem = UiText.PcInputState(state);
+            InputProblem = UiText.PcInputState(state, IsPhone);
         }
     }
 
@@ -162,6 +181,14 @@ public sealed partial class PcPictureViewModel : ObservableObject
         if (Selected is { } selected)
         {
             _screen?.Show(new StartScreen(selected.Id, IsLight, FramesPerSecond));
+        }
+    }
+
+    private void ShowKind(PcScreen from, DeviceKind kind)
+    {
+        if (_screen == from)
+        {
+            IsPhone = kind == DeviceKind.Phone;
         }
     }
 
@@ -188,7 +215,7 @@ public sealed partial class PcPictureViewModel : ObservableObject
     {
         if (_screen == from)
         {
-            Status = UiText.PcScreenState(state);
+            Status = UiText.PcScreenState(state, IsPhone);
             HasPicture = state == ScreenState.Showing && Surface is { Size.Width: > 0 };
         }
     }

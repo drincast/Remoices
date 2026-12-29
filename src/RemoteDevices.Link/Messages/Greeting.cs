@@ -46,6 +46,30 @@ public sealed record Welcome(string Name)
     }
 }
 
+/// <summary>Qué clase de equipo comparte su pantalla.</summary>
+public enum DeviceKind : byte
+{
+    /// <summary>Un PC. No lo dice nadie: es lo que se entiende mientras no llegue otra cosa.</summary>
+    Computer = 0,
+
+    /// <summary>Un móvil con la app. No tiene portapapeles ni archivos, y se toca con botones propios.</summary>
+    Phone = 1,
+}
+
+/// <summary>Lo primero que manda un móvil después de dejar entrar, antes que cualquier otro mensaje.</summary>
+public sealed record DeviceKindTold(DeviceKind Kind)
+{
+    public ReadOnlyMemory<byte> Write() => new PayloadWriter().Byte((byte)Kind).Written;
+
+    public static DeviceKindTold Read(Message message)
+    {
+        PayloadReader reader = message.Read();
+        var told = new DeviceKindTold(reader.Enum<DeviceKind>());
+        reader.End();
+        return told;
+    }
+}
+
 /// <summary>El agente no deja entrar, y por qué. No dice nada más a quien no está emparejado.</summary>
 public sealed record Refused(LinkProblem Problem)
 {

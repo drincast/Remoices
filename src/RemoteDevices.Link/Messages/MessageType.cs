@@ -15,6 +15,7 @@ public enum MessageType : byte
     Ping = 16,
     Pong = 17,
     Goodbye = 18,
+    DeviceKind = 19,
 
     // Pantalla.
     ScreenList = 32,

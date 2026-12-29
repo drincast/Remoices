@@ -79,7 +79,11 @@ public sealed class InputFeature : IAgentFeature
                 return true;
             case MessageType.Key:
                 KeyChange key = KeyChange.Read(message);
-                Do(() => Press(key));
+                if (!key.Key.IsPhoneButton())
+                {
+                    Do(() => Press(key));
+                }
+
                 return true;
             case MessageType.Text:
                 TypedText typed = TypedText.Read(message);

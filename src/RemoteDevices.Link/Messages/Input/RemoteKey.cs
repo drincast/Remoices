@@ -46,6 +46,11 @@ public enum RemoteKey : byte
     F10 = 40,
     F11 = 41,
     F12 = 42,
+
+    /// <summary>Los tres botones de un móvil. Un PC no los tiene y no les hace caso.</summary>
+    PhoneBack = 50,
+    PhoneHome = 51,
+    PhoneRecents = 52,
 }
 
 /// <summary>Teclas que se mantienen mientras se pulsa otra cosa.</summary>
@@ -65,6 +70,10 @@ public enum HeldKeys : byte
 
 public static class RemoteKeys
 {
+    /// <summary>Es un botón de móvil, que en un teclado no existe.</summary>
+    public static bool IsPhoneButton(this RemoteKey key) =>
+        key is RemoteKey.PhoneBack or RemoteKey.PhoneHome or RemoteKey.PhoneRecents;
+
     /// <summary>A qué tecla de mantener corresponde, o ninguna.</summary>
     public static HeldKeys Holds(this RemoteKey key) => key switch
     {

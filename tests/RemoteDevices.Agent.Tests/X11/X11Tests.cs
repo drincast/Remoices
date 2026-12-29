@@ -204,7 +204,7 @@ public sealed class X11Tests : IDisposable
     {
         using var window = new XWindow(_display);
         using var input = new X11Input(_display);
-        foreach (RemoteKey key in Enum.GetValues<RemoteKey>().Where(key => key != RemoteKey.Character))
+        foreach (RemoteKey key in Enum.GetValues<RemoteKey>().Where(key => key != RemoteKey.Character && !key.IsPhoneButton()))
         {
             input.Press(key, isDown: true);
             input.Press(key, isDown: false);

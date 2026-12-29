@@ -39,14 +39,14 @@
         <CheckBox x:Name="PcLight" Focusable="False" IsChecked="{Binding Picture.IsLight}" Content="{x:Static t:UiText.PcLight}"
                   ToolTip.Tip="{x:Static t:UiText.PcLightHelp}" />
         <CheckBox x:Name="PcFullScreen" Focusable="False" IsChecked="{Binding IsFullScreen}" Content="{x:Static t:UiText.PcFullScreen}" />
-        <CheckBox x:Name="PcShareClipboard" Focusable="False" IsEnabled="{Binding Picture.IsControlling}"
+        <CheckBox x:Name="PcShareClipboard" Focusable="False" IsVisible="{Binding !Picture.IsPhone}" IsEnabled="{Binding Picture.IsControlling}"
                   IsChecked="{Binding Clipboard.Preferences.ShareClipboard}" Content="{x:Static t:UiText.ShareClipboard}"
                   ToolTip.Tip="{x:Static t:UiText.PcShareClipboardHelp}" />
-        <Button x:Name="PcSend" Focusable="False" Command="{Binding Transfers.PickCommand}" Content="{x:Static t:UiText.Send}"
+        <Button x:Name="PcSend" Focusable="False" IsVisible="{Binding !Picture.IsPhone}" Command="{Binding Transfers.PickCommand}" Content="{x:Static t:UiText.Send}"
                 ToolTip.Tip="{x:Static t:UiText.PcSendHelp}" />
-        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Picture.IsControlling}" ToolTip.Tip="{x:Static t:UiText.PcSendKeysHelp}">
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Picture.IsControlling}" ToolTip.Tip="{Binding Picture.ShortcutsHelp}">
           <TextBlock VerticalAlignment="Center" Text="{x:Static t:UiText.PcSendKeys}" />
-          <ItemsControl x:Name="PcShortcuts" ItemsSource="{x:Static vm:PcShortcut.All}">
+          <ItemsControl x:Name="PcShortcuts" ItemsSource="{Binding Picture.Shortcuts}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>

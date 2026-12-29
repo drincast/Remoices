@@ -29,6 +29,17 @@ public sealed class InputFeatureTests : IDisposable
     }
 
     [Fact]
+    public async Task A_computer_has_no_phone_buttons()
+    {
+        using PcConnection connection = await ConnectAsync();
+
+        connection.Input.Tap(RemoteKey.PhoneHome, HeldKeys.None);
+        connection.Input.Tap(RemoteKey.Enter, HeldKeys.None);
+
+        await DoneAsync("+Enter -Enter");
+    }
+
+    [Fact]
     public async Task Sends_only_the_last_of_many_moves_but_never_loses_it()
     {
         using PcConnection connection = await ConnectAsync();

@@ -94,7 +94,7 @@ public sealed class PcInputTests : IDisposable
         await DoneAsync("one:(50,50) +Left -Left");
 
         view.Picture.IsControlling = true;
-        view.Picture.SendKeysCommand.Execute(PcShortcut.All[^1]);
+        view.Picture.SendKeysCommand.Execute(PcShortcut.ForComputer[^1]);
         await DoneAsync("one:(50,50) +Left -Left +AltLeft +F4 -F4 -AltLeft");
         await CloseAsync(window, view);
     }

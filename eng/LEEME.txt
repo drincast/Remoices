@@ -103,7 +103,7 @@ OTRO PC
       Windows: RemoteDevices.Agent.exe. Tampoco está firmado, así que puede salir el mismo aviso.
       Linux:   ./RemoteDevices.Agent   (si hace falta: chmod +x RemoteDevices.Agent)
    b. Pulsa allí "Emparejar un equipo...". Muestra un código, que dura 2 minutos.
-   c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
+   c. En este PC pulsa "Agregar un equipo..." y escribe la dirección y el código que muestra el agente.
    d. Pulsa "Conectar".
 
    VER. Al conectar aparece la pantalla del otro PC.
