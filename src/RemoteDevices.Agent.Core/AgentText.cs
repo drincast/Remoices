@@ -10,7 +10,7 @@ namespace RemoteDevices.Agent.Core;
 public static class AgentText
 {
     public const string WindowTitle = "RemoteDevices: agente";
-    public const string PeersTitle = "PC que pueden entrar";
+    public const string PeersTitle = "Equipos que pueden entrar";
     public const string HistoryTitle = "Historial de conexiones";
     public const string Forget = "Olvidar el elegido";
     public const string Cut = "Cortar";
@@ -20,18 +20,18 @@ public static class AgentText
     public const string PickFileCancel = "Cancelar";
     public const string NoticeTitle = "RemoteDevices: conexión abierta";
 
-    public const string ShowCode = "Emparejar un PC…";
+    public const string ShowCode = "Emparejar un equipo…";
     public const string HideCode = "Ocultar el código";
     public const string PairingClosed =
-        "Para dejar entrar a un PC por primera vez, muestra un código y escríbelo en la app RemoteDevices de ese PC.";
+        "Para dejar entrar a un PC o un móvil por primera vez, muestra un código y escríbelo allí, en la app RemoteDevices.";
 
     public const string PairingBlocked =
-        "Mientras haya alguien conectado no se muestra ningún código, porque también lo vería. Para emparejar otro PC, corta antes.";
+        "Mientras haya alguien conectado no se muestra ningún código, porque también lo vería. Para emparejar otro equipo, corta antes.";
 
-    public const string Waiting = "Esperando. Los PC emparejados pueden entrar mientras esta ventana esté abierta.";
+    public const string Waiting = "Esperando. Los equipos emparejados pueden entrar mientras esta ventana esté abierta.";
 
     public const string DamagedPeers =
-        "No se pudo leer la lista de PC emparejados, así que no entra ninguno. Vuelve a emparejar los que uses.";
+        "No se pudo leer la lista de equipos emparejados, así que no entra ninguno. Vuelve a emparejar los que uses.";
 
     public static string PortBusy(int port) =>
         $"El puerto {port} ya está ocupado. Puede que el agente ya esté abierto en este PC.";
@@ -82,7 +82,7 @@ public static class AgentText
         ArgumentNullException.ThrowIfNull(offer);
         TimeSpan left = offer.ClosesAt - now;
         string attempts = offer.AttemptsLeft == 1 ? "queda 1 intento" : $"quedan {offer.AttemptsLeft} intentos";
-        return $"Escríbelo en el otro PC. Dura {Math.Max(0, (int)left.TotalMinutes)}:{Math.Max(0, left.Seconds):00} y {attempts}. "
+        return $"Escríbelo en el otro equipo. Dura {Math.Max(0, (int)left.TotalMinutes)}:{Math.Max(0, left.Seconds):00} y {attempts}. "
             + "No se lo des a nadie que te escriba o te llame pidiéndolo.";
     }
 
@@ -90,7 +90,7 @@ public static class AgentText
     {
         ArgumentNullException.ThrowIfNull(peer);
 
-        // La huella distingue a dos PC con el mismo nombre.
+        // La huella distingue a dos equipos con el mismo nombre.
         return $"{peer.Name}   (desde el {peer.PairedAt.ToLocalTime():dd/MM/yyyy}, huella {peer.Id[..8]})";
     }
 

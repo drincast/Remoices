@@ -2,7 +2,7 @@
 
 Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
 No instala ninguna app en el móvil. También se conecta a otro PC de la misma red, donde hay que abrir un programa pequeño:
-el agente. En desarrollo: ver el plan y el seguimiento del proyecto.
+el agente. A ese agente también se conecta una app Android, para manejar el PC desde el móvil. En desarrollo: ver el plan y el seguimiento del proyecto.
 
 ## Compilar y probar
 
@@ -32,9 +32,13 @@ dotnet run --project src/RemoteDevices.Agent    # en el PC que se va a manejar
 | `src/RemoteDevices.Agent.Windows`, `src/RemoteDevices.Agent.Linux` | Lo que cambia de un sistema a otro. Las dos se compilan en cualquiera. |
 | `src/RemoteDevices.Agent` | El programa del agente. Solo une las partes. |
 | `src/RemoteDevices.Viewer` | La ventana del visor (Avalonia, MVVM). |
+| `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
+| `android/app` | La app Android: pantallas, decodificador y clave protegida. |
+| `docs/` | [El protocolo](docs/protocolo.md) y las [mediciones](docs/mediciones.md). |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/RemoteDevices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
+| `tests/RemoteDevices.Interop` | El agente y el visor de verdad, sin ventana, para que las pruebas de Kotlin hablen con ellos. |
 | `tests/RemoteDevices.Benchmarks` | Mide cuánto tarda este PC en mostrar cada fotograma. |
 
 El código está en inglés y los comentarios en español. La compilación trata las advertencias como errores.
@@ -189,6 +193,64 @@ de guardar. Los dos lados guardan en `RemoteDevices`, dentro de Descargas.
 - **No frena la pantalla.** Va en trozos de 64 KB, con 512 KB sin confirmar como mucho.
 - El historial dice que hubo archivos, sin sus nombres. Un archivo que ya se aceptó solo se detiene cortando la conexión.
 - No se envían carpetas ni imágenes copiadas.
+
+## La app Android
+
+Ve y maneja un PC que tenga el agente abierto. Usa el mismo [protocolo](docs/protocolo.md), el mismo emparejamiento y el mismo
+cifrado que el visor de PC. Está en Kotlin, sin bibliotecas de interfaz: pesa poco y se puede revisar entera. Funciona desde
+Android 8.
+
+```text
+dedos ───> TouchGestures ─┐                                    ┌─> VideoPlayer ─> MediaCodec ─> pantalla
+teclado ─> RemoteText ────┴─> PcInput ══ TLS ══ agente ══ PcScreen ─> CursorView
+```
+
+| En el móvil | En el PC |
+| --- | --- |
+| Un toque, dos toques | Clic, doble clic |
+| Dedo quieto y soltar | Clic derecho. También un toque con dos dedos |
+| Dedo quieto y mover | Arrastrar |
+| Mover un dedo | Mover el puntero, o la imagen si está ampliada |
+| Dos dedos a la vez | Rueda |
+| Pellizcar | Ampliar la imagen, hasta 8 veces |
+| Tres dedos | Botón central |
+| Ctrl, Alt, Mayús, Win | Un toque vale para la siguiente tecla. Otro la deja fija |
+
+- **La clave** del móvil se guarda cifrada con otra que no sale del almacén de claves de Android, y no entra en las copias de seguridad.
+- **El teclado** no recibe permiso para aprender lo que se escribe, pero es otra app: usa uno en el que confíes.
+- **La conexión** dura mientras la pantalla del PC esté a la vista. Al salir de la app se corta.
+- Pide un solo permiso, el de usar la red, que Android da sin preguntar.
+- No comparte el portapapeles ni recibe archivos.
+
+### Compilarla
+
+Hacen falta un JDK 17 o superior y el [SDK de Android](https://developer.android.com/studio), con su licencia aceptada por quien
+compila. Sin el SDK, `./gradlew test` compila y prueba todo menos la app.
+
+```bash
+dotnet build -c Release                      # el agente con el que hablan las pruebas
+cd android
+./gradlew test                               # protocolo, gestos y teclado
+ANDROID_HOME=~/Android/Sdk ./gradlew :app:lintRelease :app:assembleRelease
+```
+
+### Firmarla
+
+Android solo instala apps firmadas, y solo deja actualizar una si la firma es la misma. La clave es de quien publica: **no está en
+este repositorio ni en los paquetes, y no debe estarlo nunca**. Se crea una sola vez, y conviene guardar copia fuera del PC: si se
+pierde, no hay forma de actualizar la app a quien ya la tenga.
+
+```bash
+keytool -genkeypair -keystore ~/claves/remotedevices.jks -alias remotedevices -keyalg RSA -keysize 4096 -validity 10000
+
+export REMOTEDEVICES_KEYSTORE=~/claves/remotedevices.jks
+export REMOTEDEVICES_KEY_ALIAS=remotedevices
+read -rs REMOTEDEVICES_KEYSTORE_PASSWORD && export REMOTEDEVICES_KEYSTORE_PASSWORD
+./gradlew :app:assembleRelease               # app/build/outputs/apk/release/app-release.apk
+```
+
+Sin esas variables sale un APK sin firmar, que Android no instala. Para probar en un móvil propio sirve `:app:assembleDebug`, que
+firma con una clave de prueba de ese PC.
 
 ## Pantalla en vivo
 

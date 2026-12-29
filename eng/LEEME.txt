@@ -4,7 +4,8 @@ RemoteDevices {version}
 Muestra en el PC la pantalla de un Android, por USB o por Wi-Fi, con su sonido, y deja manejarlo
 y grabarlo desde el PC. No instala ninguna app en el móvil.
 
-También se conecta a otro PC de la misma red. Eso está en "OTRO PC", más abajo.
+También se conecta a otro PC de la misma red. Eso está en "OTRO PC", más abajo. Y con la app para
+Android, el móvil maneja un PC: está en "MANEJAR EL PC DESDE EL MÓVIL".
 
 
 1. PREPARAR EL MÓVIL (una sola vez, Android 13)
@@ -101,7 +102,7 @@ OTRO PC
    a. En el otro PC abre el agente.
       Windows: RemoteDevices.Agent.exe. Tampoco está firmado, así que puede salir el mismo aviso.
       Linux:   ./RemoteDevices.Agent   (si hace falta: chmod +x RemoteDevices.Agent)
-   b. Pulsa allí "Emparejar un PC...". Muestra un código, que dura 2 minutos.
+   b. Pulsa allí "Emparejar un equipo...". Muestra un código, que dura 2 minutos.
    c. En este PC pulsa "Agregar un PC..." y escribe la dirección y el código que muestra el agente.
    d. Pulsa "Conectar".
 
@@ -186,6 +187,45 @@ OTRO PC
      carpeta. El historial dice que se enviaron, sin sus nombres.
    - No le des el código a nadie que te lo pida por teléfono o por mensaje.
    - No abras ese puerto hacia internet en el router. Solo es para la misma red.
+
+
+MANEJAR EL PC DESDE EL MÓVIL (app para Android 8 o más nuevo)
+
+   Es al revés que lo demás: el móvil ve y maneja un PC con Windows o Linux. No usa cable ni la
+   depuración USB. El móvil y el PC tienen que estar en la misma red.
+
+   INSTALARLA
+   a. Pasa al móvil el archivo RemoteDevices-{version}.apk, por ejemplo con "Enviar archivos...", y
+      ábrelo desde Descargas.
+   b. Android pregunta si dejas que esa app (Archivos, o el navegador) instale otras. Acéptalo solo
+      para esta vez: después puedes volver a quitar ese permiso.
+   También puedes soltar el .apk sobre la ventana de RemoteDevices, que la instala por el cable.
+
+   LA PRIMERA VEZ
+   a. En el PC abre el agente, como en "OTRO PC", y pulsa "Emparejar un equipo...".
+   b. En el móvil abre RemoteDevices, toca "Agregar un PC" y escribe la dirección y el código.
+   Después basta con abrir el agente en el PC y tocar su nombre en el móvil.
+
+   LOS DEDOS
+   Un toque:                  clic. Dos toques seguidos, doble clic.
+   Dedo quieto y soltar:      clic derecho. También un toque con dos dedos.
+   Dedo quieto y mover:       arrastra, para mover una ventana o seleccionar texto.
+   Mover un dedo:             mueve el puntero. Con la imagen ampliada, mueve la imagen.
+   Dos dedos arriba o abajo:  la rueda del ratón.
+   Pellizcar:                 amplía la imagen, para leer y acertar mejor.
+   Tres dedos:                botón central.
+
+   EL TECLADO
+   - Tócalo abajo a la izquierda. Escribe con acentos, ñ y emojis.
+   - En la barra están las teclas que a un móvil le faltan. Ctrl, Alt y Mayús valen para la tecla
+     siguiente. Si las tocas dos veces se quedan fijas, y con otra se sueltan.
+   - Win abre el menú de inicio. Déjala pulsada para combinarla con otra tecla.
+   - Escribes contraseñas del PC con el teclado del móvil, así que usa uno en el que confíes.
+
+   En el botón de los tres puntos eliges la pantalla, si el PC tiene varias, y "Imagen ligera", para
+   una red lenta. Al salir de la app se corta la conexión.
+   La app no comparte el portapapeles ni recibe archivos. Lo que dice "OTRO PC" sobre Windows, Linux,
+   el cortafuegos y la seguridad vale igual aquí.
 
 
 SI EL MÓVIL NO APARECE

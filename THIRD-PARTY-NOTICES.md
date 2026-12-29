@@ -24,6 +24,13 @@ Los textos completos están en [licenses/](licenses/) y viajan con cada paquete.
 | [SDL3-CS](https://github.com/ppy/SDL3-CS) (paquete ppy.SDL3-CS, trae SDL compilada) | 2026.1217.0 | MIT | Llamadas a SDL desde C# |
 | [MicroCom](https://github.com/kekekeks/MicroCom) | 0.11.7 | MIT | Llamadas a Windows |
 
+La app Android es aparte y lleva solo esto. Sus textos están en [licenses/android/](licenses/android/) y van dentro del APK.
+
+| Componente | Versión | Licencia | Para qué |
+| --- | --- | --- | --- |
+| [Biblioteca estándar de Kotlin](https://github.com/JetBrains/kotlin) | 2.5.0 | Apache 2.0 | El lenguaje de la app |
+| [Bouncy Castle para Java](https://github.com/bcgit/bc-java) (bctls, bcpkix, bcutil, bcprov) | 1.87 | MIT | TLS 1.3 y emparejamiento |
+
 ## FFmpeg
 
 Este programa usa librerías del proyecto FFmpeg bajo la licencia LGPL. No se modificaron. Son archivos sueltos en la
@@ -54,4 +61,4 @@ Lo baja el usuario si lo necesita: [Android SDK Platform-Tools](https://develope
 (adb) 37.0.4, de Google, bajo los términos del SDK de Android. Esos términos no permiten redistribuirla.
 
 Solo para pruebas, no se entrega con la app: [xUnit](https://github.com/xunit/xunit) (Apache 2.0),
-Microsoft.NET.Test.Sdk (MIT) y Avalonia.Headless (MIT).
+Microsoft.NET.Test.Sdk (MIT), Avalonia.Headless (MIT) y [JUnit](https://github.com/junit-team/junit-framework) (EPL 2.0).

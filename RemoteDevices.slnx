@@ -18,6 +18,7 @@
     <Project Path="tests/RemoteDevices.Adb.Tests/RemoteDevices.Adb.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Agent.Tests/RemoteDevices.Agent.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Android.Tests/RemoteDevices.Android.Tests.csproj" />
+    <Project Path="tests/RemoteDevices.Interop/RemoteDevices.Interop.csproj" />
     <Project Path="tests/RemoteDevices.Link.Tests/RemoteDevices.Link.Tests.csproj" />
     <Project Path="tests/RemoteDevices.ScreenEncoding.Tests/RemoteDevices.ScreenEncoding.Tests.csproj" />
     <Project Path="tests/RemoteDevices.Scrcpy.Tests/RemoteDevices.Scrcpy.Tests.csproj" />

@@ -70,7 +70,7 @@ public static class UiText
         "Los dos PC tienen que estar en la misma red. Esto se hace una sola vez por cada PC.";
     public const string AddPcSteps =
         "1. En el PC que quieres manejar, abre el agente de RemoteDevices.\n"
-        + "2. Pulsa allí «Emparejar un PC…».\n"
+        + "2. Pulsa allí «Emparejar un equipo…».\n"
         + "3. Escribe aquí la dirección y el código que muestra.";
     public const string AddPcAddress = "Dirección";
     public const string AddPcCode = "Código";
@@ -373,7 +373,7 @@ public static class UiText
             "Ese PC no contesta. Comprueba que el agente está abierto allí, que la dirección es la que muestra ahora y que los dos "
             + "están en la misma red. Si todo eso está bien, puede que su cortafuegos no deje entrar: el archivo LEEME.txt explica qué hacer.",
         LinkProblem.WrongCode => "El código no es correcto. Comprueba el que muestra ahora el otro PC: cambia después de tres intentos.",
-        LinkProblem.PairingClosed => "Ese PC no está mostrando un código. Pulsa allí «Emparejar un PC…» y escribe el que aparezca.",
+        LinkProblem.PairingClosed => "Ese PC no está mostrando un código. Pulsa allí «Emparejar un equipo…» y escribe el que aparezca.",
         LinkProblem.NotPaired => "Ese PC ya no reconoce a este. Agrégalo otra vez con un código.",
         LinkProblem.WrongMachine =>
             "En esa dirección contesta un PC distinto del que emparejaste, así que no se conectó. Puede que la red le haya cambiado "
