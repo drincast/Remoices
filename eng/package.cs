@@ -19,7 +19,7 @@ if (Directory.Exists(output))
 Directory.CreateDirectory(output);
 string bundle = Path.Combine(output, "remoices.bundle");
 Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
-string readme = File.ReadAllText(Path.Combine(root, "eng", "README.txt"))
+string readme = File.ReadAllText(Path.Combine(root, "docs", "user-guide.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
     .Replace("{androidVersion}", androidVersion, StringComparison.Ordinal)
     .ReplaceLineEndings("\r\n");

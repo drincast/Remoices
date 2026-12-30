@@ -37,7 +37,7 @@ dotnet run --project src/Remoices.Agent    # en el PC que se va a manejar
 | `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
 | `android/phone` | El lado del móvil que comparte su pantalla: a quién deja entrar, el ritmo de la imagen y cómo el ratón se vuelve un dedo. Tampoco usa nada de Android. |
 | `android/app` | La app Android: pantallas, video, captura, avisos y clave protegida. |
-| `docs/` | [El protocolo](docs/protocol.md) y las [mediciones](docs/measurements.md). |
+| `docs/` | [El protocolo](docs/protocol.md), las [mediciones](docs/measurements.md) y la [guía de uso](docs/user-guide.txt), que va en los paquetes como `README.txt`. |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/Remoices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
