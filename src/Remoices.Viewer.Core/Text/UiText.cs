@@ -380,7 +380,7 @@ public static class UiText
     {
         LinkProblem.Unreachable =>
             "Ese equipo no contesta. Comprueba que el agente está abierto en ese PC, o que ese móvil comparte su pantalla, que la dirección es la que muestra ahora y que los dos "
-            + "están en la misma red. Si todo eso está bien, puede que su cortafuegos no deje entrar: el archivo LEEME.txt explica qué hacer.",
+            + "están en la misma red. Si todo eso está bien, puede que su cortafuegos no deje entrar: el archivo README.txt explica qué hacer.",
         LinkProblem.WrongCode => "El código no es correcto. Comprueba el que muestra ahora el otro equipo: cambia después de tres intentos.",
         LinkProblem.PairingClosed => "Ese equipo no está mostrando un código. Pulsa allí «Emparejar un equipo…» y escribe el que aparezca.",
         LinkProblem.NotPaired => "Ese equipo ya no reconoce a este PC. Agrégalo otra vez con un código.",

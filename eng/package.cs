@@ -19,7 +19,7 @@ if (Directory.Exists(output))
 Directory.CreateDirectory(output);
 string bundle = Path.Combine(output, "remoices.bundle");
 Run("git", "-C", root, "bundle", "create", bundle, "HEAD", "--branches", "--tags");
-string readme = File.ReadAllText(Path.Combine(root, "eng", "LEEME.txt"))
+string readme = File.ReadAllText(Path.Combine(root, "eng", "README.txt"))
     .Replace("{version}", version, StringComparison.Ordinal)
     .Replace("{androidVersion}", androidVersion, StringComparison.Ordinal)
     .ReplaceLineEndings("\r\n");
@@ -84,7 +84,7 @@ void AddTexts(string folder)
         File.Copy(file, Path.Combine(licenses, Path.GetFileName(file)));
     }
 
-    File.WriteAllText(Path.Combine(folder, "LEEME.txt"), readme, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+    File.WriteAllText(Path.Combine(folder, "README.txt"), readme, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 }
 
 static string Run(string program, params string[] arguments)
