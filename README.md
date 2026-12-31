@@ -51,6 +51,10 @@ El código está en inglés y los comentarios en español. La compilación trata
 La app habla con el móvil por medio de [adb](https://developer.android.com/tools/adb), de Google. Usa el que ya haya
 en el PC. Si no hay, ofrece bajarlo de la página de Google; no lo baja sin que pulses el botón.
 
+adb busca emuladores en los puertos 5555 a 5585 de este PC y da por uno a cualquier programa que escuche ahí: queda «sin
+conexión», y si el programa le corta, desaparece y vuelve cada pocos segundos. La lista pone esos aparte, en un grupo plegable
+que espera 5 segundos antes de olvidar a uno, para que no parpadee. Un móvil sin respuesta sigue en la lista.
+
 Las pruebas usan el adb instalado, en un puerto aparte, contra un móvil simulado. Sin adb, esas pruebas se omiten.
 
 ## Conexión por Wi-Fi

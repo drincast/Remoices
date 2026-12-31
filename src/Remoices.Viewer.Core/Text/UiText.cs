@@ -22,6 +22,10 @@ public static class UiText
         + "Sin cable, usa «Conectar por Wi-Fi…».";
     public const string AdbFailed = "No se pudo hablar con adb. Se vuelve a intentar cada pocos segundos.";
 
+    public static string SilentEmulators(int count) => $"Emuladores sin respuesta ({count})";
+
+    public static string SilentEmulatorHelp(int port) => $"Puerto {port}. Otro programa puede estar usándolo.";
+
     public const string AdbSetupTitle = "Falta adb";
     public const string AdbSetupExplanation =
         "adb es la herramienta de Google para hablar con el móvil por USB. La app puede bajarla de la página oficial "
