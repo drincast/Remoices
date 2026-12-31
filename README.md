@@ -19,6 +19,7 @@ directamente entre sí.
 - [Seguridad](#seguridad)
 - [Tecnologías](#tecnologías)
 - [Cómo ayudar](#cómo-ayudar)
+- [Lo que viene](ROADMAP.md)
 
 ## Qué está probado
 
@@ -40,7 +41,8 @@ Las pruebas reales se hicieron en un PC con Windows 10 y un Samsung con Android 
 pantallas virtuales. Todo lo de la tabla tiene además pruebas automáticas, con un móvil simulado o con los dos programas
 conectados entre sí.
 
-Si la usas con otro móvil u otro sistema, [cuéntanos cómo te fue](#cómo-ayudar).
+Si la usas con otro móvil u otro sistema, [cuéntanos cómo te fue](#cómo-ayudar). Lo que falta y lo que se quiere incluir en próximas
+versiones está en [Lo que viene](ROADMAP.md).
 
 ## Requisitos
 
