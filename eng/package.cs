@@ -1,5 +1,5 @@
 // Crea los paquetes para Windows y Linux en artifacts/: dotnet run eng/package.cs
-// Con el SDK de Android y una clave para firmar (ver el README) crea también el APK.
+// Con el SDK de Android y una clave para firmar (ver docs/development.md) crea también el APK.
 // No hace falta tener .NET instalado en el PC donde se usen.
 using System.Diagnostics;
 using System.IO.Compression;

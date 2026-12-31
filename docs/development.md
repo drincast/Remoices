@@ -1,9 +1,6 @@
-# Remoices
+# Desarrollo
 
-Visor de PC, para Windows y Linux, que muestra la pantalla de un Android y lo maneja con el ratón y el teclado, por USB o por Wi-Fi.
-No instala ninguna app en el móvil. También se conecta a otro PC de la misma red, donde hay que abrir un programa pequeño:
-el agente. A ese agente también se conecta una app Android, para manejar el PC desde el móvil. La misma app comparte la pantalla del móvil
-con el visor sin depuración USB. En desarrollo: ver el plan y el seguimiento del proyecto.
+Cómo está hecha Remoices, cómo compilarla y cómo probarla. Qué es la app y cómo se usa está en el [README](../README.md).
 
 ## Compilar y probar
 
@@ -37,7 +34,7 @@ dotnet run --project src/Remoices.Agent    # en el PC que se va a manejar
 | `android/link`, `android/pc` | Lo mismo que `Link` y `Pc`, en Kotlin, más los gestos y el teclado del móvil. No usan nada de Android, así que se prueban en un PC. |
 | `android/phone` | El lado del móvil que comparte su pantalla: a quién deja entrar, el ritmo de la imagen y cómo el ratón se vuelve un dedo. Tampoco usa nada de Android. |
 | `android/app` | La app Android: pantallas, video, captura, avisos y clave protegida. |
-| `docs/` | [El protocolo](docs/protocol.md), las [mediciones](docs/measurements.md) y la [guía de uso](docs/user-guide.txt), que va en los paquetes como `README.txt`. |
+| `docs/` | Esta guía, [el protocolo](protocol.md), las [mediciones](measurements.md) y la [guía de uso](user-guide.txt), que va en los paquetes como `README.txt`. |
 | `eng/` | Descarga de dependencias y creación de los paquetes. |
 | `tests/` | Pruebas automáticas; la ventana se prueba sin pantalla. |
 | `tests/Remoices.Simulation` | Móvil simulado, para las pruebas y para usar la app sin un Android. |
@@ -205,7 +202,7 @@ de guardar. Los dos lados guardan en `Remoices`, dentro de Descargas.
 
 ## La app Android
 
-Ve y maneja un PC que tenga el agente abierto. Usa el mismo [protocolo](docs/protocol.md), el mismo emparejamiento y el mismo
+Ve y maneja un PC que tenga el agente abierto. Usa el mismo [protocolo](protocol.md), el mismo emparejamiento y el mismo
 cifrado que el visor de PC. Está en Kotlin, sin bibliotecas de interfaz: pesa poco y se puede revisar entera. Funciona desde
 Android 8.
 
@@ -379,7 +376,7 @@ Se puede elegir la resolución, las imágenes por segundo y el bitrate. Con el v
 arrancar, porque el móvil solo acepta esas opciones al empezar. La app recuerda la última elección.
 
 Debajo del video se ven las mediciones de cada segundo, y cada 10 segundos queda una en el registro. En
-[docs/measurements.md](docs/measurements.md) están la medida base, cómo repetirla y cómo se calcula el retraso.
+[docs/measurements.md](measurements.md) están la medida base, cómo repetirla y cómo se calcula el retraso.
 
 ## Crear los paquetes
 
@@ -442,4 +439,4 @@ git switch main                   # volver a lo último
 
 ## Licencia
 
-[Apache 2.0](LICENSE). Componentes de terceros: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[Apache 2.0](../LICENSE). Componentes de terceros: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
