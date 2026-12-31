@@ -230,6 +230,8 @@ MANEJAR EL PC DESDE EL MÓVIL (app para Android 8 o más nuevo)
    depuración USB. El móvil y el PC tienen que estar en la misma red.
 
    INSTALARLA
+   Por ahora la app no viene lista para descargar: hay que compilarla y firmarla. El repositorio
+   explica cómo.
    a. Pasa al móvil el archivo Remoices-{androidVersion}.apk, por ejemplo con "Enviar archivos...", y
       ábrelo desde Descargas.
    b. Android pregunta si dejas que esa app (Archivos, o el navegador) instale otras. Acéptalo solo
@@ -353,22 +355,10 @@ SI USASTE LA VERSIÓN 0.17.0 O UNA ANTERIOR
    Linux:   ~/.local/share/RemoteDevices
 
 
-EL CÓDIGO CON TODA SU HISTORIA
+EL CÓDIGO
 
-   El archivo remoices.bundle es el repositorio git completo, con sus ramas y etiquetas.
-   Con git instalado, desde esta carpeta:
-
-      git clone remoices.bundle remoices
-      cd remoices
-      git log --oneline --graph --all
-      git switch --detach F01      (ver el proyecto como quedó en F01)
-      git switch main              (volver a lo último)
-
-   Para tener las ramas de cada feature como ramas locales:
-
-      git switch feature/F02-detect-devices
-
-   El README.md del repositorio explica cómo compilarlo y probarlo.
+   Está en https://github.com/drincast/Remoices, con toda su historia. Su README explica cómo
+   compilarlo y probarlo.
 
 
 Licencia Apache 2.0. Los componentes de terceros están en THIRD-PARTY-NOTICES.md.

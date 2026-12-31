@@ -61,7 +61,8 @@ class RealDesktopTest {
         eventually("X=599 Y=439") { desktop.start("xdotool", "getmouselocation", "--shell").readLines().take(2).joinToString(" ") }
 
         val typed = desktop.start("zenity", "--entry", "--text", "prueba")
-        eventually(true) { desktop.start("xdotool", "search", "--onlyvisible", "--class", "zenity").readLine() != null }
+        // En un equipo recién encendido y ocupado, como los de GitHub, abrir un programa por primera vez puede pasar de 5 segundos.
+        eventually(true, seconds = 30) { desktop.start("xdotool", "search", "--onlyvisible", "--class", "zenity").readLine() != null }
         Thread.sleep(500) // el programa ya tiene ventana, y aún se está dibujando
         tap(30, 60)
         val text = RemoteText(connection.input, modifiers) {}
