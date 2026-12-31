@@ -27,9 +27,11 @@ implementada, pero todavía no se ha probado en dispositivos reales.**
 
 | Función | Estado |
 | --- | --- |
-| Ver el móvil **por cable USB** y manejarlo con el ratón y el teclado | **Funciona**, probado en un móvil real |
-| Girar la pantalla, grabar video y enviar archivos al móvil, por cable | **Funciona**, probado en un móvil real |
-| Sonido del móvil en el PC, portapapeles compartido e instalar un APK, por cable | Implementado, falta confirmarlo en un móvil real |
+| Ver el móvil **por cable USB** y manejarlo con el ratón y el teclado, con ñ y tildes | **Funciona**, probado en un móvil real |
+| Sonido del móvil en los parlantes del PC, por cable | **Funciona**, probado en un móvil real |
+| Grabar video con sonido y girar la pantalla, por cable | **Funciona**, probado en un móvil real |
+| Portapapeles compartido y enviar archivos al móvil, por cable | **Funciona**, probado en un móvil real |
+| Instalar un APK desde el PC, por cable | Implementado, sin probar en un móvil real |
 | Conectar el móvil **por Wi-Fi** | Implementado, sin probar en dispositivos reales |
 | Ver y manejar otro PC, con portapapeles y archivos | Implementado, sin probar entre dos PC reales |
 | App Android: manejar el PC desde el móvil, y compartir la pantalla del móvil sin cable | Implementado, sin probar en un móvil real |
