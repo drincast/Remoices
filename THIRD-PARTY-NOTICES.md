@@ -42,7 +42,7 @@ carpeta `native/`: se pueden cambiar por otra compilación compatible de FFmpeg 
 | Linux | [BtbN/FFmpeg-Builds, 2026-11-30, variante LGPL](https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-11-30-12-45) | [FFmpeg b19b76de55](https://github.com/FFmpeg/FFmpeg/commit/b19b76de55), [scripts de BtbN](https://github.com/BtbN/FFmpeg-Builds) |
 
 La compilación para Linux trae dentro otras librerías libres que la app no usa. Sus versiones y licencias están en los
-scripts de BtbN. El plan prevé cambiarla por una propia, más pequeña, en la feature de optimización.
+scripts de BtbN.
 
 ## OpenH264
 
@@ -62,3 +62,5 @@ Lo baja el usuario si lo necesita: [Android SDK Platform-Tools](https://develope
 
 Solo para pruebas, no se entrega con la app: [xUnit](https://github.com/xunit/xunit) (Apache 2.0),
 Microsoft.NET.Test.Sdk (MIT), Avalonia.Headless (MIT) y [JUnit](https://github.com/junit-team/junit-framework) (EPL 2.0).
+
+El repositorio incluye el [Gradle Wrapper](https://github.com/gradle/gradle) (Apache 2.0), que baja Gradle para compilar la app Android.

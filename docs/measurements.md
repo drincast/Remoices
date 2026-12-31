@@ -149,7 +149,7 @@ Todavía no hay.
 ## Cómo repetirlas
 
 Con un móvil real: enciende el video, elige la calidad y espera 10 segundos. La app escribe una línea de medición cada
-10 segundos en su registro (ver el README), con la calidad elegida.
+10 segundos en su registro (ver la [guía de desarrollo](development.md#registro-de-errores)), con la calidad elegida.
 
 Con el móvil simulado, y un video hecho con `ffmpeg`:
 
