@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
@@ -24,6 +26,11 @@ subprojects {
         }
         tasks.withType<Test>().configureEach {
             useJUnitPlatform()
+            // Dice en el registro qué falló y por qué: en GitHub no se ve el informe.
+            testLogging {
+                events(TestLogEvent.FAILED)
+                exceptionFormat = TestExceptionFormat.FULL
+            }
             maxParallelForks = 2
             systemProperty("junit.jupiter.execution.timeout.default", "60 s")
             // Las pruebas contra el agente en C# usan el programa ya compilado, y se omiten si no está.

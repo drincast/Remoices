@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.io.Closeable
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
 
 /** Carpeta de las pruebas en C#, para usar lo que comparten los dos lenguajes. */
 val sharedTests = File(System.getProperty("remoices.tests"))
@@ -81,9 +82,9 @@ class InteropProgram(private val display: String? = null, private val isViewer: 
     }
 }
 
-/** Espera a que algo que hace otro hilo llegue a valer lo que se espera. */
-fun <T> eventually(expected: T, actual: () -> T) {
-    val limit = System.nanoTime() + 5_000_000_000
+/** Espera, como mucho estos segundos, a que algo que hace otro hilo o programa llegue a valer lo que se espera. */
+fun <T> eventually(expected: T, seconds: Long = 5, actual: () -> T) {
+    val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
     while (System.nanoTime() < limit) {
         if (actual() == expected) return
         Thread.sleep(20)

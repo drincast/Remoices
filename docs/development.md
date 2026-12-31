@@ -167,6 +167,9 @@ lo que pide un texto se pone antes de pulsar su primera tecla, y el teclado no v
 un programa que esté leyendo el teclado en ese momento no se entera del cambio, y el signo no saldría. Una tecla sostenida la
 repite el sistema de allí, así que el agente la suelta si el visor calla segundo y medio.
 
+Solo hay 12 teclas para prestar. Si un texto usa más de 12 signos distintos que ese teclado no tiene, y el programa se queda parado
+más de 150 ms mientras se escribe, unas letras pueden salir cambiadas por otras: X11 no avisa cuándo leyó el programa cada tecla.
+
 En Wayland no se puede prestar una tecla: solo se escribe lo que tenga el teclado del otro PC, también con acentos en dos pasos.
 Un teclado inglés sin teclas de acento deja fuera `á` o `¿`, y esas letras se saltan.
 
@@ -384,9 +387,8 @@ Debajo del video se ven las mediciones de cada segundo, y cada 10 segundos queda
 dotnet run eng/package.cs
 ```
 
-Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido, las instrucciones de uso y el
-repositorio completo en `remoices.bundle`. El agente va dentro, en la carpeta `agente`. Si están puestas `ANDROID_HOME` y las
-variables para [firmar la app](#firmarla), deja también el APK.
+Deja en `artifacts/` un zip para Windows y otro para Linux, con .NET incluido y las instrucciones de uso. El agente va dentro,
+en la carpeta `agente`. Si están puestas `ANDROID_HOME` y las variables para [firmar la app](#firmarla), deja también el APK.
 
 La app Android lleva su propia versión, `AndroidVersion` en `Directory.Build.props`, y sube solo cuando cambia algo en `android/`.
 
