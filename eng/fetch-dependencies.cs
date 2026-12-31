@@ -35,6 +35,12 @@ await FetchAsync(
         }
     });
 
+if (!TarOpensXz())
+{
+    Console.WriteLine("linux: el tar de este Windows no abre xz. Aquí no hace falta; solo sirve para crear el paquete de Linux.");
+    return;
+}
+
 // FFmpeg para Linux: compilación LGPL de BtbN, enlazada desde ffmpeg.org.
 await FetchAsync(
     $"https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/{FFmpegLinux}.tar.xz",
@@ -42,7 +48,7 @@ await FetchAsync(
     "linux",
     (download, folder) =>
     {
-        // .NET no abre xz; tar viene en Linux y en Windows 10 o posterior.
+        // .NET no abre xz; tar viene con el sistema.
         string unpacked = Directory.CreateTempSubdirectory("ffmpeg-").FullName;
         try
         {
@@ -105,6 +111,20 @@ async Task FetchAsync(string url, string sha256, string name, Action<string, str
     {
         File.Delete(download);
     }
+}
+
+// El tar de Windows 10 no trae xz, y el de un Windows 11 al día sí. Se ve en lo que dice de su versión.
+static bool TarOpensXz()
+{
+    if (!OperatingSystem.IsWindows())
+    {
+        return true;
+    }
+
+    using Process tar = Process.Start(new ProcessStartInfo("tar", "--version") { RedirectStandardOutput = true })!;
+    string version = tar.StandardOutput.ReadToEnd();
+    tar.WaitForExit();
+    return !version.Contains("bsdtar", StringComparison.Ordinal) || version.Contains("liblzma", StringComparison.Ordinal);
 }
 
 static string ScriptPath([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
