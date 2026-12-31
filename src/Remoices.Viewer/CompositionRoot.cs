@@ -54,7 +54,7 @@ public sealed class CompositionRoot : IAsyncDisposable
         var pcs = new PcConnector(
             () => MachineIdentity.LoadOrCreate(paths.Identity), new PeerStore(paths.PairedPcs), PeerName.Mine, TimeProvider.System);
         MainWindow = new MainWindowViewModel(
-            new DeviceListViewModel(_monitor, setup, wireless, toolkit.Post),
+            new DeviceListViewModel(_monitor, setup, wireless, toolkit.Post, TimeProvider.System),
             new ScreenViewModel(
                 toolkit,
                 new LiveViewModel(

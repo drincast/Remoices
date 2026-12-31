@@ -114,6 +114,34 @@ public sealed class MainWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Folds_the_emulators_that_do_not_answer()
+    {
+        MainWindow window = Open();
+        _monitor.Show(
+            MonitorStatus.Running,
+            new AndroidDevice("emulator-5562", AdbDeviceState.Offline),
+            new AndroidDevice("A1", AdbDeviceState.Online) { Model = "Uno" });
+        window.UpdateLayout();
+
+        string[] closed = VisibleTexts(window);
+        Assert.Contains(UiText.SilentEmulators(1), closed);
+        Assert.DoesNotContain("emulator-5562", closed);
+        Assert.Contains("Uno", closed);
+
+        Named<Expander>(window, "SilentEmulators").IsExpanded = true;
+        window.UpdateLayout();
+        string[] open = VisibleTexts(window);
+        Assert.Contains("emulator-5562", open);
+        Assert.Contains(UiText.SilentEmulatorHelp(5563), open);
+
+        _monitor.Show(MonitorStatus.Running, new AndroidDevice("emulator-5562", AdbDeviceState.Online));
+        window.UpdateLayout();
+        Assert.False(Named<Expander>(window, "SilentEmulators").IsEffectivelyVisible);
+        Assert.Contains("emulator-5562", VisibleTexts(window));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Shows_the_adb_panel_only_when_it_is_missing()
     {
         MainWindow window = Open();
@@ -355,7 +383,7 @@ public sealed class MainWindowTests : IDisposable
         var window = new MainWindow
         {
             DataContext = new MainWindowViewModel(
-                new DeviceListViewModel(_monitor, setup, _wireless, action => action()),
+                new DeviceListViewModel(_monitor, setup, _wireless, action => action(), TimeProvider.System),
                 new ScreenViewModel(new AvaloniaToolkit(), StubLiveScreen.ViewModel(live ?? new StubLiveScreen(), probe: probe, clipboard: clipboard, recording: recording), _transfers.ViewModel, new StubScreenshots { Png = TestPattern.Png(540, 1080) }, new StubSaver(), TimeProvider.System),
                 new PcListViewModel(_pcs, action => action()),
                 PcSharing.Screen(_pcs)),

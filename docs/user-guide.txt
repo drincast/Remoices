@@ -198,7 +198,7 @@ OTRO PC
    En Ubuntu 24.04 o más nuevo la primera y la última se llaman libgtk-3-0t64 y libpipewire-0.3-0t64.
 
    Los dos programas tienen que ser de la misma versión: si cambias uno, cambia también el otro.
-   (La 0.19.0, la 0.19.1 y la 0.19.2 sí se entienden entre ellas.)
+   (Las que empiezan por 0.19 sí se entienden entre ellas.)
    Las siguientes veces basta con abrir el agente allí y pulsar "Conectar" aquí.
 
    EL CORTAFUEGOS. El agente no lo toca: ese paso es tuyo, y solo hace falta una vez.
@@ -312,6 +312,20 @@ SI EL MÓVIL NO APARECE
      https://developer.android.com/studio/run/oem-usb
    - Linux (Ubuntu o Debian): sudo apt install android-sdk-platform-tools-common
      Luego desconecta y vuelve a conectar el cable.
+
+
+SI SALE "EMULADORES SIN RESPUESTA"
+
+   No es tu móvil, y puedes dejarlo así. adb busca emuladores de Android en unos puertos de este PC,
+   del 5555 al 5585. Si otro programa escucha en uno de ellos, adb lo toma por un emulador que no
+   contesta. Un emulador de verdad también sale ahí mientras arranca.
+
+   - Pulsa esa línea para ver cada uno con su puerto. Se va sola unos segundos después de que el
+     puerto quede libre.
+   - Un emulador que funciona sale arriba, junto a tus móviles.
+   - Para saber qué programa es, por ejemplo con el puerto 5563:
+     Windows, en PowerShell:  Get-Process -Id (Get-NetTCPConnection -LocalPort 5563 -State Listen).OwningProcess
+     Linux:                   sudo ss -ltnp 'sport = :5563'
 
 
 SI SE VE LA PANTALLA PERO NO RESPONDE AL RATÓN NI AL TECLADO

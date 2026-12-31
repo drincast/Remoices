@@ -11,29 +11,48 @@
             HorizontalContentAlignment="Center" IsVisible="{Binding !NeedsAdb}"
             Command="{Binding Wireless.OpenCommand}" Content="{x:Static t:UiText.WirelessOpen}" />
     <Panel>
-      <ListBox x:Name="List" Background="Transparent"
-               IsVisible="{Binding !!Items.Count}"
-               ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:DeviceViewModel">
-            <DockPanel Margin="0,4">
-              <Button DockPanel.Dock="Right" Padding="6,2" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding IsWireless}"
-                      Command="{Binding $parent[UserControl].((vm:DeviceListViewModel)DataContext).DisconnectCommand}"
-                      CommandParameter="{Binding}" Content="{x:Static t:UiText.Disconnect}" />
-              <StackPanel Spacing="2">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <WrapPanel ItemSpacing="8">
-                  <TextBlock Text="{Binding Version}" Opacity="0.75"
-                             IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                  <TextBlock Text="{x:Static t:UiText.Wireless}" Opacity="0.75" IsVisible="{Binding IsWireless}" />
-                  <TextBlock Text="{Binding State}" Classes="state" Classes.ready="{Binding IsReady}" />
-                </WrapPanel>
-              </StackPanel>
-            </DockPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <TextBlock x:Name="EmptyMessage" Margin="4" TextWrapping="Wrap" VerticalAlignment="Top" Text="{Binding Message}" />
+      <ScrollViewer IsVisible="{Binding !NeedsAdb}">
+        <StackPanel Spacing="8">
+          <ListBox x:Name="List" Background="Transparent"
+                   IsVisible="{Binding !!Items.Count}"
+                   ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:DeviceViewModel">
+                <DockPanel Margin="0,4">
+                  <Button DockPanel.Dock="Right" Padding="6,2" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding IsWireless}"
+                          Command="{Binding $parent[UserControl].((vm:DeviceListViewModel)DataContext).DisconnectCommand}"
+                          CommandParameter="{Binding}" Content="{x:Static t:UiText.Disconnect}" />
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <WrapPanel ItemSpacing="8">
+                      <TextBlock Text="{Binding Version}" Opacity="0.75"
+                                 IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <TextBlock Text="{x:Static t:UiText.Wireless}" Opacity="0.75" IsVisible="{Binding IsWireless}" />
+                      <TextBlock Text="{Binding State}" Classes="state" Classes.ready="{Binding IsReady}" />
+                    </WrapPanel>
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock x:Name="EmptyMessage" Margin="4" TextWrapping="Wrap" Text="{Binding Message}"
+                     IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Expander x:Name="SilentEmulators" HorizontalAlignment="Stretch"
+                    IsVisible="{Binding !SilentEmulators.IsEmpty}"
+                    IsExpanded="{Binding SilentEmulators.IsExpanded}" Header="{Binding SilentEmulators.Title}">
+            <ItemsControl ItemsSource="{Binding SilentEmulators.Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SilentEmulatorViewModel">
+                  <StackPanel Spacing="2" Margin="0,4">
+                    <TextBlock Text="{Binding Serial}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Help}" Opacity="0.75" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+        </StackPanel>
+      </ScrollViewer>
       <StackPanel x:Name="AdbSetup" Margin="4" Spacing="12" IsVisible="{Binding NeedsAdb}">
         <TextBlock FontWeight="SemiBold" Text="{x:Static t:UiText.AdbSetupTitle}" />
         <TextBlock TextWrapping="Wrap" Text="{x:Static t:UiText.AdbSetupExplanation}" />
