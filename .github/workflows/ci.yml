@@ -18,8 +18,8 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       AVALONIA_TELEMETRY_OPTOUT: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       # Un servidor X sin monitor, para probar de verdad la captura, el ratón y el teclado. GTK da los nombres de las teclas, y un bus
@@ -39,11 +39,11 @@ jobs:
       # Si falta el agente con el que hablar, estas pruebas fallan en vez de saltarse.
       REMOICES_REQUIRE_INTEROP: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
