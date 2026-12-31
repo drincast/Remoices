@@ -165,8 +165,9 @@ public sealed class SessionRecorderTests : IDisposable
     [Fact]
     public async Task Saves_what_it_has_before_the_disk_is_full()
     {
-        long free = 1_000_000_000;
-        var recorder = new SessionRecorder(_ => free);
+        // El disco se llena entre la primera consulta y la segunda, vaya como vaya de rápido el hilo que escribe.
+        int asked = 0;
+        var recorder = new SessionRecorder(_ => ++asked == 1 ? 1_000_000_000 : 1000);
         Task<RecordingResult> recording = recorder.Start(Target);
         VideoPacket first = VideoDecoderTests.Packets(Recording.Portrait).First() with { Size = (540, 1200) };
         byte[] big = [0, 0, 0, 1, 0x41, .. Enumerable.Repeat((byte)1, 4_000_000)];
@@ -174,14 +175,13 @@ public sealed class SessionRecorderTests : IDisposable
         for (int i = 1; i <= 8; i++)
         {
             recorder.Add(new VideoPacket(big, _start + (i * _frame), false) { Size = (540, 1200) });
-            free = i == 6 ? 1000 : free;
         }
 
         RecordingResult result = await recording;
 
         Assert.NotNull(result.Error);
         Assert.Equal([Target], result.Files);
-        Assert.InRange(new Mp4File(Target).Video.Samples.Count, 1, 8);
+        Assert.Equal(5, new Mp4File(Target).Video.Samples.Count); // la segunda consulta llega con el quinto grande
     }
 
     private void SendAudioConfig() => _recorder.Add(new AudioPacket(RecordedSound.Tone.Config, default, IsConfig: true));
